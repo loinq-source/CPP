@@ -39,6 +39,8 @@ jobs:
       - name: Bundle is reproducible from source (no hand edits)
         run: |
           python packaging/build_installer.py > /dev/null
+          git status --short -- bundles bundle.lock.json | head -50
+          git diff --stat -- bundles bundle.lock.json | tail -20
           git diff --exit-code -- bundles bundle.lock.json
       - name: Bundle verifies (unsigned dev build is allowed only here)
         run: python packaging/verify_bundle.py --allow-unsigned
