@@ -44,7 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
         sp = sub.add_parser(name)
         team(sp)
         if name == "start":
-            sp.add_argument("--workspace", required=True)
+            sp.add_argument("--workspace", help="folder inside your home; asked interactively (default ~/DevFactory) when omitted")
             sp.add_argument("--trial-unverified", action="store_true",
                             help="run although the Factory is not READY (isolation unverified); asks for typed acceptance")
         if name in ("update", "repair"):
@@ -75,7 +75,25 @@ def main(argv=None) -> int:
             print(json.dumps(inst or {"state": "NOT_INSTALLED"}, ensure_ascii=False, indent=2))
         elif args.cmd == "start":
             from .launch import start_factory
-            return start_factory(home, args.workspace, trial=args.trial_unverified)
+            ws, trial = args.workspace, args.trial_unverified
+            if not ws:
+                default = Path(home) / "DevFactory"
+                ws = input(f"Workspace folder (inside your home) [{default}]: ").strip() or str(default)
+                if not Path(ws).exists():
+                    if input(f"{ws} does not exist. Create it? [y/N] ").strip().lower() not in ("y", "yes"):
+                        print("Cancelled.")
+                        return 1
+                    Path(ws).mkdir(parents=True)
+            inst = Registry(check_install_target(home)).get()
+            if not trial and sys.stdin.isatty() and inst and inst["state"] in ("CONFIG_REQUIRED", "BLOCKED"):
+                print("The DEV Team is NOT READY: strict isolation (sandbox/ACL) is unverified.\n"
+                      "A trial run is protected only by permission prompts, deny rules and hooks (a second layer, not a sandbox).\n"
+                      "Do not use a folder with secrets or important data. The install state is not changed.")
+                if input("Run the trial with this risk? [y/N] ").strip().lower() not in ("y", "yes"):
+                    print("Cancelled.")
+                    return 1
+                trial = True
+            return start_factory(home, ws, trial=trial)
         elif args.cmd == "update":
             from .update import update_factory
             r = update_factory(args.bundle, args.lock, home, confirm=_confirm, allow_unsigned=args.allow_unsigned)

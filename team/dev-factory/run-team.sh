@@ -122,6 +122,8 @@ export AGENT_TEAM_LOG_DIR="$HERE/.chat/logs"
 export CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
 
 # Interactive Claude Code only (native agent teams do not work with -p / the SDK). No bypass flags, ever.
+# The terminal opens Claude Code and it starts the lead by itself: the first prompt is the /run-team skill.
+[ "${#args[@]}" -gt 0 ] || args=("/run-team")
 exec claude --permission-mode default --settings .claude/team.settings.json \
   --append-system-prompt "You are the lead of the DEV Factory team described in CLAUDE.md. Always speak ${SPEAK}; write files in English." \
-  "${args[@]:-/run-team}"
+  "${args[@]}"

@@ -212,6 +212,32 @@ class TestQualityGateAndEntrypoint(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertNotIn("dangerously", (HOOKS.parents[1] / "run-team.sh").read_text(encoding="utf-8").replace("no bypass flags", ""))
 
+    def test_run_team_opens_claude_and_starts_run_team_skill(self):
+        import shutil as sh
+        bash = sh.which("bash")
+        if not bash:
+            self.skipTest("bash unavailable")
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d) / "home"
+            team = home / "dev-factory"
+            sh.copytree(HOOKS.parents[1], team, ignore=sh.ignore_patterns("__pycache__", "tests", ".git"))
+            fake = Path(d) / "bin"
+            fake.mkdir()
+            (fake / "claude").write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$CLAUDE_ARGS_OUT"\n', encoding="utf-8", newline="\n")
+            (fake / "claude").chmod(0o755)
+            out = Path(d) / "args.txt"
+            env = dict(os.environ, HOME=str(home), PATH=str(fake) + os.pathsep + os.environ["PATH"], CLAUDE_ARGS_OUT=out.as_posix(),
+                       AGENT_TEAM_MANAGER_TOKEN="x", AGENT_TEAM_PYTHON=sys.executable)
+            r = subprocess.run([bash, (team / "run-team.sh").as_posix(), "--en"], capture_output=True, text=True, env=env,
+                               cwd=str(team), stdin=subprocess.DEVNULL)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            args = out.read_text(encoding="utf-8").split()
+            self.assertEqual(args[-1], "/run-team")                   # the terminal starts the lead by itself
+            self.assertIn(".claude/team.settings.json", args)
+            self.assertIn("default", args)                            # --permission-mode default, no bypass
+            self.assertFalse(any("dangerously" in a or "bypass" in a for a in args))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

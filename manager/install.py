@@ -158,7 +158,7 @@ def shortcut_spec(platform: str) -> tuple[str, str] | None:
                 '#!/bin/bash\nexec "$HOME/.claude/agent-team/manager/bin/agent-team" start dev-factory\n')
     if platform == "win32":
         return ("RunTeamDevFactory.cmd",
-                '@echo off\r\n"%USERPROFILE%\\.claude\\agent-team\\manager\\bin\\agent-team.cmd" start dev-factory\r\n')
+                '@echo off\r\n"%USERPROFILE%\\.claude\\agent-team\\manager\\bin\\agent-team.cmd" start dev-factory\r\npause\r\n')
     return None
 
 
