@@ -1,4 +1,4 @@
-﻿test_boot01_02_entrypoints (__main__.TestBundle.test_boot01_02_entrypoints) ... ok
+test_boot01_02_entrypoints (__main__.TestBundle.test_boot01_02_entrypoints) ... ok
 test_lead01_leader_dir_rejected (__main__.TestBundle.test_lead01_leader_dir_rejected) ... ok
 test_lead02_manifest_has_seven_no_leader (__main__.TestBundle.test_lead02_manifest_has_seven_no_leader) ... ok
 test_secret_file_in_bundle_rejected (__main__.TestBundle.test_secret_file_in_bundle_rejected) ... ok
@@ -35,6 +35,6 @@ test_uninstall_blocked_with_running_session (__main__.TestUninstall.test_uninsta
 test_uninstall_when_not_installed (__main__.TestUninstall.test_uninstall_when_not_installed) ... ok
 
 ----------------------------------------------------------------------
-Ran 33 tests in 45.303s
+Ran 33 tests in 86.905s
 
 OK (skipped=2)

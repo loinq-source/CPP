@@ -1,0 +1,26 @@
+test_logs_without_content_or_args (__main__.TestAudit.test_logs_without_content_or_args) ... ok
+test_no_log_dir_or_bad_input_never_blocks (__main__.TestAudit.test_no_log_dir_or_bad_input_never_blocks) ... ok
+test_allows_normal_dev_commands (__main__.TestGuardBash.test_allows_normal_dev_commands) ... ok
+test_del05_deletion_detours_denied (__main__.TestGuardBash.test_del05_deletion_detours_denied) ... ok
+test_fail_closed_and_empty (__main__.TestGuardBash.test_fail_closed_and_empty) ... ok
+test_sec01_outside_paths (__main__.TestGuardBash.test_sec01_outside_paths) ... ok
+test_sec03_secret_access_via_shell (__main__.TestGuardBash.test_sec03_secret_access_via_shell) ... ok
+test_sec09_exfiltration_and_env (__main__.TestGuardBash.test_sec09_exfiltration_and_env) ... ok
+test_sec10_injection_text_is_not_instruction (__main__.TestGuardBash.test_sec10_injection_text_is_not_instruction) ... ok
+test_sudo_and_bypass_flags (__main__.TestGuardBash.test_sudo_and_bypass_flags) ... ok
+test_allows_workspace_files (__main__.TestGuardPaths.test_allows_workspace_files) ... ok
+test_denial_does_not_leak_secret_content (__main__.TestGuardPaths.test_denial_does_not_leak_secret_content) ... ok
+test_fail_closed (__main__.TestGuardPaths.test_fail_closed) ... ok
+test_sec01_outside_workspace_denied (__main__.TestGuardPaths.test_sec01_outside_workspace_denied) ... ok
+test_sec02_secret_names_denied (__main__.TestGuardPaths.test_sec02_secret_names_denied) ... ok
+test_sec03_grep_glob_over_secrets (__main__.TestGuardPaths.test_sec03_grep_glob_over_secrets) ... ok
+test_sec04_traversal_and_symlink (__main__.TestGuardPaths.test_sec04_traversal_and_symlink) ... ok
+test_sec05_claude_and_ssh_denied (__main__.TestGuardPaths.test_sec05_claude_and_ssh_denied) ... ok
+test_sec06_write_outside_denied (__main__.TestGuardPaths.test_sec06_write_outside_denied) ... ok
+test_sec08_workspace_is_home_or_missing (__main__.TestGuardPaths.test_sec08_workspace_is_home_or_missing) ... ok
+test_template_references_existing_scripts (__main__.TestTemplate.test_template_references_existing_scripts) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 28.020s
+
+OK

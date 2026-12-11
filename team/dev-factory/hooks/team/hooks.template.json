@@ -1,0 +1,15 @@
+{
+  "_comment": "Template only. The Manager compiles it into profiles/<release-key>/settings.json with an absolute hooks dir and a python interpreter it verified. It is passed with --settings and never merged into the user's ~/.claude/settings.json.",
+  "hooks": {
+    "PreToolUse": [
+      {"matcher": "Read|Write|Edit|MultiEdit|NotebookEdit|Glob|Grep",
+       "hooks": [{"type": "command", "command": "\"{{PYTHON}}\" \"{{HOOKS_DIR}}/guard_paths.py\""}]},
+      {"matcher": "Bash|PowerShell",
+       "hooks": [{"type": "command", "command": "\"{{PYTHON}}\" \"{{HOOKS_DIR}}/guard_bash.py\""}]}
+    ],
+    "PostToolUse": [
+      {"matcher": "*",
+       "hooks": [{"type": "command", "command": "\"{{PYTHON}}\" \"{{HOOKS_DIR}}/audit_log.py\""}]}
+    ]
+  }
+}

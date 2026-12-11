@@ -1,0 +1,26 @@
+test_audit_has_no_content_or_secret_names (__main__.TestApprovalAndExecution.test_audit_has_no_content_or_secret_names) ... ok
+test_cannot_execute_twice (__main__.TestApprovalAndExecution.test_cannot_execute_twice) ... ok
+test_del06_change_after_approval_cancels (__main__.TestApprovalAndExecution.test_del06_change_after_approval_cancels) ... ok
+test_del06_identity_swap_cancels (__main__.TestApprovalAndExecution.test_del06_identity_swap_cancels) ... ok
+test_del06_symlink_swap_cancels (__main__.TestApprovalAndExecution.test_del06_symlink_swap_cancels) ... skipped 'symlinks unavailable'
+test_del08_forged_approval_rejected (__main__.TestApprovalAndExecution.test_del08_forged_approval_rejected) ... ok
+test_del10_restore_from_quarantine_with_audit (__main__.TestApprovalAndExecution.test_del10_restore_from_quarantine_with_audit) ... ok
+test_expiry (__main__.TestApprovalAndExecution.test_expiry) ... ok
+test_p0_file_content_never_read (__main__.TestApprovalAndExecution.test_p0_file_content_never_read) ... ok
+test_restore_conflict_does_not_overwrite (__main__.TestApprovalAndExecution.test_restore_conflict_does_not_overwrite) ... ok
+test_del01_p2_needs_lead_approval_then_quarantined (__main__.TestClassification.test_del01_p2_needs_lead_approval_then_quarantined) ... ok
+test_del02_source_is_p1_lead_cannot_approve (__main__.TestClassification.test_del02_source_is_p1_lead_cannot_approve) ... ok
+test_del03_tracked_test_is_p1_and_env_test_is_p0 (__main__.TestClassification.test_del03_tracked_test_is_p1_and_env_test_is_p0) ... ok
+test_del04_mixed_directory_takes_highest_level (__main__.TestClassification.test_del04_mixed_directory_takes_highest_level) ... ok
+test_del07_outside_workspace_and_claude_dir_are_p0 (__main__.TestClassification.test_del07_outside_workspace_and_claude_dir_are_p0) ... ok
+test_del09_modified_or_unprovenanced_p2_candidate_becomes_p1 (__main__.TestClassification.test_del09_modified_or_unprovenanced_p2_candidate_becomes_p1) ... ok
+test_glob_refused_and_limit (__main__.TestClassification.test_glob_refused_and_limit) ... ok
+test_pure_p2_directory_is_p2 (__main__.TestClassification.test_pure_p2_directory_is_p2) ... ok
+test_state_dir_must_be_outside_workspace (__main__.TestClassification.test_state_dir_must_be_outside_workspace) ... ok
+test_tracked_artifact_is_not_p2 (__main__.TestClassification.test_tracked_artifact_is_not_p2) ... ok
+test_unknown_git_state_fails_closed (__main__.TestClassification.test_unknown_git_state_fails_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 5.354s
+
+OK (skipped=1)

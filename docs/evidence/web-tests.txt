@@ -1,0 +1,12 @@
+test_binds_loopback_only (__main__.TestWeb.test_binds_loopback_only) ... ok
+test_foreign_origin_and_host_rejected (__main__.TestWeb.test_foreign_origin_and_host_rejected) ... ok
+test_no_events_means_empty_not_fake (__main__.TestWeb.test_no_events_means_empty_not_fake) ... ok
+test_no_path_traversal_or_other_files (__main__.TestWeb.test_no_path_traversal_or_other_files) ... ok
+test_read_only (__main__.TestWeb.test_read_only) ... ok
+test_serves_real_events_only (__main__.TestWeb.test_serves_real_events_only) ... ok
+test_token_required (__main__.TestWeb.test_token_required) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 3.670s
+
+OK

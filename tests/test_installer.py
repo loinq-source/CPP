@@ -188,6 +188,11 @@ class TestInstall(Base):
         self.assertEqual(len(inv["acl"]["teammates"]), 7)
         self.assertEqual(len(inv["acl"]["lead"]["may_invoke"]), 11)
         self.assertFalse(inv["mapping_verified"])
+        hs = json.loads(next((t / "profiles").glob("*/settings.json")).read_text(encoding="utf-8"))
+        cmds = [h["command"] for ev in hs["hooks"].values() for m in ev for h in m["hooks"]]
+        self.assertEqual(len(cmds), 3)
+        self.assertTrue(all("{{" not in c for c in cmds))
+        self.assertNotIn("hooks", json.loads(self.settings.read_text(encoding="utf-8")))  # user settings untouched
         self.assertEqual(self.snapshot_user(), before)
         self.assertTrue((self.home / ".claude" / "skills" / "agent-team" / "SKILL.md").is_file())
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .bundle import verify_bundle
 from .install import (InstallError, NeedConfirm, _mkdirs, commit_release, compile_profile, default_checks,
-                      derive_state, prepare_runtime, release_key)
+                      derive_state, prepare_runtime, release_key, write_hook_settings)
 from .registry import Ledger, Registry
 from .security import check_install_target
 from .uninstall import active_sessions
@@ -78,6 +78,7 @@ def update_factory(bundle_root, lock_path, home, *, confirm=None, allow_unsigned
             inv = compile_profile(rel_dir, info["version"], info["digest"])
             _mkdirs(journal, paths.root, paths.profiles / key)
             atomic_write_json(paths.profiles / key / "inventory.json", inv)
+            write_hook_settings(paths, rel_dir, key, rdir)
             ctx = {"paths": paths, "release_dir": rel_dir, "runtime_dir": rdir, "inventory": inv,
                    "locale": locale, "info": info}
             results = (checks or default_checks)(ctx)

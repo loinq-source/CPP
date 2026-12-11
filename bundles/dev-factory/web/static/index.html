@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>DEV Factory monitor</title>
+<style>body{font:14px system-ui;margin:16px}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:3px 8px}.note{color:#555}</style>
+</head><body>
+<h1>DEV Factory — sự kiện thật</h1>
+<p class="note">Chỉ hiển thị bản ghi trong tool-audit.jsonl (tên tool, agent, tên file). Không có sự kiện → bảng trống; không có dữ liệu giả.</p>
+<table><thead><tr><th>Giờ (UTC)</th><th>Tool</th><th>Agent</th><th>Mục tiêu</th></tr></thead><tbody id="b"></tbody></table>
+<script>
+const t = new URLSearchParams(location.search).get("t") || "";
+async function load(){
+  const r = await fetch("/api/events", {headers: {"X-Token": t}});
+  if(!r.ok){document.getElementById("b").textContent = "HTTP " + r.status; return;}
+  const d = await r.json(), b = document.getElementById("b"); b.textContent = "";
+  for (const e of d.events.slice().reverse()) {
+    const tr = document.createElement("tr");
+    for (const v of [e.at, e.tool, e.agent_type || e.agent_id || "main", e.target]) {
+      const td = document.createElement("td"); td.textContent = v == null ? "" : String(v); tr.appendChild(td);
+    }
+    b.appendChild(tr);
+  }
+}
+load(); setInterval(load, 3000);
+</script></body></html>

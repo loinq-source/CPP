@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .bundle import verify_bundle
 from .install import (InstallError, NeedConfirm, _mkdirs, compile_profile, default_checks, derive_state,
-                      prepare_runtime)
+                      prepare_runtime, write_hook_settings)
 from .registry import Ledger, Registry
 from .security import check_install_target
 from .utils import (Journal, atomic_write_json, instance_lock, new_txid, read_json, recover_stale_journal,
@@ -75,6 +75,7 @@ def repair_factory(home, bundle_root, lock_path, *, confirm=None, allow_unsigned
             inv = compile_profile(rdir, report["version"], ent["digest"])
             _mkdirs(journal, paths.root, paths.profiles / ent["release_key"])
             atomic_write_json(paths.profiles / ent["release_key"] / "inventory.json", inv)
+            write_hook_settings(paths, rdir, ent["release_key"], runtime)
             ctx = {"paths": paths, "release_dir": rdir, "runtime_dir": runtime, "inventory": inv,
                    "locale": locale, "info": info}
             results = (checks or default_checks)(ctx)

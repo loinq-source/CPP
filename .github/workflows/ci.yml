@@ -1,0 +1,44 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Shell syntax
+        run: |
+          for f in install.sh setup.sh scripts/remove_setup.sh team/dev-factory/runteam.sh; do bash -n "$f"; done
+      - name: Installer / Manager tests
+        run: python tests/test_installer.py
+      - name: Delete broker tests
+        run: python tests/test_broker.py
+      - name: Factory static validation
+        run: python team/dev-factory/scripts/validate_team.py team/dev-factory
+      - name: Factory diagrams are up to date
+        run: python team/dev-factory/scripts/generate_diagrams.py team/dev-factory --check
+      - name: Team tool tests
+        run: python team/dev-factory/tests/integration/test_team_tools.py
+      - name: Agent/Skill content tests
+        run: python team/dev-factory/tests/agents/test_agents.py
+      - name: Hook security tests
+        run: python team/dev-factory/tests/security/test_hooks.py
+      - name: Bundle is reproducible from source (no hand edits)
+        run: |
+          python packaging/build_installer.py > /dev/null
+          git diff --exit-code -- bundles bundle.lock.json
+      - name: Bundle verifies (unsigned dev build is allowed only here)
+        run: python packaging/verify_bundle.py --allow-unsigned

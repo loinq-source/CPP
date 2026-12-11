@@ -23,4 +23,7 @@ esac
 # Interactive Claude Code only (native agent teams do not work with -p/SDK).
 # The Manager passes any sandbox/profile flags it has verified; we never add bypass flags.
 cd "$WORKSPACE"
-exec claude --append-system-prompt-file "$HERE/config/team-lead.md" "$@"
+ARGS=(--append-system-prompt "$(cat "$HERE/config/team-lead.md")")
+# Profile settings (hooks etc.) are compiled by the Manager; applied only when it provides a verified file.
+if [ -n "${AGENT_TEAM_SETTINGS:-}" ] && [ -f "$AGENT_TEAM_SETTINGS" ]; then ARGS+=(--settings "$AGENT_TEAM_SETTINGS"); fi
+exec claude "${ARGS[@]}" "$@"

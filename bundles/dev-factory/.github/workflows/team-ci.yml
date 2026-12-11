@@ -1,0 +1,22 @@
+name: team-ci
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/validate_team.py .
+      - run: python scripts/generate_diagrams.py . --check
+      - run: python setup/setup.py
+      - run: python tests/integration/test_team_tools.py
+      - run: python tests/agents/test_agents.py
+      - run: python tests/security/test_hooks.py

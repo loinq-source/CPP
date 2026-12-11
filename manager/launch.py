@@ -35,6 +35,11 @@ def start_factory(home, workspace, *, runner=None, environ=None) -> int:
     env = dict(os.environ if environ is None else environ)
     env["AGENT_TEAM_MANAGER_TOKEN"] = secrets.token_hex(16)
     env["AGENT_TEAM_WORKSPACE"] = str(ws)
+    settings = paths.profiles / active["release_key"] / "settings.json"
+    if not settings.is_file():
+        raise InstallError("PROFILE_MISSING", "compiled profile/hook settings missing; run repair")
+    env["AGENT_TEAM_SETTINGS"] = str(settings)
+    env["AGENT_TEAM_LOG_DIR"] = str(paths.data / "logs")
     cmd = ["bash", str(rdir / "runteam.sh")]
     run = runner or (lambda c, e, cwd: subprocess.Popen(c, env=e, cwd=cwd))
     try:

@@ -101,6 +101,23 @@ def compile_profile(release_dir: Path, version: str, digest: str) -> dict:
     }
 
 
+def write_hook_settings(paths: Paths, release_dir: Path, key: str, runtime_dir: Path) -> Path | None:
+    """Compile hooks.template.json into profiles/<key>/settings.json (passed via --settings, never merged
+    into the user's settings.json). Hooks are a second layer, not the sandbox."""
+    tpl = release_dir / "hooks" / "team" / "hooks.template.json"
+    if not tpl.is_file():
+        return None
+    exe = runtime_dir / ".venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+    text = tpl.read_text(encoding="utf-8")
+    text = text.replace("{{PYTHON}}", exe.as_posix()).replace("{{HOOKS_DIR}}", (release_dir / "hooks" / "team").as_posix())
+    data = json.loads(text)
+    data.pop("_comment", None)
+    out = paths.profiles / key / "settings.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write_json(out, data)
+    return out
+
+
 # ---------------------------------------------------------------- manager install
 
 WRAPPER = """#!/usr/bin/env bash
@@ -353,6 +370,7 @@ def install_factory(bundle_root, lock_path, home, *, allow_unsigned=False, confi
             inventory = compile_profile(rel_dir, info["version"], info["digest"])
             _mkdirs(journal, paths.root, paths.profiles / key)
             atomic_write_json(paths.profiles / key / "inventory.json", inventory)
+            write_hook_settings(paths, rel_dir, key, rdir)
 
             mled = read_json(paths.manager_ledger, {"schema_version": 1, "files": {}, "owned_trees": []})
             adapter_rel = "skills/agent-team/SKILL.md"
