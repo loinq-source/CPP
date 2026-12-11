@@ -1,4 +1,4 @@
-# 2026-12-11T20:45:07Z tests/test_installer.py
+# 2026-12-11T20:58:41Z tests/test_installer.py
 test_boot01_02_entrypoints (__main__.TestBundle.test_boot01_02_entrypoints) ... ok
 test_lead01_leader_dir_rejected (__main__.TestBundle.test_lead01_leader_dir_rejected) ... ok
 test_lead02_manifest_has_seven_no_leader (__main__.TestBundle.test_lead02_manifest_has_seven_no_leader) ... ok
@@ -18,6 +18,7 @@ test_ready_only_when_all_required_pass (__main__.TestInstall.test_ready_only_whe
 test_real_checks_never_ready_while_blocked (__main__.TestInstall.test_real_checks_never_ready_while_blocked) ... ok
 test_set10_failure_rolls_back (__main__.TestInstall.test_set10_failure_rolls_back) ... ok
 test_unowned_shortcut_not_overwritten (__main__.TestInstall.test_unowned_shortcut_not_overwritten) ... ok
+test_voice_check_passes_only_with_finished_voice_install (__main__.TestInstall.test_voice_check_passes_only_with_finished_voice_install) ... ok
 test_home04_private_rejected_and_unknown_team (__main__.TestLaunchAndPolicy.test_home04_private_rejected_and_unknown_team) ... --private is not supported for dev-factory (user-level only).
 unknown team 'other-team'; only dev-factory is managed here.
 ok
@@ -42,6 +43,6 @@ test_manager_installs_cmd_wrapper_that_uses_venv_python (__main__.TestWindowsSup
 test_shortcut_spec_per_platform (__main__.TestWindowsSupport.test_shortcut_spec_per_platform) ... ok
 
 ----------------------------------------------------------------------
-Ran 39 tests in 28.297s
+Ran 40 tests in 33.417s
 
 OK (skipped=2)

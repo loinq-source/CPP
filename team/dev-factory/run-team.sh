@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # ./run-team.sh [--vi|--en|--ja]   open the DEV Factory team (the lead stands by for your order)
 # ./run-team.sh check              show what is still missing
+# ./run-team.sh voice-vi           install the Vietnamese voices once (asks to confirm, then downloads ~1.2 GB)
 #
 # This folder IS the project: run it from here. It never installs anything and never uses sudo.
 # Strict isolation (OS sandbox for the lead and every teammate) is NOT verified yet. The team therefore starts only
@@ -20,6 +21,7 @@ for a in "$@"; do
     --vi|--en|--ja) LANG_CODE="${a#--}" ;;
     --accept-unverified-isolation) ACCEPT=1 ;;
     check) CMD="check" ;;
+    voice-vi) CMD="voice-vi" ;;
     *) args+=("$a") ;;
   esac
 done
@@ -34,6 +36,9 @@ pick_python() {
       echo "$c"; return 0
     fi
   done
+  if command -v py >/dev/null 2>&1; then   # Windows launcher: resolve to the real interpreter path
+    c="$(py -3 -c 'import sys; sys.exit(1) if sys.version_info < (3, 10) else print(sys.executable)' 2>/dev/null)" && [ -n "$c" ] && { echo "$c"; return 0; }
+  fi
   return 1
 }
 
@@ -55,6 +60,28 @@ if [ "$CMD" = "check" ]; then
   [ "$n" = "7" ] && ok "7 teammates in .claude/agents" || no ".claude/agents has $n files (expected 7)"
   say "Isolation:" "Cách ly:" "隔離:"
   echo "  BLOCKED strict isolation is NOT verified (see docs/SECURITY.md); start needs the Manager or --accept-unverified-isolation"
+  exit 0
+fi
+
+if [ "$CMD" = "voice-vi" ]; then
+  # Vietnamese voices (VieNeu-TTS) run on this computer. Pinned versions; onnxruntime 1.23.2 because later
+  # versions report their use to Microsoft. Installed in the Manager's models folder, removed on purge.
+  VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-vi}"
+  VPY="$(pick_python)" || { echo "ERROR: Python >= 3.10 is required." >&2; exit 21; }
+  echo "This will download and install, into $VHOME:"
+  echo "  - Python packages vieneu==3.8.7 and onnxruntime==1.23.2 (and their dependencies) from PyPI"
+  echo "  - the VieNeu-TTS model files (about 1.2 GB in total) from Hugging Face"
+  echo "Nothing is sent out at runtime. Text-only mode keeps working without it."
+  printf "Download and install now? [y/N] "
+  read -r reply
+  case "$reply" in y|Y|yes|YES) ;; *) echo "Cancelled. Nothing was downloaded."; exit 1 ;; esac
+  mkdir -p "$VHOME"
+  "$VPY" -m venv "$VHOME/venv"
+  VENVPY="$VHOME/venv/bin/python"; [ -x "$VENVPY" ] || VENVPY="$VHOME/venv/Scripts/python.exe"
+  "$VENVPY" -m pip install --quiet vieneu==3.8.7 onnxruntime==1.23.2
+  AGENT_TEAM_VOICE_HOME="$VHOME" HF_HOME="$VHOME/models" HF_HUB_DISABLE_TELEMETRY=1 "$VENVPY" "$HERE/voice/voice_vi.py" download
+  date -u +%FT%TZ > "$VHOME/installed.txt"
+  say "Vietnamese voices are installed." "Đã có giọng tiếng Việt." "ベトナム語の音声を使えます。"
   exit 0
 fi
 

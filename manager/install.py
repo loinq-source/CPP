@@ -256,11 +256,14 @@ def default_checks(ctx: dict) -> list[dict]:
             add("claude_cli", True, "FAILED", f"{type(e).__name__}")
             add("claude_auth", True, "CONFIG_REQUIRED", "auth status unavailable")
 
-    voice = rel / "voice" / ctx["locale"] / "voice.json"
-    model = ctx["paths"].models / ctx["locale"]
-    ok = voice.is_file() and model.is_dir() and any(model.rglob("*"))
+    # VieNeu-TTS (vi; en via its code-switching) is installed by `run-team.sh voice-vi` into <instance>/models/voice-vi.
+    # PASSED only when the install finished (installed.txt) and its venv interpreter exists; quality is not judged here.
+    vdir = ctx["paths"].models / "voice-vi"
+    vpy = [vdir / "venv" / "Scripts" / "python.exe", vdir / "venv" / "bin" / "python"]
+    ok = ctx["locale"] in ("vi", "en") and (vdir / "installed.txt").is_file() and any(p.is_file() for p in vpy)
     add("voice", True, "PASSED" if ok else "CONFIG_REQUIRED",
-        f"voice engine/model for '{ctx['locale']}' " + ("installed" if ok else "not bundled/installed"))
+        f"voice engine for '{ctx['locale']}' " + ("installed (VieNeu-TTS, local)" if ok else
+            "not installed; run `./run-team.sh voice-vi`" if ctx["locale"] in ("vi", "en") else "has no engine (deferred)"))
     web = (rel / "web-app" / "frontend" / "package.json").is_file() and (ctx["runtime_dir"] / "web-app-build").is_dir()
     add("web_app", True, "PASSED" if web else "CONFIG_REQUIRED", "web app " + ("built" if web else "not bundled/built"))
     mcp = read_json(rel / "mcp" / "servers.json", {"servers": []})

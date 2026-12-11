@@ -165,6 +165,22 @@ class TestInstall(Base):
         self.assertTrue(Path(r["evidence"]).is_file())
         self.assertEqual(Registry(self.paths).get()["state"], "CONFIG_REQUIRED")
 
+    def test_voice_check_passes_only_with_finished_voice_install(self):
+        def voice(finished):
+            home = Path(tempfile.mkdtemp(prefix="home-", dir=self.tmp))
+            (home / ".claude").mkdir()
+            vd = Paths(os.path.realpath(home)).models / "voice-vi"   # fake fixture files, never executed
+            (vd / "venv" / "Scripts").mkdir(parents=True)
+            (vd / "venv" / "Scripts" / "python.exe").write_text("fake", encoding="utf-8")
+            if finished:
+                (vd / "installed.txt").write_text("fake", encoding="utf-8")
+            with mock.patch("manager.install.shutil.which", return_value=None):
+                r = install_factory(self.bundle, self.lock, home, allow_unsigned=True, shortcuts=False,
+                                    environ={}, confirm=lambda p: True, data_policy="reuse")
+            return {c["id"]: c for c in r["checks"]}["voice"]["status"]
+        self.assertEqual(voice(False), "CONFIG_REQUIRED")     # interpreter alone is not enough
+        self.assertEqual(voice(True), "PASSED")
+
     def test_ready_only_when_all_required_pass(self):
         self.assertEqual(derive_state([{"required": True, "status": "PASSED"}, {"required": True, "status": "BLOCKED"}]),
                          "CONFIG_REQUIRED")
