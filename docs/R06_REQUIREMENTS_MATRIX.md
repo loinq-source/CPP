@@ -64,7 +64,7 @@ PASSED(logic) = test chạy được trên Windows và đạt, **không** chứn
 | Delete broker P0/P1/P2 | `manager/broker.py` | DEL-01..10, LEAD-PERM-06 | PASSED(logic); enforcement chống bypass BLOCKED |
 | Leader permission policy | `config/team-lead.md`, hooks | LEAD-PERM-01..08 | hook mức PASSED(logic); 01..05,08 NOT_RUN/BLOCKED |
 | Update/Repair/Rollback/Uninstall | `manager/{update,repair,rollback,uninstall}.py` | UPD, LIFE, UN | PASSED(logic) |
-| CI | `.github/workflows/ci.yml` | GIT-02..04 | ubuntu PASSED; macOS chưa chạy được (runner GitHub không sẵn) |
+| CI | `.github/workflows/ci.yml` | GIT-02..04 | ubuntu PASSED (tự động); macOS chạy tay qua workflow_dispatch, chưa có lần chạy nào thành công |
 | QA/release matrix | `tests/`, `docs/SECURITY.md` | toàn bộ | một phần; không có READY |
 
 ## 5. Những gì có thể làm ngay không phụ thuộc blocker
