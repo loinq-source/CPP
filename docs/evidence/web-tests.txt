@@ -1,4 +1,4 @@
-# 2026-12-11T21:23:32Z team/dev-factory/tests/integration/test_web_server.py
+# 2026-12-11T21:54:25Z team/dev-factory/tests/integration/test_web_server.py
 test_binds_loopback_only (__main__.TestWeb.test_binds_loopback_only) ... ok
 test_chat_post_needs_token_and_matching_origin (__main__.TestWeb.test_chat_post_needs_token_and_matching_origin) ... ok
 test_chat_roundtrip_and_xss_is_plain_text (__main__.TestWeb.test_chat_roundtrip_and_xss_is_plain_text) ... ok
@@ -12,6 +12,6 @@ test_serves_real_events_only (__main__.TestWeb.test_serves_real_events_only) ...
 test_token_required (__main__.TestWeb.test_token_required) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests in 5.821s
+Ran 11 tests in 5.829s
 
 OK
