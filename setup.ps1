@@ -3,8 +3,13 @@ $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 if ((New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    [Console]::Error.WriteLine('ERROR: do not run Setup as Administrator. Open a normal PowerShell window.')
-    exit 22
+    if ($env:AGENT_TEAM_ALLOW_ADMIN_FOR_TESTS -eq '1') {
+        # Hosted CI runners are always elevated. Never set this on a real machine.
+        [Console]::Error.WriteLine('WARNING: running elevated because AGENT_TEAM_ALLOW_ADMIN_FOR_TESTS=1 (tests only).')
+    } else {
+        [Console]::Error.WriteLine('ERROR: do not run Setup as Administrator. Open a normal PowerShell window.')
+        exit 22
+    }
 }
 
 function Find-Python {
