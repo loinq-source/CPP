@@ -3,24 +3,55 @@
   "id": "dev-factory",
   "kind": "factory",
   "version": "1.0.0",
-  "entrypoint": "runteam.sh",
+  "entrypoint": "run-team.sh",
   "team_lead": {
     "kind": "main-session",
     "instructions": "CLAUDE.md",
-    "config": "config/team-lead.md"
+    "skill": ".claude/skills/run-team/SKILL.md"
   },
   "agents": [
-    {"id": "research-agent", "role": "teammate", "path": "agents/research-agent"},
-    {"id": "skill-engineer", "role": "teammate", "path": "agents/skill-engineer"},
-    {"id": "team-architect", "role": "teammate", "path": "agents/team-architect"},
-    {"id": "backend-engineer", "role": "teammate", "path": "agents/backend-engineer"},
-    {"id": "frontend-engineer", "role": "teammate", "path": "agents/frontend-engineer"},
-    {"id": "qa-validator", "role": "teammate", "path": "agents/qa-validator"},
-    {"id": "release-engineer", "role": "teammate", "path": "agents/release-engineer"}
+    {
+      "id": "research-agent",
+      "role": "teammate",
+      "path": ".claude/agents/research-agent.md"
+    },
+    {
+      "id": "skill-engineer",
+      "role": "teammate",
+      "path": ".claude/agents/skill-engineer.md"
+    },
+    {
+      "id": "team-architect",
+      "role": "teammate",
+      "path": ".claude/agents/team-architect.md"
+    },
+    {
+      "id": "backend-engineer",
+      "role": "teammate",
+      "path": ".claude/agents/backend-engineer.md"
+    },
+    {
+      "id": "frontend-engineer",
+      "role": "teammate",
+      "path": ".claude/agents/frontend-engineer.md"
+    },
+    {
+      "id": "qa-validator",
+      "role": "teammate",
+      "path": ".claude/agents/qa-validator.md"
+    },
+    {
+      "id": "release-engineer",
+      "role": "teammate",
+      "path": ".claude/agents/release-engineer.md"
+    }
   ],
-  "team_skills_path": "skills/",
+  "team_skills_path": ".claude/skills/",
   "scope": "user",
   "install_root": "~/.claude/agent-team/teams/dev-factory",
-  "validation": {"static": "NOT_RUN", "runtime": "NOT_RUN"},
+  "validation": {
+    "static": "NOT_RUN",
+    "runtime": "NOT_RUN"
+  },
   "release_status": "UNPUBLISHED"
 }

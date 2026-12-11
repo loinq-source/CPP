@@ -2,7 +2,7 @@
 """Assemble a generated-team source tree from a Team brief and the job's authored artifacts.
 
 It never invents agents or skills: every role in the brief must already have
-<job>/agents/<role>/AGENT.md (produced by research-agent / skill-engineer). It only adds the
+<job>/.claude/agents/<role>.md (produced by research-agent / skill-engineer). It only adds the
 structural files (manifest, Lead instructions, entrypoint, docs, diagrams) and refuses to
 publish the result unless validate_team passes.
 
@@ -30,7 +30,7 @@ import validate_team  # noqa: E402
 ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 VER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 SECRET = validate_team.SECRET_NAMES
-COPY_DIRS = ["agents", "skills", "research", "workflows", "rules", "hooks", "mcp", "tests",
+COPY_DIRS = [".claude/agents", ".claude/skills", "research", "workflows", "context", "mcp", "tests",
              "docs/roles", "docs/skill-briefs"]
 
 
@@ -109,10 +109,10 @@ def generate(brief_path: Path, job: Path, workspace: Path, out: Path) -> dict:
         raise GenError("job directory must be inside the approved workspace")
     if out_abs.exists() and (not out_abs.is_dir() or any(out_abs.iterdir())):
         raise GenError("output directory exists and is not empty (refusing to overwrite)")
-    missing = [r["id"] for r in brief["roles"] if not (job / "agents" / r["id"] / "AGENT.md").is_file()]
+    missing = [r["id"] for r in brief["roles"] if not (job / ".claude" / "agents" / f"{r['id']}.md").is_file()]
     if missing:
-        raise GenError(f"roles without authored AGENT.md (not fabricated): {missing}")
-    extra = sorted(d.name for d in (job / "agents").iterdir() if d.is_dir()) if (job / "agents").is_dir() else []
+        raise GenError(f"roles without authored .claude/agents/<role>.md (not fabricated): {missing}")
+    extra = sorted(f.stem for f in (job / ".claude" / "agents").glob("*.md")) if (job / ".claude" / "agents").is_dir() else []
     unknown = sorted(set(extra) - {r["id"] for r in brief["roles"]})
     if unknown:
         raise GenError(f"job has agents not in the brief: {unknown}")
@@ -127,18 +127,23 @@ def generate(brief_path: Path, job: Path, workspace: Path, out: Path) -> dict:
         ctx = dict(id=brief["id"], name=brief["name"], goal=brief["goal"], roles_list=roles_list,
                    departments=", ".join(brief["departments"]) or "(none)")
         write(build / "CLAUDE.md", tmpl("CLAUDE.md.tmpl", **ctx))
-        write(build / "config" / "team-lead.md", tmpl("team-lead.md.tmpl", **ctx))
+        write(build / ".claude" / "skills" / "run-team" / "SKILL.md", tmpl("team-lead.md.tmpl", **ctx))
+        write(build / ".claude" / "team.settings.json", (FACTORY_ROOT / ".claude" / "team.settings.json").read_text(encoding="utf-8"))
+        for hk in ("_common.py", "guard_paths.py", "guard_bash.py", "audit_log.py", "check_deliverable.py"):
+            write(build / ".claude" / "hooks" / hk, (FACTORY_ROOT / ".claude" / "hooks" / hk).read_text(encoding="utf-8"))
+        for lg in ("vi", "en", "ja"):
+            write(build / ".claude" / "languages" / f"{lg}.md", (FACTORY_ROOT / ".claude" / "languages" / f"{lg}.md").read_text(encoding="utf-8"))
         write(build / "README.md", tmpl("README.md.tmpl", **ctx))
         write(build / ".gitignore", tmpl("gitignore.tmpl", **ctx))
-        write(build / "runteam.sh", (FACTORY_ROOT / "templates" / "team" / "runteam.sh").read_text(encoding="utf-8"), 0o755)
+        write(build / "run-team.sh", (FACTORY_ROOT / "templates" / "team" / "run-team.sh").read_text(encoding="utf-8"), 0o755)
         manifest = {
             "schema_version": 1, "id": brief["id"], "version": brief["version"], "kind": "generated-team",
             "provenance": {"created_by_team": "dev-factory", "factory_version": brief["factory_version"],
                            "job_id": brief["job_id"]},
-            "entrypoint": "runteam.sh", "departments": brief["departments"],
-            "team_lead": {"kind": "main-session", "instructions": "CLAUDE.md", "config": "config/team-lead.md"},
+            "entrypoint": "run-team.sh", "departments": brief["departments"],
+            "team_lead": {"kind": "main-session", "instructions": "CLAUDE.md", "skill": ".claude/skills/run-team/SKILL.md"},
             "agents": [{"id": r["id"], "role": "member", "department": r.get("department", ""),
-                        "path": f"agents/{r['id']}"} for r in brief["roles"]],
+                        "path": f".claude/agents/{r['id']}.md"} for r in brief["roles"]],
             "validation": {"static": "NOT_RUN", "runtime": "NOT_RUN"}, "release_status": "UNPUBLISHED",
         }
         write(build / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")

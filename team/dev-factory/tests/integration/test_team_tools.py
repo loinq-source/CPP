@@ -21,7 +21,7 @@ SECTIONS = "\n\n".join(f"{s}\ntext" for s in validate_team.REQUIRED_SKILL_SECTIO
 
 
 def mk_skill(root: Path, role: str, sid: str, owner_dir: str | None = None):
-    sd = root / "agents" / role / "skills" / sid
+    sd = root / ".claude" / "skills" / sid
     sd.mkdir(parents=True)
     (sd / "SKILL.md").write_text(
         f"---\nname: {sid}\ndescription: Skill {sid} for role {role}; use when the task needs exactly this capability.\n---\n\n# {sid}\n\n{SECTIONS}\n",
@@ -37,10 +37,11 @@ def mk_skill(root: Path, role: str, sid: str, owner_dir: str | None = None):
 def mk_job(base: Path, roles=("backend", "frontend", "qa")) -> Path:
     job = base / "job"
     for r in roles:
-        d = job / "agents" / r
-        d.mkdir(parents=True)
-        (d / "AGENT.md").write_text(
-            f"---\nname: {r}\ndescription: Agent {r} of the sample team; use it only for {r} work in this team.\n---\n\n# {r}\n",
+        d = job / ".claude" / "agents"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{r}.md").write_text(
+            f"---\nname: {r}\ndescription: Agent {r} of the sample team; use it only for {r} work in this team.\n"
+            f"tools: Read, Grep, Glob, Write, Skill\nskills: {r}-core\nmodel: inherit\ncolor: blue\n---\n\n# {r}\n",
             encoding="utf-8")
         mk_skill(job, r, f"{r}-core")
     return job
@@ -60,7 +61,7 @@ class TestFactorySource(unittest.TestCase):
 
     def test_lead01_02_structure(self):  # LEAD-01 / LEAD-02 / FAC-01
         self.assertTrue((FACTORY / "CLAUDE.md").is_file())
-        self.assertFalse((FACTORY / "agents" / "leader").exists())
+        self.assertFalse((FACTORY / ".claude" / "agents" / "leader.md").exists())
         m = json.loads((FACTORY / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(len(m["agents"]), 7)
         self.assertEqual(m["team_lead"]["kind"], "main-session")
@@ -85,7 +86,7 @@ class TestValidator(unittest.TestCase):
         return {e["code"] for e in validate_team.validate(self.src).errors}
 
     def test_leader_dir_detected(self):
-        (self.src / "agents" / "leader").mkdir()
+        (self.src / ".claude" / "agents" / "leader.md").write_text("---\nname: leader\ndescription: x\n---\n", encoding="utf-8")
         self.assertIn("LEADER_FORBIDDEN", self.codes())
 
     def test_secret_file_detected_without_reading(self):  # SEC-02 (name-level only)
@@ -93,7 +94,7 @@ class TestValidator(unittest.TestCase):
         self.assertIn("SECRET_FILE", self.codes())
 
     def test_skill_missing_section_and_tests(self):  # FAC-06
-        p = self.src / "agents" / "qa-validator" / "skills" / "agent-skill-validation" / "SKILL.md"
+        p = self.src / ".claude" / "skills" / "agent-skill-validation" / "SKILL.md"
         p.write_text(p.read_text(encoding="utf-8").replace("## Xử lý lỗi", "## Other"), encoding="utf-8")
         shutil.rmtree(self.src / "tests" / "skills" / "release-engineer")
         c = self.codes()
@@ -101,19 +102,19 @@ class TestValidator(unittest.TestCase):
         self.assertIn("SKILL_TESTS", c)
 
     def test_manifest_dir_mismatch_and_dup_skill(self):
-        shutil.copytree(self.src / "agents" / "qa-validator" / "skills" / "agent-skill-validation",
-                        self.src / "agents" / "research-agent" / "skills" / "agent-skill-validation")
+        p = self.src / ".claude" / "agents" / "research-agent.md"
+        p.write_text(p.read_text(encoding="utf-8").replace("skills: ", "skills: agent-skill-validation, ", 1), encoding="utf-8")
         c = self.codes()
-        self.assertIn("SKILL_DUP", c)
+        self.assertIn("SKILL_SHARED", c)
         m = json.loads((self.src / "manifest.json").read_text(encoding="utf-8"))
-        m["agents"].append({"id": "extra", "role": "teammate", "path": "agents/extra"})
+        m["agents"].append({"id": "extra", "role": "teammate", "path": ".claude/agents/extra.md"})
         (self.src / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
         c = self.codes()
         self.assertIn("MANIFEST_DIRS", c)
         self.assertIn("FACTORY_ROLES", c)
 
     def test_placeholder_text_blocks(self):
-        p = self.src / "agents" / "qa-validator" / "skills" / "agent-skill-validation" / "SKILL.md"
+        p = self.src / ".claude" / "skills" / "agent-skill-validation" / "SKILL.md"
         p.write_text(p.read_text(encoding="utf-8") + "\nCall https://example.com/api\n", encoding="utf-8")
         self.assertIn("PLACEHOLDER", self.codes())
 
@@ -150,9 +151,9 @@ class TestGenerator(unittest.TestCase):
         self.assertEqual([a["id"] for a in m["agents"]], ["backend", "frontend", "qa"])
         self.assertEqual(m["kind"], "generated-team")
         self.assertEqual(m["validation"], {"static": "PASSED", "runtime": "NOT_RUN"})
-        self.assertFalse((self.out / "agents" / "leader").exists())
-        self.assertTrue((self.out / "CLAUDE.md").is_file() and (self.out / "runteam.sh").is_file())
-        self.assertFalse((self.out / "agents" / "devops").exists())
+        self.assertFalse((self.out / ".claude" / "agents" / "leader.md").exists())
+        self.assertTrue((self.out / "CLAUDE.md").is_file() and (self.out / "run-team.sh").is_file())
+        self.assertFalse((self.out / ".claude" / "agents" / "devops.md").exists())
         self.assertEqual(validate_team.validate(self.out).errors, [])
         # independent of the Factory: no reference to the Factory install path or symlinks
         for p in self.out.rglob("*"):
@@ -172,7 +173,7 @@ class TestGenerator(unittest.TestCase):
         self.assertEqual(run("--check").returncode, 1)
 
     def test_refuses_missing_agent_not_fabricated(self):  # FAC-04
-        shutil.rmtree(self.job / "agents" / "qa")
+        (self.job / ".claude" / "agents" / "qa.md").unlink()
         with self.assertRaises(generate_team.GenError):
             self.gen()
         self.assertFalse(self.out.exists())
@@ -196,14 +197,14 @@ class TestGenerator(unittest.TestCase):
                 self.gen()
 
     def test_secret_in_job_blocks_and_cleans_up(self):  # SEC-03
-        (self.job / "agents" / "qa" / ".env").write_text("FAKE=1", encoding="utf-8")
+        (self.job / ".claude" / "agents" / ".env").write_text("FAKE=1", encoding="utf-8")
         with self.assertRaises(generate_team.GenError):
             self.gen()
         self.assertFalse(self.out.exists())
         self.assertEqual([p.name for p in self.ws.iterdir() if "building" in p.name], [])
 
     def test_invalid_authored_skill_blocks_publish(self):  # FAC-06
-        p = self.job / "agents" / "qa" / "skills" / "qa-core" / "SKILL.md"
+        p = self.job / ".claude" / "skills" / "qa-core" / "SKILL.md"
         p.write_text(p.read_text(encoding="utf-8").replace("## Hỏi / xin phép", "## x"), encoding="utf-8")
         with self.assertRaises(generate_team.GenError):
             self.gen()

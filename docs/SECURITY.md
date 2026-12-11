@@ -3,7 +3,7 @@
 **Layers (strongest first)**
 1. OS sandbox / permissions for the Main Session and every teammate — **NOT implemented or verified** (P0 PoC needs macOS and an interactive Claude Code session). Until proven, strict mode is `BLOCKED` and the Factory cannot reach `READY`.
 2. Trusted Manager side: path policy (`manager/security.py`), bundle verification, ownership ledger, **delete broker** (`manager/broker.py`) with P0/P1/P2, capability tokens for approvers, re-verification before acting, quarantine + audit. The broker's state must live outside the agent-writable workspace (enforced).
-3. Hooks (`team/dev-factory/hooks/team/`) and rules: second layer. Hooks fail closed (exit 2 on any internal error) but are heuristic and are not a security boundary (Claude Code docs say to use the permission system for hard allow/deny).
+3. Hooks (`team/dev-factory/.claude/hooks/`) and rules: second layer. Hooks fail closed (exit 2 on any internal error) but are heuristic and are not a security boundary (Claude Code docs say to use the permission system for hard allow/deny).
 
 **Known gaps**
 - An agent that can run arbitrary processes can bypass hooks and the broker unless the OS sandbox denies it. Hook tests prove behaviour of the hook, not of the sandbox.

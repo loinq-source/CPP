@@ -47,31 +47,32 @@ def load_lock(lock_path: Path) -> dict:
 
 
 def check_factory_structure(root: Path, manifest: dict) -> None:
-    """Hard structural rules of R06 §5 / §23.4 (LEAD-01, LEAD-02, FAC-01)."""
+    """Hard structural rules of R06 §5 / §23.4 (LEAD-01, LEAD-02, FAC-01), CCP-style project folder."""
     if not (root / "CLAUDE.md").is_file():
         raise BundleError("NO_LEAD_INSTRUCTIONS", "CLAUDE.md (Main Session) missing")
-    if not (root / "config" / "team-lead.md").is_file():
-        raise BundleError("NO_LEAD_CONFIG", "config/team-lead.md missing")
-    agents_dir = root / "agents"
+    if not (root / ".claude" / "skills" / "run-team" / "SKILL.md").is_file():
+        raise BundleError("NO_LEAD_CONFIG", ".claude/skills/run-team/SKILL.md missing")
+    if not (root / ".claude" / "team.settings.json").is_file():
+        raise BundleError("NO_TEAM_SETTINGS", ".claude/team.settings.json missing")
+    agents_dir = root / ".claude" / "agents"
     if not agents_dir.is_dir():
-        raise BundleError("NO_AGENTS", "agents/ missing")
-    dirs = {d.name for d in agents_dir.iterdir() if d.is_dir()}
-    for name in dirs:
+        raise BundleError("NO_AGENTS", ".claude/agents missing")
+    names = {f.stem for f in agents_dir.glob("*.md") if f.is_file()}
+    for name in names:
         if "leader" in name.lower():
-            raise BundleError("LEADER_FORBIDDEN", f"agents/{name} is forbidden")
+            raise BundleError("LEADER_FORBIDDEN", f".claude/agents/{name}.md is forbidden")
     ids = [a["id"] for a in manifest["agents"]]
     if any("leader" in i.lower() for i in ids):
         raise BundleError("LEADER_FORBIDDEN", "leader listed in manifest.agents")
-    if len(set(ids)) != len(ids) or set(ids) != dirs:
-        raise BundleError("MANIFEST_MISMATCH", f"manifest agents differ from agents/: {sorted(set(ids) ^ dirs)}")
+    if len(set(ids)) != len(ids) or set(ids) != names:
+        raise BundleError("MANIFEST_MISMATCH", f"manifest agents differ from .claude/agents: {sorted(set(ids) ^ names)}")
     if manifest["kind"] == "factory":
         if manifest["id"] != "dev-factory" or set(ids) != FACTORY_TEAMMATES or len(ids) != 7:
             raise BundleError("FACTORY_ROLES", "factory must have exactly the 7 defined teammates")
     for i in ids:
-        fm = parse_frontmatter((agents_dir / i / "AGENT.md").read_text(encoding="utf-8")) \
-            if (agents_dir / i / "AGENT.md").is_file() else None
+        fm = parse_frontmatter((agents_dir / f"{i}.md").read_text(encoding="utf-8"))
         if not fm or fm.get("name") != i or not fm.get("description"):
-            raise BundleError("AGENT_INVALID", f"agents/{i}/AGENT.md missing or bad frontmatter")
+            raise BundleError("AGENT_INVALID", f".claude/agents/{i}.md missing or bad frontmatter")
 
 
 def verify_bundle(bundle_root, lock_path, bundle_id: str = "dev-factory", allow_unsigned: bool = False) -> dict:
@@ -100,8 +101,8 @@ def verify_bundle(bundle_root, lock_path, bundle_id: str = "dev-factory", allow_
         raise BundleError("MANIFEST_INVALID", "; ".join(errs))
     if manifest["id"] != bundle_id or manifest["version"] != entry["version"]:
         raise BundleError("MANIFEST_LOCK_MISMATCH", "manifest id/version differ from bundle.lock.json")
-    if "runteam.sh" not in files:
-        raise BundleError("NO_ENTRYPOINT", "runteam.sh missing in package")
+    if "run-team.sh" not in files:
+        raise BundleError("NO_ENTRYPOINT", "run-team.sh missing in package")
     check_factory_structure(root, manifest)
     sig = entry.get("signature", {})
     if sig.get("status") != "verified":

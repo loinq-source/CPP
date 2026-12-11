@@ -5,7 +5,7 @@ Sơ đồ sinh tự động từ manifest: `docs/diagrams/organization.mmd`, `do
 | Thành phần | Vai trò | Skill sở hữu |
 |---|---|---|
 | Main Session (Team Lead), không phải Agent | Điều phối, review, tổng hợp, gate | `team-brief`, `team-orchestration` (và được gọi mọi Skill của Factory) |
-| `research-agent` | Nghiên cứu chức vụ có nguồn, viết role spec + AGENT.md + skill brief | `role-research`, `agent-authoring` |
+| `research-agent` | Nghiên cứu chức vụ có nguồn, viết role spec + agent file + skill brief | `role-research`, `agent-authoring` |
 | `skill-engineer` | Thiết kế và viết Skill kèm test case | `role-skill-design`, `skill-authoring` |
 | `team-architect` | Cơ cấu, manifest, workflow, ma trận quyền | `team-architecture` |
 | `backend-engineer` | Backend/runtime/setup của Team đầu ra | `runtime-integration` |
@@ -14,4 +14,4 @@ Sơ đồ sinh tự động từ manifest: `docs/diagrams/organization.mmd`, `do
 | `release-engineer` | Đóng gói, sơ đồ, tài liệu, release candidate | `team-packaging` |
 
 Quy tắc: không có `agents/leader/`; teammate chỉ dùng Skill của role mình; không có native team lồng nhau.
-Lớp bảo vệ: hook (`hooks/team/`), rule (`rules/team/`) là lớp phụ; ranh giới thật là sandbox OS và broker xóa của Manager (xem `docs/SECURITY.md` ở nhánh `main`).
+Lớp bảo vệ: hook (`.claude/hooks/`), rule (`context/`) là lớp phụ; ranh giới thật là sandbox OS và broker xóa của Manager (xem `docs/SECURITY.md` ở nhánh `main`).

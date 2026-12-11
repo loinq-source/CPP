@@ -80,16 +80,25 @@ def compile_profile(release_dir: Path, version: str, digest: str) -> dict:
         skills.append({"id": sdir.name, "owner": owner, "path": md.relative_to(release_dir).as_posix(),
                        "sha256": sha256_file(md)})
 
-    lead_dir = release_dir / "skills"
-    if lead_dir.is_dir():
-        for sd in sorted(d for d in lead_dir.iterdir() if d.is_dir()):
-            add("lead", sd)
-    for ad in sorted(d for d in (release_dir / "agents").iterdir() if d.is_dir()):
-        if (ad / "skills").is_dir():
-            for sd in sorted(d for d in (ad / "skills").iterdir() if d.is_dir()):
-                add(ad.name, sd)
-    teammates = sorted({s["owner"] for s in skills if s["owner"] != "lead"} |
-                       {d.name for d in (release_dir / "agents").iterdir() if d.is_dir()})
+    # CCP layout: .claude/agents/<id>.md lists its skills in frontmatter; skills live flat in .claude/skills/.
+    # Skills no agent claims belong to the lead. `run-team` is the lead's launch process, not a foundation skill.
+    agents_dir, skills_dir = release_dir / ".claude" / "agents", release_dir / ".claude" / "skills"
+    owners: dict[str, str] = {}
+    teammates = []
+    for f in sorted(agents_dir.glob("*.md")):
+        teammates.append(f.stem)
+        fm = parse_frontmatter(f.read_text(encoding="utf-8")) or {}
+        for sid in [x.strip() for x in fm.get("skills", "").split(",") if x.strip()]:
+            if sid in owners:
+                raise InstallError("SKILL_DUP", f"skill {sid} claimed by two agents")
+            owners[sid] = f.stem
+    for sd in sorted(d for d in skills_dir.iterdir() if d.is_dir()):
+        if sd.name == "run-team":
+            continue
+        add(owners.get(sd.name, "lead"), sd)
+    missing = sorted(set(owners) - set(seen))
+    if missing:
+        raise InstallError("SKILL_INVALID", f"agents reference missing skills: {missing}")
     return {
         "schema_version": 1, "release": version, "digest": digest, "skills": skills,
         "acl": {
@@ -102,18 +111,13 @@ def compile_profile(release_dir: Path, version: str, digest: str) -> dict:
 
 
 def write_hook_settings(paths: Paths, release_dir: Path, key: str, runtime_dir: Path) -> Path | None:
-    """Compile hooks.template.json into profiles/<key>/settings.json (passed via --settings, never merged
-    into the user's settings.json). Hooks are a second layer, not the sandbox."""
-    tpl = release_dir / "hooks" / "team" / "hooks.template.json"
-    if not tpl.is_file():
+    """Keep a reference copy of the release's .claude/team.settings.json in profiles/<key>/settings.json.
+    The team runs from its own project folder and loads that file itself via --settings; nothing is merged
+    into the user's ~/.claude/settings.json. Hooks are a second layer, not the sandbox."""
+    src = release_dir / ".claude" / "team.settings.json"
+    if not src.is_file():
         return None
-    exe = runtime_dir / ".venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
-    text = tpl.read_text(encoding="utf-8")
-    text = text.replace("{{PYTHON}}", exe.as_posix()).replace("{{HOOKS_DIR}}", (release_dir / "hooks" / "team").as_posix())
-    data = json.loads(text)
-    data.pop("_comment", None)
-    # Native Agent Teams is an experimental Claude Code feature: enable it for the Factory session only
-    # (this profile file is passed via --settings; the user's own settings.json is never modified).
+    data = json.loads(src.read_text(encoding="utf-8"))
     data.setdefault("env", {})["CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"] = "1"
     out = paths.profiles / key / "settings.json"
     out.parent.mkdir(parents=True, exist_ok=True)

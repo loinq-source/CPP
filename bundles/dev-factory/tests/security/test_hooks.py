@@ -11,7 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HOOKS = Path(__file__).resolve().parents[2] / "hooks" / "team"
+HOOKS = Path(__file__).resolve().parents[2] / ".claude" / "hooks"
+SETTINGS = Path(__file__).resolve().parents[2] / ".claude" / "team.settings.json"
 
 
 class HookBase(unittest.TestCase):
@@ -171,12 +172,45 @@ class TestAudit(HookBase):
 
 class TestTemplate(unittest.TestCase):
     def test_template_references_existing_scripts(self):
-        t = json.loads((HOOKS / "hooks.template.json").read_text(encoding="utf-8"))
+        t = json.loads(SETTINGS.read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in t["hooks"].values() for m in ev for h in m["hooks"]]
-        self.assertEqual(len(cmds), 3)
+        self.assertEqual(len(cmds), 5)
         for c in cmds:
-            script = c.split("{{HOOKS_DIR}}/")[1].rstrip('"')
+            script = c.split(".claude/hooks/")[1].rstrip('"')
             self.assertTrue((HOOKS / script).is_file(), script)
+
+
+class TestQualityGateAndEntrypoint(unittest.TestCase):
+    def gate(self, root, event):
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=str(root))
+        return subprocess.run([sys.executable, str(HOOKS / "check_deliverable.py")], input=json.dumps(event),
+                              capture_output=True, text=True, env=env)
+
+    def test_gate_returns_work_then_lets_through_and_never_breaks(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            ev = {"teammate_name": "qa-validator"}
+            for _ in range(3):
+                r = self.gate(root, ev)
+                self.assertEqual(r.returncode, 2)
+                self.assertIn("results/qa-validator.md", r.stderr)
+            self.assertEqual(self.gate(root, ev).returncode, 0)          # MAX_RETURNS reached: never hangs
+            (root / "results").mkdir(exist_ok=True)
+            (root / "results" / "qa-validator.md").write_text("# r\n## Evidence\nx\n## Not done\nNone\n", encoding="utf-8")
+            self.assertEqual(self.gate(root, ev).returncode, 0)
+            self.assertEqual(self.gate(root, {"teammate_name": "someone-else"}).returncode, 0)
+            self.assertEqual(self.gate(root, "garbage").returncode, 0)
+
+    def test_run_team_refuses_without_manager_or_flag(self):
+        import shutil
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("bash unavailable")
+        env = {k: v for k, v in os.environ.items() if k != "AGENT_TEAM_MANAGER_TOKEN"}
+        r = subprocess.run([bash, str(HOOKS.parents[1] / "run-team.sh")], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("dangerously", (HOOKS.parents[1] / "run-team.sh").read_text(encoding="utf-8").replace("no bypass flags", ""))
 
 
 if __name__ == "__main__":

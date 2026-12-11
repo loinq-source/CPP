@@ -1,0 +1,106 @@
+{
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Edit(./results/**)",
+      "Write(./results/**)",
+      "Bash(python3 scripts/validate_team.py *)",
+      "Bash(python3 scripts/generate_diagrams.py *)",
+      "Bash(python3 scripts/generate_team.py *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ],
+    "ask": [
+      "WebSearch",
+      "WebFetch"
+    ],
+    "deny": [
+      "Edit(./.claude/**)",
+      "Edit(./CLAUDE.md)",
+      "Edit(./context/**)",
+      "Edit(./run-team.sh)",
+      "Edit(./manifest.json)",
+      "Write(./.claude/**)",
+      "Write(./CLAUDE.md)",
+      "Write(./context/**)",
+      "Write(./run-team.sh)",
+      "Write(./manifest.json)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.claude/**)",
+      "Bash(sudo *)",
+      "Bash(rm *)",
+      "Bash(rmdir *)",
+      "Bash(git clean *)",
+      "Bash(git rm *)",
+      "Bash(git reset --hard *)",
+      "Bash(git push *)",
+      "Bash(chmod *)",
+      "Bash(chown *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(ssh *)",
+      "Bash(scp *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit|Glob|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_paths.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_bash.py\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/audit_log.py\""
+          }
+        ]
+      }
+    ],
+    "TaskCompleted": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_deliverable.py\""
+          }
+        ]
+      }
+    ],
+    "TeammateIdle": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_deliverable.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

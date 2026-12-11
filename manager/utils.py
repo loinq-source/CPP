@@ -216,7 +216,7 @@ def recover_stale_journal(paths: Paths) -> list[str]:
 # ---------------------------------------------------------------- platform helpers (Windows support)
 
 def find_bash(environ=None) -> str | None:
-    """Return the bash to run runteam.sh with. On Windows that must be Git for Windows' bash:
+    """Return the bash to run run-team.sh with. On Windows that must be Git for Windows' bash:
     the `bash.exe` in System32 is the WSL launcher and is deliberately never used."""
     if sys.platform != "win32":
         return "bash"

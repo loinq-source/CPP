@@ -15,7 +15,7 @@ If `CLAUDE_CONFIG_DIR` points elsewhere, or `~/.claude` is a symlink, Setup stop
 
 Status: installs and manages the Factory; **cannot reach READY** (isolation is BLOCKED on every OS until the sandbox PoC passes), so `start` refuses.
 
-Prerequisites: Windows 10/11, **Python >= 3.10**, **Git for Windows** (its `bash.exe` runs `runteam.sh`; the WSL launcher in System32 is never used; override with `AGENT_TEAM_BASH`), Claude Code signed in. Do not run as Administrator (Setup refuses).
+Prerequisites: Windows 10/11, **Python >= 3.10**, **Git for Windows** (its `bash.exe` runs `run-team.sh`; the WSL launcher in System32 is never used; override with `AGENT_TEAM_BASH`), Claude Code signed in. Do not run as Administrator (Setup refuses).
 
 1. Open a normal PowerShell in the release folder and run `powershell -ExecutionPolicy Bypass -File .\install.ps1` (same menu as `install.sh`).
 2. Manager CLI: `%USERPROFILE%\.claude\agent-team\manager\bin\agent-team.cmd status dev-factory`.

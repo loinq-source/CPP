@@ -30,14 +30,27 @@ def _nid(s: str) -> str:
     return re.sub(r"[^A-Za-z0-9_]", "_", s)
 
 
+def _agent_skills(md: Path) -> list[str]:
+    t = md.read_text(encoding="utf-8").splitlines()
+    if not t or t[0].strip() != "---":
+        return []
+    for ln in t[1:]:
+        if ln.strip() == "---":
+            break
+        if ln.startswith("skills:"):
+            return sorted(x.strip() for x in ln.split(":", 1)[1].split(",") if x.strip())
+    return []
+
+
 def inventory(root: Path) -> tuple[list[str], dict[str, list[str]]]:
-    lead = sorted(d.name for d in (root / "skills").iterdir() if (d / "SKILL.md").is_file()) \
-        if (root / "skills").is_dir() else []
+    sdir = root / ".claude" / "skills"
+    all_skills = sorted(d.name for d in sdir.iterdir() if (d / "SKILL.md").is_file()) if sdir.is_dir() else []
     per: dict[str, list[str]] = {}
-    for a in sorted((root / "agents").iterdir()):
-        sk = a / "skills"
-        per[a.name] = sorted(d.name for d in sk.iterdir() if (d / "SKILL.md").is_file()) if sk.is_dir() else []
-    return lead, per
+    adir = root / ".claude" / "agents"
+    for a in sorted(adir.glob("*.md")) if adir.is_dir() else []:
+        per[a.stem] = _agent_skills(a)
+    owned = {s for v in per.values() for s in v}
+    return [s for s in all_skills if s not in owned], per
 
 
 def render(root: Path) -> dict[str, str]:

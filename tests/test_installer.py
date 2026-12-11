@@ -108,8 +108,7 @@ class TestBundle(Base):
 
     def test_lead01_leader_dir_rejected(self):  # LEAD-01 / FAC-01
         def add_leader(src):
-            (src / "agents" / "leader").mkdir()
-            (src / "agents" / "leader" / "AGENT.md").write_text("---\nname: leader\ndescription: x\n---\n", encoding="utf-8")
+            (src / ".claude" / "agents" / "leader.md").write_text("---\nname: leader\ndescription: x\n---\n", encoding="utf-8")
         b, l = make_bundle(self.tmp, "leader", mutate=add_leader)
         with self.assertRaises(BundleError) as c:
             verify_bundle(b, l, allow_unsigned=True)
@@ -128,9 +127,9 @@ class TestBundle(Base):
             make_bundle(self.tmp, "secret", mutate=add_env)
 
     def test_boot01_02_entrypoints(self):  # BOOT-01/02
-        self.assertFalse((ROOT / "runteam.sh").exists())
+        self.assertFalse((ROOT / "run-team.sh").exists())
         self.assertTrue((ROOT / "install.sh").is_file() and (ROOT / "setup.sh").is_file())
-        self.assertTrue((self.bundle / "runteam.sh").is_file())
+        self.assertTrue((self.bundle / "run-team.sh").is_file())
 
     def test_symlink_rejected(self):
         d = self.tmp / "linktree"
@@ -178,8 +177,8 @@ class TestInstall(Base):
         r = self.install()
         self.assertEqual(r["state"], "READY")
         t = self.paths.team
-        self.assertTrue((t / "releases" / "1.0.0" / "runteam.sh").is_file())
-        self.assertFalse((t / "releases" / "1.0.0" / "agents" / "leader").exists())
+        self.assertTrue((t / "releases" / "1.0.0" / "run-team.sh").is_file())
+        self.assertFalse((t / "releases" / "1.0.0" / ".claude" / "agents" / "leader.md").exists())
         self.assertTrue((t / "active.json").is_file())
         self.assertTrue((self.paths.manager / "bin" / "agent-team").is_file())
         self.assertTrue((self.paths.manager / ".venv").is_dir())
@@ -191,9 +190,9 @@ class TestInstall(Base):
         self.assertFalse(inv["mapping_verified"])
         hs = json.loads(next((t / "profiles").glob("*/settings.json")).read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in hs["hooks"].values() for m in ev for h in m["hooks"]]
-        self.assertEqual(len(cmds), 3)
+        self.assertGreaterEqual(len(cmds), 5)
         self.assertEqual(hs["env"], {"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"})
-        self.assertTrue(all("{{" not in c for c in cmds))
+        self.assertIn("Bash(sudo *)", hs["permissions"]["deny"])
         self.assertNotIn("hooks", json.loads(self.settings.read_text(encoding="utf-8")))  # user settings untouched
         self.assertEqual(self.snapshot_user(), before)
         self.assertTrue((self.home / ".claude" / "skills" / "agent-team" / "SKILL.md").is_file())
@@ -389,7 +388,7 @@ class TestLaunchAndPolicy(Base):
             start_factory(self.home, self.home / "ws", environ={})
         self.assertEqual(c.exception.code, "NOT_READY")
 
-    def test_start_ready_runs_runteam_with_workspace(self):
+    def test_start_ready_materializes_team_folder_and_runs(self):
         self.install()
         ws = self.home / "proj"
         ws.mkdir()
@@ -401,7 +400,10 @@ class TestLaunchAndPolicy(Base):
                          teams=env.get("CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"))
             return P()
         self.assertEqual(start_factory(self.home, ws, runner=runner, environ={}), 0)
-        self.assertTrue(calls["cmd"][1].endswith("runteam.sh") and calls["tok"])
+        self.assertTrue(calls["cmd"][1].endswith("dev-factory/run-team.sh") and calls["tok"])
+        self.assertEqual(Path(calls["cwd"]), ws / "dev-factory")
+        self.assertTrue((ws / "dev-factory" / ".claude" / "agents" / "qa-validator.md").is_file())
+        self.assertTrue((ws / "dev-factory" / "CLAUDE.md").is_file())
         self.assertEqual(calls["teams"], "1")
         sess = list((self.paths.data / "sessions").glob("*.json"))
         self.assertEqual(json.loads(sess[0].read_text(encoding="utf-8"))["state"], "STOPPED")

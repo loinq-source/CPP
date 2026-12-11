@@ -51,8 +51,8 @@ PASSED(logic) = test chạy được trên Windows và đạt, **không** chứn
 |---|---|---|---|
 | Native team spawn/ACL/auth PoC | chưa có `poc/` | LEAD-03, ACL-01/04, UI-02 | BLOCKED (B-01..03) |
 | Sandbox deny-by-default | `strict_isolation` check luôn BLOCKED; `manager/security.py` (path policy) | SEC-01..10 OS-level | BLOCKED (B-02). Mức hook: SEC-01..06,08,10 PASSED(logic) |
-| 1 Lead + 7 teammate, không `agents/leader` | `team/dev-factory/*`, `manager/bundle.py`, `validate_team.py` | FAC-01, LEAD-01/02 | PASSED(logic) |
-| 11 Skill nền tảng | `agents/*/skills`, `skills/team-*` | FAC-05 (tests/agents), cases.json | PASSED(static); chạy Skill NOT_RUN |
+| 1 Lead + 7 teammate, không có agent leader | `team/dev-factory/*`, `manager/bundle.py`, `validate_team.py` | FAC-01, LEAD-01/02 | PASSED(logic) |
+| 11 Skill nền tảng | `.claude/agents`, `.claude/skills` | FAC-05 (tests/agents), cases.json | PASSED(static); chạy Skill NOT_RUN |
 | install.sh + setup.sh, không root | `install.sh`, `setup.sh`, `setup/` | SET-04, BOOT-01 (E2E temp HOME) | PASSED(logic, Windows+Git Bash, ubuntu CI) |
 | Bundle digest/chữ ký | `packaging/*`, `bundle.lock.json` | SET-01/02/03 | digest PASSED; chữ ký BLOCKED (chưa có trust root) |
 | Manager, registry, ledger, journal | `manager/*`, `schemas/*` | SET-05..14, HOME-01..04, SEC-07 | PASSED(logic) |
@@ -62,14 +62,14 @@ PASSED(logic) = test chạy được trên Windows và đạt, **không** chứn
 | Authoring pipeline | `workflows/*`, `scripts/generate_team.py`, `validate_team.py` | FAC-02..11 (tools) | PASSED(logic); vận hành thật NOT_RUN |
 | Sơ đồ deterministic | `scripts/generate_diagrams.py` | GIT-01 | PASSED |
 | Delete broker P0/P1/P2 | `manager/broker.py` | DEL-01..10, LEAD-PERM-06 | PASSED(logic); enforcement chống bypass BLOCKED |
-| Leader permission policy | `config/team-lead.md`, hooks | LEAD-PERM-01..08 | hook mức PASSED(logic); 01..05,08 NOT_RUN/BLOCKED |
+| Leader permission policy | `.claude/skills/run-team`, `.claude/team.settings.json`, hooks | LEAD-PERM-01..08 | hook mức PASSED(logic); 01..05,08 NOT_RUN/BLOCKED |
 | Update/Repair/Rollback/Uninstall | `manager/{update,repair,rollback,uninstall}.py` | UPD, LIFE, UN | PASSED(logic) |
 | CI | `.github/workflows/ci.yml` | GIT-02..04 | ubuntu PASSED (tự động); macOS chạy tay qua workflow_dispatch, chưa có lần chạy nào thành công |
 | QA/release matrix | `tests/`, `docs/SECURITY.md` | toàn bộ | một phần; không có READY |
 
 ## 5. Những gì có thể làm ngay không phụ thuộc blocker
 
-1. Seed Factory (P1): `CLAUDE.md`, `config/team-lead.md`, `manifest.json`, 7 `AGENT.md`, 11 SKILL.md có nội dung, workflows, standards — là văn bản/JSON, viết được trên Windows.
+1. Seed Factory (P1): `CLAUDE.md`, `.claude/skills/run-team/SKILL.md`, `manifest.json`, 7 `.claude/agents/*.md`, 11 SKILL.md có nội dung, workflows, standards — là văn bản/JSON, viết được trên Windows.
 2. Schema JSON (`manifest`, `bundle`, `registry`) và validator logic (từ chối `agents/leader`, đếm 7 agent, path traversal/symlink).
 3. Code Manager/Setup/broker xóa viết bằng Python thuần + bash, **nhưng chỉ chạy test được khi có Python** (B-04) và test hệ thống thật cần macOS (B-01).
 

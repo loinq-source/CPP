@@ -1,3 +1,4 @@
+# 2026-12-11T20:16:25Z team/dev-factory/tests/integration/test_web_server.py
 test_binds_loopback_only (__main__.TestWeb.test_binds_loopback_only) ... ok
 test_foreign_origin_and_host_rejected (__main__.TestWeb.test_foreign_origin_and_host_rejected) ... ok
 test_no_events_means_empty_not_fake (__main__.TestWeb.test_no_events_means_empty_not_fake) ... ok
@@ -7,6 +8,6 @@ test_serves_real_events_only (__main__.TestWeb.test_serves_real_events_only) ...
 test_token_required (__main__.TestWeb.test_token_required) ... ok
 
 ----------------------------------------------------------------------
-Ran 7 tests in 3.670s
+Ran 7 tests in 3.743s
 
 OK

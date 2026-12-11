@@ -1,3 +1,4 @@
+# 2026-12-11T20:15:29Z tests/test_installer.py
 test_boot01_02_entrypoints (__main__.TestBundle.test_boot01_02_entrypoints) ... ok
 test_lead01_leader_dir_rejected (__main__.TestBundle.test_lead01_leader_dir_rejected) ... ok
 test_lead02_manifest_has_seven_no_leader (__main__.TestBundle.test_lead02_manifest_has_seven_no_leader) ... ok
@@ -23,7 +24,7 @@ ok
 test_sec08_workspace_rules (__main__.TestLaunchAndPolicy.test_sec08_workspace_rules) ... ok
 test_set12_not_ready_refuses_and_installs_nothing (__main__.TestLaunchAndPolicy.test_set12_not_ready_refuses_and_installs_nothing) ... ok
 test_start_detects_modified_release (__main__.TestLaunchAndPolicy.test_start_detects_modified_release) ... ok
-test_start_ready_runs_runteam_with_workspace (__main__.TestLaunchAndPolicy.test_start_ready_runs_runteam_with_workspace) ... ok
+test_start_ready_materializes_team_folder_and_runs (__main__.TestLaunchAndPolicy.test_start_ready_materializes_team_folder_and_runs) ... ok
 test_repair_restores_missing_keeps_modified (__main__.TestLifecycle.test_repair_restores_missing_keeps_modified) ... ok
 test_upd02_blocked_by_session_and_downgrade_refused (__main__.TestLifecycle.test_upd02_blocked_by_session_and_downgrade_refused) ... ok
 test_upd03_worse_gate_rolls_back (__main__.TestLifecycle.test_upd03_worse_gate_rolls_back) ... ok
@@ -33,8 +34,13 @@ test_un02_purge_needs_separate_confirmation (__main__.TestUninstall.test_un02_pu
 test_un03_modified_file_kept_as_conflict (__main__.TestUninstall.test_un03_modified_file_kept_as_conflict) ... ok
 test_uninstall_blocked_with_running_session (__main__.TestUninstall.test_uninstall_blocked_with_running_session) ... ok
 test_uninstall_when_not_installed (__main__.TestUninstall.test_uninstall_when_not_installed) ... ok
+test_find_bash_is_plain_bash_on_posix (__main__.TestWindowsSupport.test_find_bash_is_plain_bash_on_posix) ... ok
+test_find_bash_never_uses_wsl_launcher (__main__.TestWindowsSupport.test_find_bash_never_uses_wsl_launcher) ... ok
+test_launcher_scripts_exist_and_are_not_admin_only (__main__.TestWindowsSupport.test_launcher_scripts_exist_and_are_not_admin_only) ... ok
+test_manager_installs_cmd_wrapper_that_uses_venv_python (__main__.TestWindowsSupport.test_manager_installs_cmd_wrapper_that_uses_venv_python) ... ok
+test_shortcut_spec_per_platform (__main__.TestWindowsSupport.test_shortcut_spec_per_platform) ... ok
 
 ----------------------------------------------------------------------
-Ran 33 tests in 86.905s
+Ran 38 tests in 41.145s
 
 OK (skipped=2)

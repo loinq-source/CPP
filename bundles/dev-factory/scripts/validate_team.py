@@ -140,21 +140,63 @@ def validate_skill(sd: Path, root: Path, rep: Report, seen: dict, owner: str):
               tdir.relative_to(root).as_posix())
 
 
+LEAD_ENTRY_SKILL = "run-team"
+AGENT_FIELDS = {"name", "description", "tools", "skills", "model", "color"}
+
+
+def validate_settings(root: Path, rep: Report) -> None:
+    p = root / ".claude" / "team.settings.json"
+    s = load_json(p, rep, "SETTINGS")
+    if not isinstance(s, dict):
+        return
+    rel = ".claude/team.settings.json"
+    rep.check((s.get("env") or {}).get("CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS") == "1", "SETTINGS_TEAMS",
+              "env must enable CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1", rel)
+    perms = s.get("permissions") or {}
+    deny = perms.get("deny") or []
+    for needle in ("Bash(sudo *)", "Bash(git push *)", "Edit(./.claude/**)", "Read(./.env)"):
+        rep.check(needle in deny, "SETTINGS_DENY", f"permissions.deny must contain {needle}", rel)
+    allow = " ".join(perms.get("allow") or [])
+    rep.check("Bash(*)" not in (perms.get("allow") or []) and "bypassPermissions" not in json.dumps(s),
+              "SETTINGS_BYPASS", "no blanket Bash allow and no bypassPermissions", rel)
+    rep.check(not any(a.startswith(("Read(//", "Edit(//", "Write(//")) for a in (perms.get("allow") or [])),
+              "SETTINGS_ALLOW_ABS", "allow rules must stay inside the project (no // absolute paths)", rel)
+    hooks = s.get("hooks") or {}
+    for ev in ("PreToolUse", "TaskCompleted", "TeammateIdle"):
+        rep.check(bool(hooks.get(ev)), "SETTINGS_HOOKS", f"hooks.{ev} missing", rel)
+    for ev in hooks.values():
+        for m in ev:
+            for h in m.get("hooks", []):
+                cmd = h.get("command", "")
+                mt = re.search(r"\.claude/hooks/([A-Za-z0-9_]+\.py)", cmd)
+                rep.check(mt is not None and (root / ".claude" / "hooks" / mt.group(1)).is_file(), "SETTINGS_HOOK_FILE",
+                          f"hook script missing: {cmd[:80]}", rel)
+
+
 def validate(root: Path) -> Report:
     rep = Report()
     root = root.resolve()
     if not rep.check(root.is_dir(), "ROOT", "source path is not a directory", str(root)):
         return rep
     scan_files(root, rep)
+    claude = root / ".claude"
     rep.check((root / "CLAUDE.md").is_file(), "LEAD_CLAUDE_MD", "CLAUDE.md (Main Session) missing")
-    rep.check((root / "config" / "team-lead.md").is_file(), "LEAD_CONFIG", "config/team-lead.md missing")
-    rep.check((root / "runteam.sh").is_file(), "ENTRYPOINT", "runteam.sh missing")
+    rep.check((root / "run-team.sh").is_file(), "ENTRYPOINT", "run-team.sh missing")
+    run_skill = claude / "skills" / LEAD_ENTRY_SKILL / "SKILL.md"
+    if rep.check(run_skill.is_file(), "LEAD_SKILL", ".claude/skills/run-team/SKILL.md missing"):
+        fm, _ = parse_frontmatter(run_skill.read_text(encoding="utf-8"))
+        rep.check(fm is not None and fm.get("name") == LEAD_ENTRY_SKILL and fm.get("disable-model-invocation") == "true",
+                  "LEAD_SKILL_FM", "run-team needs name: run-team and disable-model-invocation: true",
+                  ".claude/skills/run-team/SKILL.md")
+    validate_settings(root, rep)
+    rep.check((claude / "languages").is_dir() and any((claude / "languages").glob("*.md")), "LANGUAGES",
+              ".claude/languages/*.md missing")
 
-    agents_dir = root / "agents"
-    agent_dirs = sorted(d for d in agents_dir.iterdir() if d.is_dir() and not d.is_symlink()) if agents_dir.is_dir() else []
-    rep.check(agents_dir.is_dir(), "AGENTS_DIR", "agents/ missing")
-    for d in agent_dirs:
-        rep.check("leader" not in d.name.lower(), "LEADER_FORBIDDEN", "agents/*leader* is forbidden", f"agents/{d.name}")
+    agents_dir = claude / "agents"
+    rep.check(agents_dir.is_dir(), "AGENTS_DIR", ".claude/agents missing")
+    agent_files = sorted(f for f in agents_dir.glob("*.md") if f.is_file() and not f.is_symlink()) if agents_dir.is_dir() else []
+    for f in agent_files:
+        rep.check("leader" not in f.stem.lower(), "LEADER_FORBIDDEN", "agents/*leader* is forbidden", f".claude/agents/{f.name}")
 
     manifest = load_json(root / "manifest.json", rep, "MANIFEST")
     ids: list[str] = []
@@ -162,7 +204,9 @@ def validate(root: Path) -> Report:
         tl = manifest.get("team_lead") or {}
         rep.check(tl.get("kind") == "main-session", "MANIFEST_LEAD", "team_lead.kind must be 'main-session'")
         rep.check(tl.get("instructions") == "CLAUDE.md", "MANIFEST_LEAD", "team_lead.instructions must be CLAUDE.md")
-        rep.check(tl.get("config") == "config/team-lead.md", "MANIFEST_LEAD", "team_lead.config must be config/team-lead.md")
+        rep.check(tl.get("skill") == ".claude/skills/run-team/SKILL.md", "MANIFEST_LEAD",
+                  "team_lead.skill must be .claude/skills/run-team/SKILL.md")
+        rep.check(manifest.get("entrypoint") == "run-team.sh", "MANIFEST_ENTRY", "entrypoint must be run-team.sh")
         rep.check(manifest.get("kind") in ("factory", "generated-team"), "MANIFEST_KIND", "kind must be factory|generated-team")
         agents = manifest.get("agents")
         if rep.check(isinstance(agents, list) and agents, "MANIFEST_AGENTS", "agents must be a non-empty list"):
@@ -173,44 +217,49 @@ def validate(root: Path) -> Report:
                 rep.check("leader" not in aid.lower(), "LEADER_FORBIDDEN", "leader in manifest.agents", aid)
                 rep.check(isinstance(a, dict) and a.get("role") in ("teammate", "member"), "MANIFEST_ROLE",
                           "agent role must be teammate/member", aid)
-                rep.check(isinstance(a, dict) and a.get("path") == f"agents/{aid}", "MANIFEST_PATH",
-                          "agent path must be agents/<id>", aid)
+                rep.check(isinstance(a, dict) and a.get("path") == f".claude/agents/{aid}.md", "MANIFEST_PATH",
+                          "agent path must be .claude/agents/<id>.md", aid)
             rep.check(len(set(ids)) == len(ids), "MANIFEST_DUP", "duplicate agent id")
         if manifest.get("kind") == "factory":
             expected = {"research-agent", "skill-engineer", "team-architect", "backend-engineer",
                         "frontend-engineer", "qa-validator", "release-engineer"}
             rep.check(manifest.get("id") == "dev-factory" and set(ids) == expected and len(ids) == 7,
                       "FACTORY_ROLES", "factory must have exactly the 7 defined teammates")
-        diff = sorted(set(ids) ^ {d.name for d in agent_dirs})
-        rep.check(not diff, "MANIFEST_DIRS", f"manifest agents and agents/ differ: {diff}")
+        diff = sorted(set(ids) ^ {f.stem for f in agent_files})
+        rep.check(not diff, "MANIFEST_DIRS", f"manifest agents and .claude/agents differ: {diff}")
         v = manifest.get("validation") or {}
         rep.check(v.get("runtime") in (None, "NOT_RUN", "PASSED", "FAILED"), "MANIFEST_VALIDATION", "bad validation.runtime")
 
-    seen: dict[str, str] = {}
-    for d in agent_dirs:
-        rel = f"agents/{d.name}"
-        rep.check(ID_RE.match(d.name) is not None, "AGENT_ID", "agent dir must be kebab-case", rel)
-        md = d / "AGENT.md"
-        if not rep.check(md.is_file(), "AGENT_MISSING", "AGENT.md missing", rel):
+    skills_dir = claude / "skills"
+    skill_dirs = {d.name: d for d in sorted(skills_dir.iterdir()) if d.is_dir() and not d.is_symlink()} if skills_dir.is_dir() else {}
+    owner_of: dict[str, str] = {}
+    for f in agent_files:
+        rel = f".claude/agents/{f.name}"
+        rep.check(ID_RE.match(f.stem) is not None, "AGENT_ID", "agent file must be kebab-case", rel)
+        fm, _ = parse_frontmatter(f.read_text(encoding="utf-8"))
+        if not rep.check(fm is not None, "AGENT_FRONTMATTER", "missing/invalid frontmatter", rel):
             continue
-        fm, _ = parse_frontmatter(md.read_text(encoding="utf-8"))
-        if rep.check(fm is not None, "AGENT_FRONTMATTER", "missing/invalid frontmatter", rel + "/AGENT.md"):
-            rep.check(fm.get("name") == d.name, "AGENT_NAME", f"name must equal '{d.name}'", rel + "/AGENT.md")
-            rep.check(len(fm.get("description", "")) >= 40, "AGENT_DESC", "description missing/short", rel + "/AGENT.md")
-            extra = set(fm) - {"name", "description"}
-            if extra:
-                rep.warn("AGENT_EXTRA_FIELDS", f"unverified frontmatter fields: {sorted(extra)}", rel + "/AGENT.md")
-        sk = d / "skills"
-        if sk.is_dir():
-            for sd in sorted(x for x in sk.iterdir() if x.is_dir() and not x.is_symlink()):
-                validate_skill(sd, root, rep, seen, d.name)
-        else:
-            rep.warn("AGENT_NO_SKILLS", "agent has no skills/ directory", rel)
+        rep.check(fm.get("name") == f.stem, "AGENT_NAME", f"name must equal '{f.stem}'", rel)
+        rep.check(len(fm.get("description", "")) >= 40, "AGENT_DESC", "description missing/short", rel)
+        tools = [t.strip() for t in fm.get("tools", "").split(",") if t.strip()]
+        rep.check(bool(tools) and "*" not in fm.get("tools", ""), "AGENT_TOOLS",
+                  "tools must be an explicit allowlist (omitting it inherits everything)", rel)
+        rep.check("Agent" not in tools and "Task" not in tools, "AGENT_NESTED", "teammates must not get a tool that spawns agents", rel)
+        extra = set(fm) - AGENT_FIELDS
+        if extra:
+            rep.warn("AGENT_EXTRA_FIELDS", f"unverified frontmatter fields: {sorted(extra)}", rel)
+        for s in [x.strip() for x in fm.get("skills", "").split(",") if x.strip()]:
+            if rep.check(s in skill_dirs, "AGENT_SKILL_MISSING", f"skill '{s}' not found in .claude/skills", rel):
+                rep.check(s not in owner_of, "SKILL_SHARED", f"skill '{s}' assigned to two agents", rel)
+                owner_of.setdefault(s, f.stem)
+        if not fm.get("skills"):
+            rep.warn("AGENT_NO_SKILLS", "agent lists no skills", rel)
 
-    lead = root / "skills"
-    if lead.is_dir():
-        for sd in sorted(x for x in lead.iterdir() if x.is_dir() and not x.is_symlink()):
-            validate_skill(sd, root, rep, seen, LEAD_TEST_DIR)
+    seen: dict[str, str] = {}
+    for sid, sd in skill_dirs.items():
+        if sid == LEAD_ENTRY_SKILL:
+            continue
+        validate_skill(sd, root, rep, seen, owner_of.get(sid, LEAD_TEST_DIR))
     return rep
 
 

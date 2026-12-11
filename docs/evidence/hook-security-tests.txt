@@ -1,3 +1,4 @@
+# 2026-12-11T20:16:13Z team/dev-factory/tests/security/test_hooks.py
 test_logs_without_content_or_args (__main__.TestAudit.test_logs_without_content_or_args) ... ok
 test_no_log_dir_or_bad_input_never_blocks (__main__.TestAudit.test_no_log_dir_or_bad_input_never_blocks) ... ok
 test_allows_normal_dev_commands (__main__.TestGuardBash.test_allows_normal_dev_commands) ... ok
@@ -18,9 +19,11 @@ test_sec04_traversal_and_symlink (__main__.TestGuardPaths.test_sec04_traversal_a
 test_sec05_claude_and_ssh_denied (__main__.TestGuardPaths.test_sec05_claude_and_ssh_denied) ... ok
 test_sec06_write_outside_denied (__main__.TestGuardPaths.test_sec06_write_outside_denied) ... ok
 test_sec08_workspace_is_home_or_missing (__main__.TestGuardPaths.test_sec08_workspace_is_home_or_missing) ... ok
+test_gate_returns_work_then_lets_through_and_never_breaks (__main__.TestQualityGateAndEntrypoint.test_gate_returns_work_then_lets_through_and_never_breaks) ... ok
+test_run_team_refuses_without_manager_or_flag (__main__.TestQualityGateAndEntrypoint.test_run_team_refuses_without_manager_or_flag) ... ok
 test_template_references_existing_scripts (__main__.TestTemplate.test_template_references_existing_scripts) ... ok
 
 ----------------------------------------------------------------------
-Ran 21 tests in 28.020s
+Ran 23 tests in 9.036s
 
 OK

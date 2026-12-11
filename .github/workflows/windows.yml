@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Shell syntax
-        run: for f in install.sh setup.sh scripts/remove_setup.sh team/dev-factory/runteam.sh; do bash -n "$f"; done
+        run: for f in install.sh setup.sh scripts/remove_setup.sh team/dev-factory/run-team.sh; do bash -n "$f"; done
       - name: Installer / Manager tests
         run: python tests/test_installer.py
       - name: Delete broker tests
