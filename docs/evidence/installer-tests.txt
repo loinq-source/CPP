@@ -35,6 +35,6 @@ test_uninstall_blocked_with_running_session (__main__.TestUninstall.test_uninsta
 test_uninstall_when_not_installed (__main__.TestUninstall.test_uninstall_when_not_installed) ... ok
 
 ----------------------------------------------------------------------
-Ran 33 tests in 51.751s
+Ran 33 tests in 45.303s
 
 OK (skipped=2)

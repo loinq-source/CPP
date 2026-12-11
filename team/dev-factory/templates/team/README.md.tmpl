@@ -1,0 +1,8 @@
+# $name ($id)
+
+$goal
+
+- Trạng thái: source do DEV Factory tạo; `validation.static` theo `docs/VALIDATION_REPORT.md`, `runtime` NOT_RUN cho tới khi có evidence.
+- Lead: `CLAUDE.md` + `config/team-lead.md`. Teammate: `agents/<id>/AGENT.md`.
+- Kiểm tra tĩnh: `python scripts/validate_team.py .`; sơ đồ: `python scripts/generate_diagrams.py .` (`--check` để phát hiện sơ đồ lỗi thời).
+- Chạy: qua Manager của Agent Team (`runteam.sh` từ chối chạy khi không có ngữ cảnh Manager).

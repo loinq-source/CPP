@@ -1,0 +1,22 @@
+﻿test_factory_diagrams_up_to_date (__main__.TestFactorySource.test_factory_diagrams_up_to_date) ... ok
+test_factory_passes_static_validation (__main__.TestFactorySource.test_factory_passes_static_validation) ... ok
+test_lead01_02_structure (__main__.TestFactorySource.test_lead01_02_structure) ... ok
+test_diagrams_deterministic_and_stale_detected (__main__.TestGenerator.test_diagrams_deterministic_and_stale_detected) ... ok
+test_fac02_generates_exactly_requested_roles (__main__.TestGenerator.test_fac02_generates_exactly_requested_roles) ... ok
+test_invalid_authored_skill_blocks_publish (__main__.TestGenerator.test_invalid_authored_skill_blocks_publish) ... ok
+test_refuses_missing_agent_not_fabricated (__main__.TestGenerator.test_refuses_missing_agent_not_fabricated) ... ok
+test_refuses_output_outside_workspace (__main__.TestGenerator.test_refuses_output_outside_workspace) ... ok
+test_refuses_overwrite_nonempty (__main__.TestGenerator.test_refuses_overwrite_nonempty) ... ok
+test_rejects_leader_role_and_reserved_id (__main__.TestGenerator.test_rejects_leader_role_and_reserved_id) ... ok
+test_secret_in_job_blocks_and_cleans_up (__main__.TestGenerator.test_secret_in_job_blocks_and_cleans_up) ... ok
+test_leader_dir_detected (__main__.TestValidator.test_leader_dir_detected) ... ok
+test_manifest_dir_mismatch_and_dup_skill (__main__.TestValidator.test_manifest_dir_mismatch_and_dup_skill) ... ok
+test_placeholder_text_blocks (__main__.TestValidator.test_placeholder_text_blocks) ... ok
+test_secret_file_detected_without_reading (__main__.TestValidator.test_secret_file_detected_without_reading) ... ok
+test_skill_missing_section_and_tests (__main__.TestValidator.test_skill_missing_section_and_tests) ... ok
+test_symlink_detected (__main__.TestValidator.test_symlink_detected) ... skipped 'symlinks unavailable'
+
+----------------------------------------------------------------------
+Ran 17 tests in 2.217s
+
+OK (skipped=1)
