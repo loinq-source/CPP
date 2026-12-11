@@ -30,10 +30,15 @@ textarea:focus{outline:2px solid var(--acc);border-color:transparent}
 button{border:0;border-radius:12px;background:var(--acc);color:#fff;padding:0 18px;font:inherit;font-weight:600;cursor:pointer}button:hover{filter:brightness(1.1)}
 #ev{overflow:auto;font-size:12px}table{width:100%;border-collapse:collapse}td,th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
 th{color:var(--soft);font-weight:500;position:sticky;top:0;background:#121a30}
+main.nochat{grid-template-columns:minmax(0,1fr)}main.nochat aside{display:none}
+#tg{margin-left:auto;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:99px;padding:4px 14px;color:var(--ink);font-weight:500}
+#tg:hover{background:rgba(255,255,255,.12)}#tg .dot{display:none;min-width:18px;height:18px;border-radius:9px;background:#f87171;color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 5px}#tg .dot.on{display:inline-block}
+header .pill{margin-left:0}
 @media(max-width:900px){body{overflow:auto}main{grid-template-columns:1fr}#stage{height:55vh}aside{grid-template-rows:420px 190px}}
 </style></head><body>
 <header><b>DEV&nbsp;FACTORY</b><span id="sub"></span>
-<div class="pill"><span id="p1"></span><span id="p2"></span><span id="p3"></span></div></header>
+<div class="pill"><span id="p1"></span><span id="p2"></span><span id="p3"></span></div>
+<button id="tg" type="button" aria-pressed="true"><span id="tgt"></span><span class="dot" id="tgd"></span></button></header>
 <main>
 <div id="stage"><canvas id="cv"></canvas><div class="hint" id="hint"></div>
 <div id="card"><h3 id="cn"></h3><div class="st" id="cs"></div><ul id="cl"></ul></div></div>
@@ -45,11 +50,11 @@ th{color:var(--soft);font-weight:500;position:sticky;top:0;background:#121a30}
 <script nonce="{{NONCE}}">
 "use strict";
 const T = {
-  en: {chat:"Team chat", send:"Send", ev:"Live events", you:"You", lead:"Lead", ph:"Write your order for the team…", hint:"Drag to rotate · wheel to zoom · click a person",
+  en: {show:"Show chat", hide:"Hide chat", chat:"Team chat", send:"Send", ev:"Live events", you:"You", lead:"Lead", ph:"Write your order for the team…", hint:"Drag to rotate · wheel to zoom · click a person",
        sub:"Team Builder", idle:"Idle (no real event in the last 20 s)", work:"Working (real events)", none:"No events yet", ev_n:"events", real:"Animation follows real tool events only", msgs:"messages"},
-  vi: {chat:"Chat với team", send:"Gửi", ev:"Sự kiện thật", you:"Bạn", lead:"Trưởng nhóm", ph:"Viết yêu cầu giao cho team…", hint:"Kéo để xoay · cuộn để phóng to · bấm vào một người",
+  vi: {show:"Hiện chat", hide:"Ẩn chat", chat:"Chat với team", send:"Gửi", ev:"Sự kiện thật", you:"Bạn", lead:"Trưởng nhóm", ph:"Viết yêu cầu giao cho team…", hint:"Kéo để xoay · cuộn để phóng to · bấm vào một người",
        sub:"Team Builder", idle:"Đang rảnh (không có sự kiện thật trong 20 giây)", work:"Đang làm việc (theo sự kiện thật)", none:"Chưa có sự kiện", ev_n:"sự kiện", real:"Hoạt ảnh chỉ theo sự kiện thật", msgs:"tin nhắn"},
-  ja: {chat:"チームチャット", send:"送信", ev:"実際のイベント", you:"あなた", lead:"リーダー", ph:"チームへの依頼を書いてください…", hint:"ドラッグで回転・ホイールで拡大・人をクリック",
+  ja: {show:"チャットを表示", hide:"チャットを隠す", chat:"チームチャット", send:"送信", ev:"実際のイベント", you:"あなた", lead:"リーダー", ph:"チームへの依頼を書いてください…", hint:"ドラッグで回転・ホイールで拡大・人をクリック",
        sub:"Team Builder", idle:"待機中（直近20秒に実イベントなし）", work:"作業中（実イベント）", none:"イベントなし", ev_n:"件", real:"アニメーションは実イベントのみに連動", msgs:"件"}
 };
 const ROLES = [
@@ -115,14 +120,15 @@ function bubble(text, x, y, z){ const p = project([x, y, z]); if (p.z < .3) retu
 
 /* ---------- scene: round table, lead in front, seven workstations on an arc behind it ---------- */
 const POS = {lead: {x: 0, z: -3.7}};
+const USER = {id: "user", c: "#7dd3fc", x: 3.1, z: -3.4, n: {en: "You", vi: "Bạn", ja: "あなた"}};
 for (let i = 1; i <= 7; i++){ const a = Math.PI * (0.08 + (i - 1) * 0.84 / 6); POS[ROLES[i].id] = {x: -Math.cos(a) * 5.4, z: Math.sin(a) * 4.6 + .2}; }
-const status = {};
+const status = {}; let hidden = false, seen = 0;
 function derive(){
   const now = Date.now(), by = {}; ROLES.forEach(r => by[r.id] = {n: 0, work: false, last: []});
   for (const e of events){ const id = (e.agent_type || "").trim() || "lead"; const s = by[id] || (by[id] = {n: 0, work: false, last: []});
     s.n++; s.last.push(e); const ts = Date.parse(e.at); if (!isNaN(ts) && now - ts < 20000) s.work = true; }
   for (const id in by){ const old = status[id]; by[id].pick = old && old.pick; by[id].pickR = old && old.pickR; }
-  for (const k in status) delete status[k]; Object.assign(status, by);
+  const keepUser = status.user; for (const k in status) delete status[k]; Object.assign(status, by); if (keepUser) status.user = keepUser;
 }
 function frame(t){
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); faces = []; sprites = [];
@@ -143,6 +149,14 @@ function frame(t){
     if (r.id === "lead"){ const m = [...chat].reverse().find(x => x.from === "lead"); if (m) bubble(m.text.replace(/\s+/g, " "), lx, 2.4 + bob, lz); }
     st.pick = project([lx, .9, lz]); st.pickR = .8 * st.pick.k;
   }
+  { const ux = USER.x, uz = USER.z, um = [...chat].reverse().find(x => x.from === "user"), bob = Math.sin(s * 1.4) * .025;
+    const ring = []; for (let i = 0; i < 20; i++){ const a = i / 20 * 6.2832; ring.push([ux + Math.cos(a) * .95, .03, uz + Math.sin(a) * .95]); }
+    addPoly(ring, USER.c, .5, .4);
+    box(ux, 0, uz, .62, .78, .5, USER.c); sphere(ux, 1.22 + bob, uz, .27, "#f1d3b8");
+    sphere(ux - .1, 1.26 + bob, uz + .22, .035, "#101828"); sphere(ux + .1, 1.26 + bob, uz + .22, .035, "#101828");
+    label(USER.n[lang] || USER.n.en, ux, 1.95 + bob, uz, USER.c, false);
+    if (um) bubble(um.text.replace(/\s+/g, " "), ux, 2.4 + bob, uz);
+    status.user = status.user || {n: 0, work: false, last: []}; status.user.pick = project([ux, .9, uz]); status.user.pickR = .8 * status.user.pick.k; }
   for (const r of ROLES.slice(1)){ const st = status[r.id]; if (!st.work) continue; const b = POS[r.id], u = (s * .8 + b.x) % 1;
     const pa = project([0, 1, -3.7]), pb = project([b.x, 1, b.z]); sprites.push({z: 0, draw(){ g.strokeStyle = "rgba(52,211,153,.35)"; g.lineWidth = 2; g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke();
       g.fillStyle = "#34d399"; g.beginPath(); g.arc(pa.x + (pb.x - pa.x) * u, pa.y + (pb.y - pa.y) * u, 4, 0, 6.2832); g.fill(); }}); }
@@ -158,25 +172,27 @@ cv.addEventListener("pointermove", e => { if (!drag) return; const dx = e.client
 cv.addEventListener("pointerup", e => { drag = null; if (moved < 5) pick(e); });
 cv.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(7, Math.min(28, cam.dist * (e.deltaY > 0 ? 1.08 : .92))); }, {passive: false});
 function pick(e){ const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null;
-  for (const ro of ROLES){ const st = status[ro.id]; if (st && st.pick && Math.hypot(st.pick.x - x, st.pick.y - y) < st.pickR && (!best || st.pick.z < status[best.id].pick.z)) best = ro; }
+  for (const ro of ROLES.concat([USER])){ const st = status[ro.id]; if (st && st.pick && Math.hypot(st.pick.x - x, st.pick.y - y) < st.pickR && (!best || st.pick.z < status[best.id].pick.z)) best = ro; }
   picked = best ? best.id : null; card(); }
-function card(){ const c = $("card"); if (!picked){ c.style.display = "none"; return; } const ro = ROLES.find(r => r.id === picked), st = status[picked];
+function card(){ const c = $("card"); if (!picked){ c.style.display = "none"; return; } const ro = picked === "user" ? USER : ROLES.find(r => r.id === picked), st = status[picked];
+  if (picked === "user"){ c.style.display = "block"; $("cn").textContent = ro.n[lang] || ro.n.en; $("cn").style.color = ro.c; const mine = chat.filter(m => m.from === "user"); $("cs").textContent = mine.length + " " + L.msgs;
+    const ul = $("cl"); ul.textContent = ""; for (const m of mine.slice(-6).reverse()){ const li = document.createElement("li"); li.textContent = m.text.slice(0, 120); ul.appendChild(li); } return; }
   c.style.display = "block"; $("cn").textContent = ro.n[lang] || ro.n.en; $("cn").style.color = ro.c;
   $("cs").textContent = (st.work ? L.work : L.idle) + " · " + st.n + " " + L.ev_n;
   const ul = $("cl"); ul.textContent = ""; if (!st.last.length){ const li = document.createElement("li"); li.textContent = L.none; ul.appendChild(li); }
   for (const e of st.last.slice(-8).reverse()){ const li = document.createElement("li"); li.textContent = (e.at || "").slice(11, 19) + " " + (e.tool || "") + " " + (e.target || ""); ul.appendChild(li); } }
 
 /* ---------- data + chat ---------- */
-function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = L.hint; $("sub").textContent = L.sub; document.documentElement.lang = lang; }
+function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = L.hint; $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); }
 function pills(){ const n = Object.values(status).filter(s => s.work).length; $("p1").textContent = L.real; $("p2").textContent = events.length + " " + L.ev_n; $("p3").textContent = chat.length + " " + L.msgs; $("p3").className = chat.length ? "on" : ""; $("p2").className = n ? "on" : ""; }
 async function loadChat(){
   const r = await fetch("/api/chat", {headers: {"X-Token": tok}}); if (!r.ok) return;
-  const d = await r.json(); words(d.lang); chat = d.messages;
+  const d = await r.json(); words(d.lang); chat = d.messages; badge();
   const key = JSON.stringify(d.messages) + lang; if (key === lastKey) return; lastKey = key;
   const log = $("log"), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40; log.textContent = "";
   for (const m of d.messages){ const e = document.createElement("div"); e.className = "m " + m.from + (m.from === "user" && !m.read ? " unread" : "");
     const s = document.createElement("small"); s.textContent = m.from === "user" ? L.you : L.lead; e.appendChild(s); e.appendChild(document.createTextNode(m.text)); log.appendChild(e); }
-  if (stick) log.scrollTop = log.scrollHeight; pills();
+  if (stick) log.scrollTop = log.scrollHeight; pills(); badge();
 }
 async function loadEvents(){
   const r = await fetch("/api/events", {headers: {"X-Token": tok}}); if (!r.ok) return;
@@ -190,5 +206,11 @@ $("f").addEventListener("submit", async ev => { ev.preventDefault(); const text 
   const r = await fetch("/api/chat", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({text})});
   if (r.ok){ $("x").value = ""; loadChat(); } });
 $("x").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("f").requestSubmit(); } });
-words("en"); resize(); derive(); loadChat(); loadEvents(); setInterval(loadChat, 1500); setInterval(loadEvents, 2500); requestAnimationFrame(frame);
+function chatToggle(){ $("tgt").textContent = hidden ? L.show : L.hide; $("tg").setAttribute("aria-pressed", String(!hidden)); document.querySelector("main").classList.toggle("nochat", hidden);
+  if (!hidden) seen = chat.filter(m => m.from === "lead").length; badge(); }
+function badge(){ const n = hidden ? chat.filter(m => m.from === "lead").length - seen : 0; const d = $("tgd"); d.textContent = String(n); d.className = "dot" + (n > 0 ? " on" : ""); }
+$("tg").addEventListener("click", () => { hidden = !hidden; try { localStorage.setItem("chatHidden", hidden ? "1" : "0"); } catch (e) {} chatToggle(); });
+try { hidden = localStorage.getItem("chatHidden") === "1"; } catch (e) {}
+new ResizeObserver(resize).observe($("stage"));
+words("en"); chatToggle(); resize(); derive(); loadChat(); loadEvents(); setInterval(loadChat, 1500); setInterval(loadEvents, 2500); requestAnimationFrame(frame);
 </script></body></html>
