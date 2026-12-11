@@ -1,7 +1,7 @@
 # R06 — Requirement Matrix, Environment Report, Gaps
 
 Nguồn: `AGENT_TEAM_SETUP_PROJECT_R06.md` (1172 dòng, đã đọc toàn bộ) + `CLAUDE_IMPLEMENTATION_INSTRUCTIONS_R06.txt`.
-Ngày: 2026-12-11. Trạng thái toàn bộ test: **NOT_RUN** (chưa có code).
+Ngày: 2026-12-11. Cập nhật theo commit `f5c96da`: code đã có; test logic chạy trên Windows (log trong `docs/evidence/`); mọi thứ cần macOS/sandbox/runtime vẫn BLOCKED hoặc NOT_RUN.
 
 ## 1. Môi trường thực tế (evidence)
 
@@ -45,28 +45,27 @@ Chưa sửa tài liệu gốc; chờ user xác nhận C-1 trước khi sửa.
 
 ## 4. Ma trận Requirement → Code → Test → Trạng thái
 
-Trạng thái: TODO = chưa code · NOT_RUN = test chưa chạy · BLOCKED = không thể trên môi trường hiện tại.
+PASSED(logic) = test chạy được trên Windows và đạt, **không** chứng minh enforcement ở mức OS · BLOCKED = không thể trên môi trường hiện tại · NOT_RUN = chưa chạy · NEED_CONFIRM = chờ người dùng.
 
-| Req | Phase | File/code đích (Mục 23) | Acceptance test | Trạng thái |
-|---|---|---|---|---|
-| Native team spawn/message, skill discovery, hooks, auth | P0 | `poc/` (fixture vô hại) | LEAD-03, ACL-01/04, UI-02, BOOT-04 | BLOCKED (B-01..03) |
-| Sandbox deny-by-default | P0 | `poc/sandbox/`, `manager/security.py` | SEC-01..10 | BLOCKED (B-02) |
-| 1 Lead + 7 teammate, không `agents/leader` | P1 | `team/dev-factory/{CLAUDE.md,config/team-lead.md,agents/*}`, validator | FAC-01, LEAD-01/02 | TODO |
-| Skill nền tảng thật (11 skill) | P1 | `agents/*/skills/*/SKILL.md`, `skills/team-*` | FAC-05/06, LEAD-05, ACL-02 | TODO |
-| Standards/tests fixtures | P1 | `standards/claude/`, `tests/` | FAC-03/04 | TODO |
-| install.sh + setup.sh, không root runteam.sh | P2 | `install.sh`, `setup.sh`, `setup/*.py` | SET-04, BOOT-01 | TODO |
-| Bundle loader, digest/chữ ký | P2 | `packaging/{build_installer,verify_bundle,sign_release}.py`, `bundle.lock.json` | SET-01/02/03, BOOT-02 | TODO |
-| Persistent Manager, registry, ownership ledger | P2 | `manager/{registry,install,security,utils}.py`, `schemas/*.json` | SET-05..14, HOME-01..04, SEC-07 | TODO |
-| Profile compiler / runtime adapter | P2 | `manager/launch.py`, `team/.../setup/*` | SET-07, ACL-03, UI-02 | TODO (phụ thuộc B-03) |
-| Voice theo locale | P2 | `voice/{vi,en,ja}/` | SET-08, UI-01 | BLOCKED (B-05) |
-| Web App FastAPI + React/TS + 2D/3D | P2/P3 | `web-app/` | UI-01/02 | BLOCKED (B-04) |
-| Authoring pipeline (job, gate, checkpoint) | P3 | `workflows/*.md`, `scripts/{generate_team,validate_team}.py` | FAC-02..11, LEAD-04 | TODO |
-| Sinh sơ đồ deterministic | P4 | `scripts/generate_diagrams.py` | GIT-01 | TODO |
-| Delete broker P0/P1/P2, audit, quarantine | P2/P4 | `manager/security.py` (+ broker) | DEL-01..10, LEAD-PERM-06 | TODO / enforcement BLOCKED (B-02) |
-| Leader permission policy | P2 | profile compiler + settings | LEAD-PERM-01..08 | BLOCKED (B-03) |
-| Update/Repair/Rollback/Uninstall | P4 | `manager/{update,repair,rollback,uninstall}.py` | UPD-01..03, LIFE-01..05, UN-01..05 | TODO |
-| Git delivery, CI | P4 | `.github/workflows/`, `docs/` | GIT-02..04 | TODO |
-| QA/release matrix | P5 | `tests/`, `docs/SECURITY.md` | toàn bộ | NOT_RUN |
+| Req | Code | Test | Trạng thái |
+|---|---|---|---|
+| Native team spawn/ACL/auth PoC | chưa có `poc/` | LEAD-03, ACL-01/04, UI-02 | BLOCKED (B-01..03) |
+| Sandbox deny-by-default | `strict_isolation` check luôn BLOCKED; `manager/security.py` (path policy) | SEC-01..10 OS-level | BLOCKED (B-02). Mức hook: SEC-01..06,08,10 PASSED(logic) |
+| 1 Lead + 7 teammate, không `agents/leader` | `team/dev-factory/*`, `manager/bundle.py`, `validate_team.py` | FAC-01, LEAD-01/02 | PASSED(logic) |
+| 11 Skill nền tảng | `agents/*/skills`, `skills/team-*` | FAC-05 (tests/agents), cases.json | PASSED(static); chạy Skill NOT_RUN |
+| install.sh + setup.sh, không root | `install.sh`, `setup.sh`, `setup/` | SET-04, BOOT-01 (E2E temp HOME) | PASSED(logic, Windows+Git Bash, ubuntu CI) |
+| Bundle digest/chữ ký | `packaging/*`, `bundle.lock.json` | SET-01/02/03 | digest PASSED; chữ ký BLOCKED (chưa có trust root) |
+| Manager, registry, ledger, journal | `manager/*`, `schemas/*` | SET-05..14, HOME-01..04, SEC-07 | PASSED(logic) |
+| Profile compiler + hook settings | `manager/install.py` | ACL-03 | inventory + settings.json PASSED(logic); `mapping_verified:false` → runtime BLOCKED |
+| Voice | `voice/README.md` (spec) | SET-08, UI-01 | NEED_CONFIRM (engine, model) |
+| Web monitor | `team/dev-factory/web/` (stdlib, loopback, token) | `test_web_server.py` | PASSED(logic). React/TS + 3D chưa làm (cần Node) |
+| Authoring pipeline | `workflows/*`, `scripts/generate_team.py`, `validate_team.py` | FAC-02..11 (tools) | PASSED(logic); vận hành thật NOT_RUN |
+| Sơ đồ deterministic | `scripts/generate_diagrams.py` | GIT-01 | PASSED |
+| Delete broker P0/P1/P2 | `manager/broker.py` | DEL-01..10, LEAD-PERM-06 | PASSED(logic); enforcement chống bypass BLOCKED |
+| Leader permission policy | `config/team-lead.md`, hooks | LEAD-PERM-01..08 | hook mức PASSED(logic); 01..05,08 NOT_RUN/BLOCKED |
+| Update/Repair/Rollback/Uninstall | `manager/{update,repair,rollback,uninstall}.py` | UPD, LIFE, UN | PASSED(logic) |
+| CI | `.github/workflows/ci.yml` | GIT-02..04 | ubuntu PASSED; macOS chưa chạy được (runner GitHub không sẵn) |
+| QA/release matrix | `tests/`, `docs/SECURITY.md` | toàn bộ | một phần; không có READY |
 
 ## 5. Những gì có thể làm ngay không phụ thuộc blocker
 
