@@ -408,6 +408,24 @@ class TestLaunchAndPolicy(Base):
         sess = list((self.paths.data / "sessions").glob("*.json"))
         self.assertEqual(json.loads(sess[0].read_text(encoding="utf-8"))["state"], "STOPPED")
 
+    def test_trial_runs_when_not_ready_without_token_and_keeps_state(self):
+        r = self.install(checks=chk("BLOCKED"))
+        self.assertNotEqual(r["state"], "READY")
+        ws = self.home / "proj"
+        ws.mkdir()
+        with self.assertRaises(InstallError):                       # normal start still refuses
+            start_factory(self.home, ws, environ={})
+        calls = {}
+        class P:
+            def wait(self): return 0
+        def runner(cmd, env, cwd):
+            calls.update(cmd=cmd, cwd=cwd, tok=env.get("AGENT_TEAM_MANAGER_TOKEN"))
+            return P()
+        self.assertEqual(start_factory(self.home, ws, runner=runner, environ={"AGENT_TEAM_MANAGER_TOKEN": "x"}, trial=True), 0)
+        self.assertIsNone(calls["tok"])                              # no Manager token: run-team.sh asks for typed acceptance
+        self.assertIn("--accept-unverified-isolation", calls["cmd"])
+        self.assertEqual(Registry(self.paths).get()["state"], r["state"])   # state never promoted
+
     def test_start_detects_modified_release(self):
         self.install()
         (self.paths.releases / "1.0.0" / "CLAUDE.md").write_text("tampered", encoding="utf-8")

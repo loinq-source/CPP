@@ -9,6 +9,8 @@
   "result": "Kết quả",
   "workspace_prompt": "Đường dẫn workspace (thư mục con trong HOME, bỏ trống để hủy): ",
   "unsigned_warning": "CẢNH BÁO: đang cho phép bundle CHƯA KÝ (chỉ dành cho phát triển).",
+  "trial_warning": "CẢNH BÁO — CHẠY THỬ: DEV Team CHƯA đạt READY vì cách ly nghiêm ngặt (sandbox/ACL) chưa được kiểm chứng. Chạy thử nghĩa là Lead và teammate chỉ được bảo vệ bởi hộp thoại quyền, luật deny và hook (lớp phụ, không phải sandbox). KHÔNG dùng với thư mục có bí mật hay dữ liệu quan trọng. Trạng thái cài đặt vẫn giữ nguyên, không bị đổi thành READY.",
+  "trial_prompt": "Chạy thử với rủi ro trên? [y/N] ",
   "unsigned_consent_prompt": "Bundle này CHƯA được ký số (chưa có khóa tin cậy) nên chưa xác minh được nguồn gốc. Chỉ tiếp tục nếu bạn tin file này do chính bạn tải/biên dịch. Cho phép cài bản chưa ký? [y/N] ",
   "data_retained_prompt": "Phát hiện dữ liệu Factory cũ. [R] dùng lại / [S] giữ riêng / khác: hủy: ",
   "uninstall_menu": "GỠ CÀI ĐẶT\n[1] Gỡ DEV Team nền tảng\n[2] Gỡ bộ Agent Team Setup\n[3] Quản lý / gỡ Team đầu ra đã cài\n[0] Quay lại",

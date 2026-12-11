@@ -45,6 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
         team(sp)
         if name == "start":
             sp.add_argument("--workspace", required=True)
+            sp.add_argument("--trial-unverified", action="store_true",
+                            help="run although the Factory is not READY (isolation unverified); asks for typed acceptance")
         if name in ("update", "repair"):
             sp.add_argument("--bundle", required=True, help="path to a verified bundle dir")
             sp.add_argument("--lock", required=True, help="path to bundle.lock.json")
@@ -73,7 +75,7 @@ def main(argv=None) -> int:
             print(json.dumps(inst or {"state": "NOT_INSTALLED"}, ensure_ascii=False, indent=2))
         elif args.cmd == "start":
             from .launch import start_factory
-            return start_factory(home, args.workspace)
+            return start_factory(home, args.workspace, trial=args.trial_unverified)
         elif args.cmd == "update":
             from .update import update_factory
             r = update_factory(args.bundle, args.lock, home, confirm=_confirm, allow_unsigned=args.allow_unsigned)

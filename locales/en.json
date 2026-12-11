@@ -9,6 +9,8 @@
   "result": "Result",
   "workspace_prompt": "Workspace path (a subfolder of HOME; empty to cancel): ",
   "unsigned_warning": "WARNING: UNSIGNED bundles are allowed (development only).",
+  "trial_warning": "WARNING — TRIAL RUN: the DEV Team is NOT READY because strict isolation (sandbox/ACL) is unverified. In a trial the Lead and teammates are protected only by permission prompts, deny rules and hooks (a second layer, not a sandbox). Do NOT use a folder with secrets or important data. The install state stays as it is; it is never changed to READY.",
+  "trial_prompt": "Run the trial with this risk? [y/N] ",
   "unsigned_consent_prompt": "This bundle is NOT digitally signed (no trust root exists yet), so its origin cannot be verified. Continue only if you trust where you got this folder. Allow the unsigned bundle? [y/N] ",
   "data_retained_prompt": "Previous Factory data found. [R] reuse / [S] keep separate / other: cancel: ",
   "uninstall_menu": "UNINSTALL\n[1] Remove the DEV Team\n[2] Remove Agent Team Setup\n[3] Manage / remove installed generated Teams\n[0] Back",

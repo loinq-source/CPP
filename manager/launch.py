@@ -44,10 +44,15 @@ def materialize_team(rdir: Path, ws: Path, ent_files: dict) -> Path:
     return dst
 
 
-def start_factory(home, workspace, *, runner=None, environ=None) -> int:
+TRIAL_STATES = ("CONFIG_REQUIRED", "BLOCKED")
+
+
+def start_factory(home, workspace, *, runner=None, environ=None, trial: bool = False) -> int:
     paths = check_install_target(home, environ)
     inst = Registry(paths).get()
-    if not inst or inst["state"] != "READY":
+    if trial and inst and inst["state"] in TRIAL_STATES:
+        pass  # trial run: state stays honest (never changed to READY); run-team.sh asks for typed acceptance
+    elif not inst or inst["state"] != "READY":
         state = inst["state"] if inst else "NOT_INSTALLED"
         bad = [f"{c['id']}={c['status']}" for c in (inst or {}).get("checks", [])
                if c.get("required") and c["status"] != "PASSED"]
@@ -64,7 +69,10 @@ def start_factory(home, workspace, *, runner=None, environ=None) -> int:
     spath = paths.data / "sessions" / f"{sid}.json"
     atomic_write_json(spath, {"id": sid, "state": "STARTING", "workspace": str(ws), "at": now_iso()})
     env = dict(os.environ if environ is None else environ)
-    env["AGENT_TEAM_MANAGER_TOKEN"] = secrets.token_hex(16)
+    if not trial:
+        env["AGENT_TEAM_MANAGER_TOKEN"] = secrets.token_hex(16)
+    else:
+        env.pop("AGENT_TEAM_MANAGER_TOKEN", None)
     env["AGENT_TEAM_WORKSPACE"] = str(ws)
     team_dir = materialize_team(rdir, ws, ent["files"])
     env["CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"] = "1"
@@ -73,7 +81,7 @@ def start_factory(home, workspace, *, runner=None, environ=None) -> int:
     if runner is None and not bash:
         raise InstallError("BASH_MISSING", "Git for Windows bash was not found (set AGENT_TEAM_BASH to its bash.exe); "
                                            "the WSL launcher in System32 is not used")
-    cmd = [bash or "bash", (team_dir / "run-team.sh").as_posix()]
+    cmd = [bash or "bash", (team_dir / "run-team.sh").as_posix()] + (["--accept-unverified-isolation"] if trial else [])
     run = runner or (lambda c, e, cwd: subprocess.Popen(c, env=e, cwd=cwd))
     try:
         proc = run(cmd, env, str(team_dir))

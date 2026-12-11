@@ -40,7 +40,7 @@ def main(inp=input, out=print, home: Path | None = None) -> int:
         elif c == "2":
             ws = inp(S["workspace_prompt"]).strip()
             if ws:
-                update_menu.open_factory(ws, home=home, out=out)
+                update_menu.open_factory(ws, home=home, out=out, inp=inp, S=S)
         elif c == "3":
             update_menu.update(ROOT, home=home, out=out, allow_unsigned=allow_unsigned)
         elif c == "4":
