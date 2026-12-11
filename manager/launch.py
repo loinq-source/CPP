@@ -39,6 +39,7 @@ def start_factory(home, workspace, *, runner=None, environ=None) -> int:
     if not settings.is_file():
         raise InstallError("PROFILE_MISSING", "compiled profile/hook settings missing; run repair")
     env["AGENT_TEAM_SETTINGS"] = str(settings)
+    env["CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"] = "1"
     env["AGENT_TEAM_LOG_DIR"] = str(paths.data / "logs")
     bash = find_bash(env)
     if runner is None and not bash:

@@ -192,6 +192,7 @@ class TestInstall(Base):
         hs = json.loads(next((t / "profiles").glob("*/settings.json")).read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in hs["hooks"].values() for m in ev for h in m["hooks"]]
         self.assertEqual(len(cmds), 3)
+        self.assertEqual(hs["env"], {"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"})
         self.assertTrue(all("{{" not in c for c in cmds))
         self.assertNotIn("hooks", json.loads(self.settings.read_text(encoding="utf-8")))  # user settings untouched
         self.assertEqual(self.snapshot_user(), before)
@@ -396,10 +397,12 @@ class TestLaunchAndPolicy(Base):
         class P:
             def wait(self): return 0
         def runner(cmd, env, cwd):
-            calls.update(cmd=cmd, cwd=cwd, ws=env["AGENT_TEAM_WORKSPACE"], tok=bool(env["AGENT_TEAM_MANAGER_TOKEN"]))
+            calls.update(cmd=cmd, cwd=cwd, ws=env["AGENT_TEAM_WORKSPACE"], tok=bool(env["AGENT_TEAM_MANAGER_TOKEN"]),
+                         teams=env.get("CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"))
             return P()
         self.assertEqual(start_factory(self.home, ws, runner=runner, environ={}), 0)
         self.assertTrue(calls["cmd"][1].endswith("runteam.sh") and calls["tok"])
+        self.assertEqual(calls["teams"], "1")
         sess = list((self.paths.data / "sessions").glob("*.json"))
         self.assertEqual(json.loads(sess[0].read_text(encoding="utf-8"))["state"], "STOPPED")
 

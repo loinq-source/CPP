@@ -8,7 +8,7 @@ Ngày: 2026-12-11. Cập nhật theo commit `f5c96da`: code đã có; test logic
 | Mục | Kết quả | Hệ quả |
 |---|---|---|
 | OS | Windows 11 Home 10.0.26300, shell MSYS/Git Bash | Spec: MVP **chỉ macOS**; Linux/Windows/WSL chỉ công bố sau nghiệm thu (Mục 3) |
-| Claude Code | 2.1.345, đăng nhập claude.ai (team plan), không đặt `CLAUDE_CONFIG_DIR` | Auth OK; chưa bật cờ Agent Teams (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` rỗng) |
+| Claude Code | 2.1.345, đăng nhập claude.ai (team plan), không đặt `CLAUDE_CONFIG_DIR` | Auth OK; cờ Agent Teams (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`) rỗng ở môi trường người dùng; Manager đặt `=1` chỉ cho phiên Factory (profile settings + launch env), không sửa `~/.claude/settings.json` |
 | Python | **Không có** (chỉ alias Microsoft Store), không có `py` | Không chạy được Setup/Manager/validator/test |
 | Node | **Không có** | Không build được web-app React/TS |
 | Git | 2.56.1 | OK |

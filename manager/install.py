@@ -112,6 +112,9 @@ def write_hook_settings(paths: Paths, release_dir: Path, key: str, runtime_dir: 
     text = text.replace("{{PYTHON}}", exe.as_posix()).replace("{{HOOKS_DIR}}", (release_dir / "hooks" / "team").as_posix())
     data = json.loads(text)
     data.pop("_comment", None)
+    # Native Agent Teams is an experimental Claude Code feature: enable it for the Factory session only
+    # (this profile file is passed via --settings; the user's own settings.json is never modified).
+    data.setdefault("env", {})["CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"] = "1"
     out = paths.profiles / key / "settings.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_json(out, data)
