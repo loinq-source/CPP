@@ -48,13 +48,26 @@ jobs:
         env:
           AGENT_TEAM_ALLOW_UNSIGNED: "1"
         run: |
+          $ErrorActionPreference = 'Continue'
+          function Fail($msg) {
+            # Single-line annotation so the reason is visible without opening the raw log.
+            $one = ($msg -replace "[\r\n]+", ' | ')
+            if ($one.Length -gt 900) { $one = $one.Substring(0, 900) }
+            Write-Host "::error::$one"
+            exit 1
+          }
           $tmp = Join-Path $env:RUNNER_TEMP 'atw-home'
           New-Item -ItemType Directory -Path "$tmp\.claude" -Force | Out-Null
           [IO.File]::WriteAllText("$tmp\in.txt", "2`n1`nc`n0`n")
           $env:USERPROFILE = $tmp; $env:HOME = $tmp
-          cmd.exe /c "powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 < `"$tmp\in.txt`" 2>&1" | Tee-Object -Variable out
-          if (-not (($out -join "`n") -match 'Result: CONFIG_REQUIRED')) { throw 'install.ps1 did not reach CONFIG_REQUIRED' }
+          $out = cmd.exe /c "powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 < `"$tmp\in.txt`" 2>&1"
+          $code = $LASTEXITCODE
+          $text = ($out | Out-String)
+          Write-Host $text
+          if ($text -notmatch 'Result: ([A-Z_]+)') { Fail "install.ps1 exit=$code, no Result line. Tail: $(($out | Select-Object -Last 8) -join ' / ')" }
+          $res = $Matches[1]
+          if ($res -ne 'CONFIG_REQUIRED') { Fail "Result=$res. $(($out | Where-Object { $_ -match '^\s+- ' }) -join ' / ')" }
           $cli = "$tmp\.claude\agent-team\manager\bin\agent-team.cmd"
-          if (-not (Test-Path $cli)) { throw 'agent-team.cmd missing' }
-          cmd.exe /c "`"$cli`" status dev-factory" | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "agent-team.cmd status failed: $LASTEXITCODE" }
+          if (-not (Test-Path $cli)) { Fail 'agent-team.cmd missing' }
+          $st = cmd.exe /c "`"$cli`" status dev-factory 2>&1"
+          if ($LASTEXITCODE -ne 0) { Fail "agent-team.cmd status exit=$LASTEXITCODE: $(($st | Select-Object -First 5) -join ' / ')" }
