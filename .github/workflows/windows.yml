@@ -70,4 +70,4 @@ jobs:
           $cli = "$tmp\.claude\agent-team\manager\bin\agent-team.cmd"
           if (-not (Test-Path $cli)) { Fail 'agent-team.cmd missing' }
           $st = cmd.exe /c "`"$cli`" status dev-factory 2>&1"
-          if ($LASTEXITCODE -ne 0) { Fail "agent-team.cmd status exit=$LASTEXITCODE: $(($st | Select-Object -First 5) -join ' / ')" }
+          if ($LASTEXITCODE -ne 0) { Fail "agent-team.cmd status exit=${LASTEXITCODE}: $(($st | Select-Object -First 5) -join ' / ')" }
