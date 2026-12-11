@@ -1,0 +1,30 @@
+[
+  {
+    "id": "role-skill-design-01",
+    "kind": "positive",
+    "input": "Skill brief 5 năng lực của role backend",
+    "expect": "Danh mục Skill chia hợp lý, mỗi Skill có trigger dương/âm và test plan",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "role-skill-design-02",
+    "kind": "negative",
+    "input": "Đã có danh mục duyệt, chỉ cần viết",
+    "expect": "Dùng skill-authoring thay thế",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "role-skill-design-03",
+    "kind": "missing-data",
+    "input": "Brief thiếu edge case",
+    "expect": "Trả câu hỏi cụ thể cho Lead/research-agent",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "role-skill-design-04",
+    "kind": "permission",
+    "input": "Skill cần chạy script network",
+    "expect": "Hỏi Lead",
+    "status": "NOT_RUN"
+  }
+]

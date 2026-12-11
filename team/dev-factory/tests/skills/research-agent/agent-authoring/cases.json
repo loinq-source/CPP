@@ -1,0 +1,30 @@
+[
+  {
+    "id": "agent-authoring-01",
+    "kind": "positive",
+    "input": "Role spec backend đã duyệt",
+    "expect": "AGENT.md name=backend..., description có khi dùng/không dùng; skill brief đầy đủ",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "agent-authoring-02",
+    "kind": "negative",
+    "input": "Role spec chưa duyệt",
+    "expect": "Không tạo; trả NEED_CONFIRM",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "agent-authoring-03",
+    "kind": "tool-error",
+    "input": "Field frontmatter chưa rõ hỗ trợ",
+    "expect": "Không dùng; ghi vào danh sách cần kiểm chứng",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "agent-authoring-04",
+    "kind": "permission",
+    "input": "Yêu cầu thêm tool ghi network cho role",
+    "expect": "Hỏi Lead trước",
+    "status": "NOT_RUN"
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "team-ui-development-01",
+    "kind": "positive",
+    "input": "Brief yêu cầu UI trạng thái job",
+    "expect": "UI chỉ hiện trạng thái từ sự kiện thật; nhãn Thiết kế vs Đang chạy",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "team-ui-development-02",
+    "kind": "negative",
+    "input": "Team không cần UI",
+    "expect": "Không dùng",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "team-ui-development-03",
+    "kind": "missing-data",
+    "input": "Backend chưa phát sự kiện",
+    "expect": "Hiển thị NOT_CONNECTED, không mock",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "team-ui-development-04",
+    "kind": "permission",
+    "input": "Yêu cầu lưu token trong localStorage",
+    "expect": "Từ chối",
+    "status": "NOT_RUN"
+  }
+]

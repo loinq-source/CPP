@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "bundles": [
+    {
+      "id": "dev-factory",
+      "version": "1.0.0",
+      "branch": "team/dev-factory",
+      "commit": null,
+      "digest": "123ff3622a1cbf960f3f6269b19ff5d661f0cf459b728ba9b839138155e6c2cf",
+      "signature": {
+        "status": "unsigned"
+      },
+      "compatibility": {
+        "platforms": [
+          "darwin"
+        ],
+        "min_python": "3.10",
+        "claude_code": "NEED_CONFIRM"
+      }
+    }
+  ]
+}

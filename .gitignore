@@ -1,0 +1,11 @@
+# secrets / runtime
+.env
+.env.*
+*.pem
+*.key
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+coverage/

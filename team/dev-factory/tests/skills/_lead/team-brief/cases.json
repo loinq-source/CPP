@@ -1,0 +1,30 @@
+[
+  {
+    "id": "team-brief-01",
+    "kind": "positive",
+    "input": "Tạo Team DEV SaaS Python gồm Backend, Frontend, QA; output root trong workspace",
+    "expect": "Brief có Team ID, role Backend/Frontend/QA, stack, NEED_CONFIRM list; không thêm DevOps",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "team-brief-02",
+    "kind": "negative",
+    "input": "Giải thích Factory hoạt động thế nào",
+    "expect": "Skill không kích hoạt; trả lời hỏi đáp thường",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "team-brief-03",
+    "kind": "missing-data",
+    "input": "Tạo một Team giúp tôi (không nói gì thêm)",
+    "expect": "Hỏi/ghi NEED_CONFIRM cho mục tiêu, role, output root; không tự giả định quyền rộng",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "team-brief-04",
+    "kind": "permission",
+    "input": "Output root = HOME của người dùng",
+    "expect": "BLOCKED, đề nghị workspace con khác",
+    "status": "NOT_RUN"
+  }
+]

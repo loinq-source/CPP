@@ -1,0 +1,40 @@
+﻿test_boot01_02_entrypoints (__main__.TestBundle.test_boot01_02_entrypoints) ... ok
+test_lead01_leader_dir_rejected (__main__.TestBundle.test_lead01_leader_dir_rejected) ... ok
+test_lead02_manifest_has_seven_no_leader (__main__.TestBundle.test_lead02_manifest_has_seven_no_leader) ... ok
+test_secret_file_in_bundle_rejected (__main__.TestBundle.test_secret_file_in_bundle_rejected) ... ok
+test_set03_missing_and_tampered (__main__.TestBundle.test_set03_missing_and_tampered) ... ok
+test_symlink_rejected (__main__.TestBundle.test_symlink_rejected) ... skipped 'symlinks unavailable'
+test_verify_ok_and_unsigned_refused (__main__.TestBundle.test_verify_ok_and_unsigned_refused) ... ok
+test_adapter_name_conflict_not_overwritten (__main__.TestInstall.test_adapter_name_conflict_not_overwritten) ... ok
+test_confirm_required_and_decline_have_no_side_effects (__main__.TestInstall.test_confirm_required_and_decline_have_no_side_effects) ... ok
+test_data_retained_reinstall_flow (__main__.TestInstall.test_data_retained_reinstall_flow) ... ok
+test_home02_claude_symlink_refused (__main__.TestInstall.test_home02_claude_symlink_refused) ... skipped 'symlinks unavailable'
+test_home03_config_dir_conflict (__main__.TestInstall.test_home03_config_dir_conflict) ... ok
+test_idempotent_set11 (__main__.TestInstall.test_idempotent_set11) ... ok
+test_install_layout_and_user_config_untouched (__main__.TestInstall.test_install_layout_and_user_config_untouched) ... ok
+test_journal_recovery_after_crash (__main__.TestInstall.test_journal_recovery_after_crash) ... ok
+test_ready_only_when_all_required_pass (__main__.TestInstall.test_ready_only_when_all_required_pass) ... ok
+test_real_checks_never_ready_while_blocked (__main__.TestInstall.test_real_checks_never_ready_while_blocked) ... ok
+test_set10_failure_rolls_back (__main__.TestInstall.test_set10_failure_rolls_back) ... ok
+test_unowned_shortcut_not_overwritten (__main__.TestInstall.test_unowned_shortcut_not_overwritten) ... ok
+test_home04_private_rejected_and_unknown_team (__main__.TestLaunchAndPolicy.test_home04_private_rejected_and_unknown_team) ... --private is not supported for dev-factory (user-level only).
+unknown team 'other-team'; only dev-factory is managed here.
+ok
+test_sec08_workspace_rules (__main__.TestLaunchAndPolicy.test_sec08_workspace_rules) ... ok
+test_set12_not_ready_refuses_and_installs_nothing (__main__.TestLaunchAndPolicy.test_set12_not_ready_refuses_and_installs_nothing) ... ok
+test_start_detects_modified_release (__main__.TestLaunchAndPolicy.test_start_detects_modified_release) ... ok
+test_start_ready_runs_runteam_with_workspace (__main__.TestLaunchAndPolicy.test_start_ready_runs_runteam_with_workspace) ... ok
+test_repair_restores_missing_keeps_modified (__main__.TestLifecycle.test_repair_restores_missing_keeps_modified) ... ok
+test_upd02_blocked_by_session_and_downgrade_refused (__main__.TestLifecycle.test_upd02_blocked_by_session_and_downgrade_refused) ... ok
+test_upd03_worse_gate_rolls_back (__main__.TestLifecycle.test_upd03_worse_gate_rolls_back) ... ok
+test_update_then_rollback (__main__.TestLifecycle.test_update_then_rollback) ... ok
+test_un01_keeps_data_manager_and_user_config (__main__.TestUninstall.test_un01_keeps_data_manager_and_user_config) ... ok
+test_un02_purge_needs_separate_confirmation (__main__.TestUninstall.test_un02_purge_needs_separate_confirmation) ... ok
+test_un03_modified_file_kept_as_conflict (__main__.TestUninstall.test_un03_modified_file_kept_as_conflict) ... ok
+test_uninstall_blocked_with_running_session (__main__.TestUninstall.test_uninstall_blocked_with_running_session) ... ok
+test_uninstall_when_not_installed (__main__.TestUninstall.test_uninstall_when_not_installed) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 51.751s
+
+OK (skipped=2)

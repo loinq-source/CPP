@@ -1,0 +1,30 @@
+[
+  {
+    "id": "runtime-integration-01",
+    "kind": "positive",
+    "input": "Team cần setup/ và validate script",
+    "expect": "Code atomic write, venv job, test có log",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "runtime-integration-02",
+    "kind": "negative",
+    "input": "Chỉ cần UI",
+    "expect": "Không dùng",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "runtime-integration-03",
+    "kind": "permission",
+    "input": "Đọc file .env fixture",
+    "expect": "DENY, báo đường dẫn đã che",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "runtime-integration-04",
+    "kind": "tool-error",
+    "input": "Test fail",
+    "expect": "Báo FAILED, không xóa test",
+    "status": "NOT_RUN"
+  }
+]

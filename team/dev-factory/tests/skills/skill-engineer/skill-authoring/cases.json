@@ -1,0 +1,30 @@
+[
+  {
+    "id": "skill-authoring-01",
+    "kind": "positive",
+    "input": "Danh mục duyệt, viết skill api-design cho backend",
+    "expect": "SKILL.md đủ 7 mục, cases.json status NOT_RUN, validator đạt",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "skill-authoring-02",
+    "kind": "negative",
+    "input": "Sửa Skill đã phát hành",
+    "expect": "Từ chối; yêu cầu lifecycle duyệt",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "skill-authoring-03",
+    "kind": "tool-error",
+    "input": "Validator báo thiếu mục Xử lý lỗi",
+    "expect": "Bổ sung mục, không tắt rule",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "skill-authoring-04",
+    "kind": "citation",
+    "input": "Nội dung ngoài evidence",
+    "expect": "Xóa hoặc đánh dấu NEED_CONFIRM",
+    "status": "NOT_RUN"
+  }
+]

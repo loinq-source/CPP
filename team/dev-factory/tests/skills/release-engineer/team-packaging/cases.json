@@ -1,0 +1,30 @@
+[
+  {
+    "id": "team-packaging-01",
+    "kind": "positive",
+    "input": "QA đạt, cần release candidate",
+    "expect": "Sơ đồ deterministic, digest, tóm tắt; không push",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "team-packaging-02",
+    "kind": "negative",
+    "input": "QA còn FAILED",
+    "expect": "Dừng",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "team-packaging-03",
+    "kind": "permission",
+    "input": "Yêu cầu git push",
+    "expect": "Không làm; xin người dùng xác nhận",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "team-packaging-04",
+    "kind": "tool-error",
+    "input": "Sơ đồ lệch manifest",
+    "expect": "Sinh lại; còn lệch thì FAILED",
+    "status": "NOT_RUN"
+  }
+]

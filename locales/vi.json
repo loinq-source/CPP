@@ -1,0 +1,17 @@
+{
+  "menu": "AGENT TEAM SETUP\n[1] Cài DEV Team - Team Builder\n[2] Mở DEV Team\n[3] Cập nhật DEV Team\n[4] Sửa chữa / Tiếp tục DEV Team\n[5] Gỡ cài đặt\n[0] Thoát",
+  "setup_title": "CÀI ĐẶT — xem trước (không có thay đổi nào được ghi trước khi bạn xác nhận)",
+  "confirm_prompt": "[C] Xác nhận / [B] Quay lại / [X] Hủy: ",
+  "invalid": "Lựa chọn không hợp lệ.",
+  "cancelled": "Đã hủy. Không có thay đổi nào được thực hiện.",
+  "bye": "Tạm biệt.",
+  "error": "Lỗi",
+  "result": "Kết quả",
+  "workspace_prompt": "Đường dẫn workspace (thư mục con trong HOME, bỏ trống để hủy): ",
+  "unsigned_warning": "CẢNH BÁO: đang cho phép bundle CHƯA KÝ (chỉ dành cho phát triển).",
+  "data_retained_prompt": "Phát hiện dữ liệu Factory cũ. [R] dùng lại / [S] giữ riêng / khác: hủy: ",
+  "uninstall_menu": "GỠ CÀI ĐẶT\n[1] Gỡ DEV Team nền tảng\n[2] Gỡ bộ Agent Team Setup\n[3] Quản lý / gỡ Team đầu ra đã cài\n[0] Quay lại",
+  "purge_prompt": "Gõ 'purge' để XÓA luôn data/backup của Factory (Enter để giữ lại): ",
+  "remove_setup_hint": "Để gỡ bộ Setup, chạy: bash {path}",
+  "not_supported_yet": "Chưa hỗ trợ trong phiên bản này."
+}

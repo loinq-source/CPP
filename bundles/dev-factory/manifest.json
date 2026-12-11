@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "dev-factory",
+  "kind": "factory",
+  "version": "1.0.0",
+  "entrypoint": "runteam.sh",
+  "team_lead": {
+    "kind": "main-session",
+    "instructions": "CLAUDE.md",
+    "config": "config/team-lead.md"
+  },
+  "agents": [
+    {"id": "research-agent", "role": "teammate", "path": "agents/research-agent"},
+    {"id": "skill-engineer", "role": "teammate", "path": "agents/skill-engineer"},
+    {"id": "team-architect", "role": "teammate", "path": "agents/team-architect"},
+    {"id": "backend-engineer", "role": "teammate", "path": "agents/backend-engineer"},
+    {"id": "frontend-engineer", "role": "teammate", "path": "agents/frontend-engineer"},
+    {"id": "qa-validator", "role": "teammate", "path": "agents/qa-validator"},
+    {"id": "release-engineer", "role": "teammate", "path": "agents/release-engineer"}
+  ],
+  "team_skills_path": "skills/",
+  "scope": "user",
+  "install_root": "~/.claude/agent-team/teams/dev-factory",
+  "validation": {"static": "NOT_RUN", "runtime": "NOT_RUN"},
+  "release_status": "UNPUBLISHED"
+}

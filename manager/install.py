@@ -1,0 +1,407 @@
+"""Install the bundled DEV Factory into ~/.claude/agent-team (R06 §10-§11).
+
+Transactional: every created path is journaled; any exception rolls back exactly those paths.
+READY is reported only when every required health check has PASSED with evidence.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import shutil
+import subprocess
+import sys
+import venv
+from pathlib import Path
+
+from .bundle import parse_frontmatter, verify_bundle
+from .registry import Ledger, Registry
+from .security import check_install_target, safe_relative
+from .utils import (INSTANCE_ID, Journal, ManagerError, Paths, atomic_write_bytes, atomic_write_json,
+                    atomic_write_text, digest_of, instance_lock, new_txid, now_iso, read_json,
+                    recover_stale_journal, sha256_file, tree_manifest)
+
+MANAGER_SRC = Path(__file__).resolve().parent
+SCHEMAS_SRC = MANAGER_SRC.parent / "schemas"
+
+
+class NeedConfirm(ManagerError):
+    """Raised when the operation requires an explicit user decision before any side effect."""
+
+
+class InstallError(ManagerError):
+    pass
+
+
+# ---------------------------------------------------------------- helpers
+
+def release_key(version: str, digest: str) -> str:
+    return f"{version}-{digest[:12]}"
+
+
+def _mkdirs(journal: Journal, root: Path, target: Path) -> None:
+    """mkdir -p, journaling every directory that did not exist (parents first)."""
+    missing = []
+    p = Path(target)
+    while not p.exists() and p != p.parent:
+        missing.append(p)
+        if p == root:
+            break
+        p = p.parent
+    for d in reversed(missing):
+        journal.add(d)
+        d.mkdir(exist_ok=True)
+
+
+def copy_verified(src_root: Path, files: dict[str, str], dest_root: Path) -> None:
+    for rel, sha in files.items():
+        safe_relative(rel)
+        dst = dest_root / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src_root / rel, dst)
+        if sha256_file(dst) != sha:
+            raise InstallError("COPY_VERIFY", f"hash mismatch after copy: {rel}")
+        if rel.endswith(".sh"):
+            os.chmod(dst, 0o755)
+
+
+def compile_profile(release_dir: Path, version: str, digest: str) -> dict:
+    """Source -> runtime mapping. Static inventory + ACL map only; runtime discovery is NOT verified."""
+    skills, seen = [], {}
+
+    def add(owner: str, sdir: Path):
+        md = sdir / "SKILL.md"
+        fm = parse_frontmatter(md.read_text(encoding="utf-8")) if md.is_file() else None
+        if not fm or fm.get("name") != sdir.name or not fm.get("description"):
+            raise InstallError("SKILL_INVALID", f"invalid skill: {sdir.relative_to(release_dir).as_posix()}")
+        if sdir.name in seen:
+            raise InstallError("SKILL_DUP", f"duplicate skill id {sdir.name}")
+        seen[sdir.name] = owner
+        skills.append({"id": sdir.name, "owner": owner, "path": md.relative_to(release_dir).as_posix(),
+                       "sha256": sha256_file(md)})
+
+    lead_dir = release_dir / "skills"
+    if lead_dir.is_dir():
+        for sd in sorted(d for d in lead_dir.iterdir() if d.is_dir()):
+            add("lead", sd)
+    for ad in sorted(d for d in (release_dir / "agents").iterdir() if d.is_dir()):
+        if (ad / "skills").is_dir():
+            for sd in sorted(d for d in (ad / "skills").iterdir() if d.is_dir()):
+                add(ad.name, sd)
+    teammates = sorted({s["owner"] for s in skills if s["owner"] != "lead"} |
+                       {d.name for d in (release_dir / "agents").iterdir() if d.is_dir()})
+    return {
+        "schema_version": 1, "release": version, "digest": digest, "skills": skills,
+        "acl": {
+            "lead": {"may_invoke": sorted(seen)},
+            "teammates": {t: {"may_invoke": sorted(s["id"] for s in skills if s["owner"] == t)} for t in teammates},
+        },
+        "mapping_verified": False,
+        "note": "Static inventory only. Discovery/invocation/ACL enforcement in Claude Code is NOT_RUN (P0 PoC).",
+    }
+
+
+# ---------------------------------------------------------------- manager install
+
+WRAPPER = """#!/usr/bin/env bash
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+PY="$HERE/.venv/bin/python"
+[ -x "$PY" ] || PY="$HERE/.venv/Scripts/python.exe"
+[ -x "$PY" ] || { echo "Manager runtime missing; reinstall via Setup." >&2; exit 70; }
+PYTHONPATH="$HERE/lib" exec "$PY" -m manager.cli "$@"
+"""
+
+
+def install_manager(paths: Paths, journal: Journal) -> dict:
+    """Install/refresh the persistent Manager. Never overwrites a file the user modified."""
+    ledger = Ledger(paths.manager_ledger)
+    led = read_json(paths.manager_ledger, {"schema_version": 1, "files": {}, "owned_trees": []})
+    want: dict[str, bytes] = {}
+    for f in sorted(MANAGER_SRC.glob("*.py")):
+        want[f"lib/manager/{f.name}"] = f.read_bytes()
+    for f in sorted(SCHEMAS_SRC.glob("*.json")):
+        want[f"lib/schemas/{f.name}"] = f.read_bytes()
+    want["requirements.lock"] = b"# Manager dependencies (locked): none, standard library only.\n"
+    want["bin/agent-team"] = WRAPPER.encode("utf-8")
+    conflicts = []
+    _mkdirs(journal, paths.root, paths.manager)
+    for rel, data in want.items():
+        dst = paths.manager / rel
+        if dst.exists():
+            cur = sha256_file(dst)
+            if rel in led["files"] and cur != led["files"][rel]:
+                conflicts.append(rel)
+                continue
+            if rel not in led["files"]:
+                conflicts.append(rel)
+                continue
+        else:
+            journal.add(dst) if dst.parent.exists() else None
+        atomic_write_bytes(dst, data, 0o755 if rel.startswith("bin/") else None)
+        led["files"][rel] = sha256_file(dst)
+    venv_dir = paths.manager / ".venv"
+    if not venv_dir.exists():
+        journal.add(venv_dir)
+        venv.create(venv_dir, with_pip=False, symlinks=(sys.platform != "win32"))
+        led["owned_trees"] = sorted(set(led["owned_trees"]) | {".venv", "lib", "bin"})
+    ledger.save(led)
+    return {"conflicts": conflicts}
+
+
+ADAPTER = """---
+name: agent-team
+description: Quản trị DEV Factory (update, repair, rollback, uninstall) qua Agent Team Manager. Người dùng gọi chủ động bằng /agent-team; mọi thao tác thật vẫn cần xác nhận trong Manager.
+disable-model-invocation: true
+---
+
+# agent-team (adapter quản trị)
+
+Chạy đúng một lệnh Manager với đường dẫn tuyệt đối, ví dụ:
+`"$HOME/.claude/agent-team/manager/bin/agent-team" update dev-factory`
+
+Quy tắc: không thêm cờ xác nhận tự động, không tự sinh rm/pip/shell, không chạy Manager thay người dùng khi
+chưa được yêu cầu. Manager sẽ hiện preview và chờ xác nhận trực tiếp.
+"""
+
+
+# ---------------------------------------------------------------- health checks
+
+def _run(cmd, timeout=30):
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+
+
+def default_checks(ctx: dict) -> list[dict]:
+    rel = ctx["release_dir"]
+    out = []
+
+    def add(cid, required, status, evidence):
+        out.append({"id": cid, "required": required, "status": status, "evidence": evidence})
+
+    add("bundle_digest", True, "PASSED", f"digest {ctx['info']['digest'][:16]}… verified before install")
+    add("factory_structure", True, "PASSED", "1 Main Session + 7 teammates, no agents/leader (checked pre-install)")
+    inv = ctx["inventory"]
+    add("skills_inventory", True, "PASSED", f"{len(inv['skills'])} skills, owners and schema valid (static)")
+    py = ctx["runtime_dir"] / ".venv"
+    exe = py / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+    add("python_runtime", True, "PASSED" if exe.exists() else "FAILED", f"venv {'present' if exe.exists() else 'missing'}")
+
+    claude = shutil.which("claude")
+    if not claude:
+        add("claude_cli", True, "CONFIG_REQUIRED", "claude CLI not found on PATH")
+        add("claude_auth", True, "CONFIG_REQUIRED", "cannot check auth without claude CLI")
+    else:
+        try:
+            v = _run([claude, "--version"], 20)
+            add("claude_cli", True, "PASSED" if v.returncode == 0 else "FAILED", (v.stdout or v.stderr).strip()[:80])
+            a = _run([claude, "auth", "status"], 30)
+            logged = False
+            try:
+                logged = bool(json.loads(a.stdout).get("loggedIn"))
+            except (json.JSONDecodeError, ValueError):
+                pass
+            add("claude_auth", True, "PASSED" if logged else "CONFIG_REQUIRED",
+                "logged in" if logged else "not logged in; sign in with the official flow")
+        except (subprocess.TimeoutExpired, OSError) as e:
+            add("claude_cli", True, "FAILED", f"{type(e).__name__}")
+            add("claude_auth", True, "CONFIG_REQUIRED", "auth status unavailable")
+
+    voice = rel / "voice" / ctx["locale"] / "voice.json"
+    model = ctx["paths"].models / ctx["locale"]
+    ok = voice.is_file() and model.is_dir() and any(model.rglob("*"))
+    add("voice", True, "PASSED" if ok else "CONFIG_REQUIRED",
+        f"voice engine/model for '{ctx['locale']}' " + ("installed" if ok else "not bundled/installed"))
+    web = (rel / "web-app" / "frontend" / "package.json").is_file() and (ctx["runtime_dir"] / "web-app-build").is_dir()
+    add("web_app", True, "PASSED" if web else "CONFIG_REQUIRED", "web app " + ("built" if web else "not bundled/built"))
+    mcp = read_json(rel / "mcp" / "servers.json", {"servers": []})
+    req = [s for s in mcp.get("servers", []) if s.get("required")]
+    add("mcp_required", True, "PASSED" if not req else "CONFIG_REQUIRED",
+        "no required MCP servers declared" if not req else f"{len(req)} required MCP servers need configuration")
+    add("strict_isolation", True, "BLOCKED",
+        "P0 PoC not run: sandbox/ACL for Main Session and teammates unverified (R06 §16.1)")
+    return out
+
+
+def derive_state(checks: list[dict]) -> str:
+    req = [c for c in checks if c["required"]]
+    if any(c["status"] == "FAILED" for c in req):
+        return "ERROR"
+    if all(c["status"] == "PASSED" for c in req):
+        return "READY"
+    return "CONFIG_REQUIRED"
+
+
+# ---------------------------------------------------------------- release commit (shared with update)
+
+def commit_release(paths: Paths, journal: Journal, bundle_root: Path, info: dict) -> Path:
+    key = release_key(info["version"], info["digest"])
+    final = paths.releases / info["version"]
+    _mkdirs(journal, paths.root, paths.releases)
+    if final.exists():
+        if digest_of(tree_manifest(final)) != info["digest"]:
+            raise InstallError("RELEASE_CONFLICT", f"{final.name} already exists with different content")
+        return final
+    stage = paths.releases / f".staging-{key}"
+    if stage.exists():
+        raise InstallError("STAGING_LEFTOVER", f"unexpected staging dir {stage.name}")
+    journal.add(stage)
+    copy_verified(bundle_root, info["files"], stage)
+    if digest_of(tree_manifest(stage)) != info["digest"]:
+        raise InstallError("STAGE_DIGEST", "staged release digest mismatch")
+    os.replace(stage, final)
+    journal.add(final)
+    return final
+
+
+def prepare_runtime(paths: Paths, journal: Journal, release_dir: Path, key: str, allow_network: bool) -> Path:
+    rdir = paths.runtime / key
+    _mkdirs(journal, paths.root, rdir)
+    venv_dir = rdir / ".venv"
+    deps = [ln.strip() for ln in (release_dir / "runtime" / "requirements.lock").read_text(encoding="utf-8").splitlines()
+            if ln.strip() and not ln.lstrip().startswith("#")] \
+        if (release_dir / "runtime" / "requirements.lock").is_file() else []
+    if not venv_dir.exists():
+        venv.create(venv_dir, with_pip=bool(deps), symlinks=(sys.platform != "win32"))
+    if deps:
+        if not allow_network:
+            raise NeedConfirm("NETWORK_REQUIRED", "dependencies require network consent")
+        exe = venv_dir / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+        r = _run([str(exe), "-m", "pip", "install", "--no-input", "-r",
+                  str(release_dir / "runtime" / "requirements.lock")], 900)
+        if r.returncode != 0:
+            raise InstallError("PIP_FAILED", r.stderr.strip()[-300:])
+    return rdir
+
+
+def build_preview(paths: Paths, info: dict, locale: str, shortcut: Path | None, action="install") -> dict:
+    return {
+        "action": action,
+        "team": "DEV Team - Team Builder (dev-factory, bundled)",
+        "version": info["version"],
+        "scope": "USER / GLOBAL (fixed; registry value: public)",
+        "install_root": str(paths.team),
+        "manager": str(paths.manager),
+        "files": len(info["files"]),
+        "signature": info["signature"],
+        "locale": locale,
+        "shortcut": str(shortcut) if shortcut else None,
+        "will_not_touch": ["~/.claude/settings.json", "~/.claude/CLAUDE.md", "existing agents/skills", "credentials"],
+    }
+
+
+# ---------------------------------------------------------------- main entry
+
+def install_factory(bundle_root, lock_path, home, *, allow_unsigned=False, confirm=None, data_policy=None,
+                    checks=None, shortcuts=None, desktop_dir=None, locale="vi", environ=None,
+                    install_adapter=True, allow_network=False, log=None) -> dict:
+    log = log or (lambda m: None)
+    bundle_root = Path(bundle_root)
+    paths = check_install_target(home, environ)
+    info = verify_bundle(bundle_root, lock_path, allow_unsigned=allow_unsigned)
+    recover_stale_journal(paths)
+    reg = Registry(paths)
+    inst = reg.get()
+    if inst:
+        st = inst["state"]
+        if st in ("UPDATING", "UNINSTALLING"):
+            raise InstallError("BUSY", f"instance is {st}")
+        if st in ("READY", "CONFIG_REQUIRED"):
+            if inst.get("version") == info["version"]:
+                return {"status": "ALREADY_INSTALLED", "state": st, "version": info["version"]}
+            raise InstallError("INSTANCE_EXISTS", "Factory already installed with another version; use update")
+    data_present = paths.data.exists() and any(p.is_file() for p in paths.data.rglob("*"))
+    fresh = inst is None or inst.get("state") == "NOT_INSTALLED"
+    if data_present and fresh and data_policy not in ("reuse", "separate"):
+        raise NeedConfirm("DATA_RETAINED", "previous Factory data exists; choose 'reuse' or 'separate'")
+    do_shortcuts = (sys.platform == "darwin") if shortcuts is None else shortcuts
+    desktop = Path(desktop_dir) if desktop_dir else Path(paths.home) / "Desktop"
+    shortcut_path = desktop / "RunTeamDevFactory.command" if do_shortcuts else None
+    preview = build_preview(paths, info, locale, shortcut_path)
+    if confirm is None:
+        raise NeedConfirm("CONFIRM_REQUIRED", "explicit confirmation is required before installing")
+    if not confirm(preview):
+        return {"status": "CANCELLED", "preview": preview}
+
+    txid = new_txid()
+    snapshot = copy.deepcopy(inst)
+    warnings: list[str] = []
+    with instance_lock(paths.lock_file, txid, "install"):
+        journal = Journal(paths.journal_file, txid, "install")  # locks/ exists: created by instance_lock
+        try:
+            if data_present and data_policy == "separate":
+                moved = paths.team / f"data.previous-{txid}"
+                os.replace(paths.data, moved)
+                warnings.append(f"previous data kept at {moved.name}")
+            _mkdirs(journal, paths.root, paths.registry_dir)
+            reg.update("STAGING", "install started", version=info["version"], data_retained=False)
+            log("manager")
+            mgr = install_manager(paths, journal)
+            if mgr["conflicts"]:
+                warnings.append(f"manager files kept (user-modified/unowned): {mgr['conflicts']}")
+            log("release")
+            rel_dir = commit_release(paths, journal, bundle_root, info)
+            key = release_key(info["version"], info["digest"])
+            atomic_write_json(paths.active_json, {"version": info["version"], "release_key": key,
+                                                  "digest": info["digest"], "previous": None})
+            reg.update("INSTALLED", "release staged", version=info["version"], active_release=key,
+                       install_root=str(paths.team))
+            reg.update("INITIALIZING", "runtime/profile/checks")
+            rdir = prepare_runtime(paths, journal, rel_dir, key, allow_network)
+            for d in (paths.data / "config", paths.data / "memory", paths.data / "sessions",
+                      paths.data / "logs", paths.data / "jobs", paths.backups, paths.models, paths.profiles):
+                _mkdirs(journal, paths.root, d)
+            inventory = compile_profile(rel_dir, info["version"], info["digest"])
+            _mkdirs(journal, paths.root, paths.profiles / key)
+            atomic_write_json(paths.profiles / key / "inventory.json", inventory)
+
+            mled = read_json(paths.manager_ledger, {"schema_version": 1, "files": {}, "owned_trees": []})
+            adapter_rel = "skills/agent-team/SKILL.md"
+            if install_adapter:
+                dst = paths.adapter_dir / "SKILL.md"
+                if dst.exists() and mled.get("adapter") != sha256_file(dst):
+                    warnings.append("adapter skill name conflict: existing ~/.claude/skills/agent-team kept; use CLI only")
+                else:
+                    if not dst.exists():
+                        if not paths.adapter_dir.exists():
+                            journal.add(paths.adapter_dir)
+                        journal.add(dst)
+                    atomic_write_text(dst, ADAPTER)
+                    mled["adapter"] = sha256_file(dst)
+                    mled["adapter_path"] = adapter_rel
+                    atomic_write_json(paths.manager_ledger, mled)
+
+            led = Ledger(paths.ledger).load()
+            led["releases"][info["version"]] = {"digest": info["digest"], "files": info["files"],
+                                                "installed_at": now_iso(), "release_key": key}
+            led["owned_trees"] = sorted(set(led.get("owned_trees", [])) | {f"runtime/{key}", f"profiles/{key}"})
+            if shortcut_path is not None:
+                content = ('#!/bin/bash\nexec "$HOME/.claude/agent-team/manager/bin/agent-team" start dev-factory\n')
+                if shortcut_path.exists() and led["shortcuts"].get(str(shortcut_path)) != sha256_file(shortcut_path):
+                    warnings.append("shortcut exists and is not owned; left untouched")
+                else:
+                    if not shortcut_path.exists():
+                        desktop.mkdir(parents=True, exist_ok=True)
+                        journal.add(shortcut_path)
+                    atomic_write_text(shortcut_path, content, 0o755)
+                    led["shortcuts"][str(shortcut_path)] = sha256_file(shortcut_path)
+            Ledger(paths.ledger).save(led)
+            if not paths.ledger.exists():
+                raise InstallError("LEDGER_WRITE", "ownership ledger not written")
+
+            ctx = {"paths": paths, "release_dir": rel_dir, "runtime_dir": rdir, "inventory": inventory,
+                   "locale": locale, "info": info}
+            results = (checks or default_checks)(ctx)
+            state = derive_state(results)
+            evidence = paths.logs / f"install-{txid}.json"
+            _mkdirs(journal, paths.root, paths.logs)
+            atomic_write_json(evidence, {"txid": txid, "at": now_iso(), "version": info["version"],
+                                         "signature": info["signature"], "checks": results, "state": state,
+                                         "warnings": warnings})
+            reg.update(state, "health checks", checks=results)
+            journal.commit()
+        except BaseException:
+            journal.rollback(paths.root)
+            reg.restore(snapshot) if paths.installed_json.exists() else None
+            raise
+    return {"status": state, "state": state, "version": info["version"], "checks": results,
+            "warnings": warnings, "evidence": str(evidence), "install_root": str(paths.team)}

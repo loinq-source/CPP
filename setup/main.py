@@ -1,0 +1,50 @@
+"""AGENT TEAM SETUP menu. Never installs anything before an explicit Confirm."""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from setup import install_menu, uninstall_menu, update_menu  # noqa: E402
+from setup.language import choose_locale, load_strings  # noqa: E402
+
+
+def main(inp=input, out=print, home: Path | None = None) -> int:
+    locale = choose_locale(inp, out)
+    S = load_strings(ROOT, locale)
+    allow_unsigned = os.environ.get("AGENT_TEAM_ALLOW_UNSIGNED") == "1"
+    while True:
+        out(S["menu"])
+        try:
+            c = inp("> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            out(S["bye"])
+            return 130
+        if c == "0":
+            out(S["bye"])
+            return 0
+        if c == "1":
+            install_menu.run(ROOT, locale, S, inp, out, home)
+        elif c == "2":
+            ws = inp(S["workspace_prompt"]).strip()
+            if ws:
+                update_menu.open_factory(ws, home=home, out=out)
+        elif c == "3":
+            update_menu.update(ROOT, home=home, out=out, allow_unsigned=allow_unsigned)
+        elif c == "4":
+            update_menu.repair(ROOT, home=home, out=out, allow_unsigned=allow_unsigned)
+        elif c == "5":
+            uninstall_menu.run(ROOT, S, inp, out, home)
+        else:
+            out(S["invalid"])
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        print()
+        sys.exit(130)

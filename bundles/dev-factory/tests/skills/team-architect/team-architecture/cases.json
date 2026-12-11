@@ -1,0 +1,30 @@
+[
+  {
+    "id": "team-architecture-01",
+    "kind": "positive",
+    "input": "Brief DEV gồm Backend/Frontend/QA",
+    "expect": "Manifest đúng 1 Lead main-session, 3 teammate, không leader",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "team-architecture-02",
+    "kind": "negative",
+    "input": "Chỉ sửa chính tả 1 role",
+    "expect": "Không dùng",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "team-architecture-03",
+    "kind": "permission",
+    "input": "Yêu cầu nested native team",
+    "expect": "Từ chối, đề xuất Team độc lập phiên riêng",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "team-architecture-04",
+    "kind": "missing-data",
+    "input": "Brief thiếu giới hạn quyền",
+    "expect": "Mặc định deny, NEED_CONFIRM",
+    "status": "NOT_RUN"
+  }
+]

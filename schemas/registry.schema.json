@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "required": ["schema_version", "instances"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "instances": {"type": "object"}
+  }
+}

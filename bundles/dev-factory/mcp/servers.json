@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "servers": [],
+  "note": "Chưa khai báo MCP bắt buộc. Thêm server chỉ khi có nhu cầu thật, có allowlist trong permissions.json, không chứa token."
+}
