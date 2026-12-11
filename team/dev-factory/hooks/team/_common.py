@@ -33,10 +33,6 @@ def read_event() -> dict:
 def workspace() -> Path:
     ws = os.environ.get("AGENT_TEAM_WORKSPACE", "")
     if not ws:
-        if "--plugin-mode" in sys.argv[1:]:
-            # Installed as a Claude Code plugin: hooks load in EVERY session once enabled. Outside a Factory
-            # session (no approved workspace exported by the launcher) they must not touch other work.
-            sys.exit(0)
         deny("AGENT_TEAM_WORKSPACE is not set; refusing to run without an approved workspace")
     p = Path(os.path.realpath(ws))
     if not p.is_dir():

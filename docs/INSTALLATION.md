@@ -22,22 +22,3 @@ Prerequisites: Windows 10/11, **Python >= 3.10**, **Git for Windows** (its `bash
 3. Desktop launcher: `RunTeamDevFactory.cmd`. Remove only Setup: `scripts\remove_setup.ps1`.
 
 Verified on Windows 11 with a temporary home (install, `status`, `start` refusal, settings untouched) and in GitHub Actions on `windows-latest`. Not verified: NTFS permission behaviour, a real Claude Code team session, Windows Defender/SmartScreen prompts.
-
-## Cài như một Claude Code plugin (cách chính thức của Claude)
-
-Factory cũng được đóng gói thành plugin (sinh bởi `python packaging/build_plugin.py`, không sửa tay; thư mục `marketplace/` và `.claude-plugin/marketplace.json`). Cài bằng chính CLI của Claude, không cần `install.sh`:
-
-```
-claude plugin marketplace add loinq-source/CPP
-claude plugin install dev-factory@dev-factory-marketplace
-```
-
-Sau đó mở Claude Code, chạy `/dev-factory:team-lead` để đặt phiên làm Team Lead; teammate là `dev-factory:<agent>` (7 agent), 11 Skill nền tảng cộng skill `team-lead`.
-
-Giới hạn thật của plugin (đã đối chiếu tài liệu, ngày 2026-12-12):
-- Plugin **không** mang được `CLAUDE.md` và không đặt được main-session agent, nên chỉ dẫn của Lead là skill `team-lead`, người dùng phải gọi nó.
-- Agent trong plugin **bỏ qua** `permissionMode`, `hooks`, `mcpServers`; Skill hiển thị cho mọi agent. Ranh giới theo role chỉ bằng chỉ dẫn, **không** có cưỡng chế.
-- Hook của plugin chạy trong mọi phiên khi plugin bật; vì vậy chúng chạy ở `--plugin-mode` và **không làm gì** nếu phiên không export `AGENT_TEAM_WORKSPACE`. Hook chỉ là lớp phụ, không phải sandbox.
-- Plugin không cấu hình sandbox, nên không có trạng thái READY; kênh plugin không thay thế việc kiểm chứng cách ly trên Mac.
-- Hook gọi `python3` (macOS/Linux). Trên Windows build lại với `python packaging/build_plugin.py --python python`.
-- Kiểm chứng đã làm: `claude plugin validate` (đạt) và cài thử cô lập bằng `CLAUDE_CONFIG_DIR` tạm (đạt, 7 agent, 12 skill, 2 nhóm hook). Chưa kiểm chứng: chạy một phiên Claude Code thật với plugin.
