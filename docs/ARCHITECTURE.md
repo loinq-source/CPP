@@ -30,3 +30,12 @@ audit log, `check_deliverable.py` quality gate on `TaskCompleted`/`TeammateIdle`
 folder is reused only if its critical files equal the release) and runs `run-team.sh` there with the Manager token.
 Note: per the Claude Code docs, the `skills:` field of a teammate definition is NOT applied to teammates (they load skills from project/user settings),
 so per-role skill ACL is a convention checked by tests, not an enforced boundary.
+
+## Team web page (localhost chat)
+`run-team.sh` starts `web/server.py` (127.0.0.1 only, port 8787 or a free one, per-run token, opens the browser) and generates
+`.chat/mcp.json` for an MCP server `chat` (`web/chat.py mcp`, tool `wait_for_message`). The user types orders on the page; the
+Lead (the `/run-team` skill) stands by in `wait_for_message` and receives them; `web/chat.py hook` (Stop/PostToolUse) hands over messages
+written while the lead works and shows the lead's last reply on the page. The page also lists the real events of `tool-audit.jsonl`.
+The only write endpoint is `POST /api/chat` (token + matching Origin required, <= 4000 chars); there is no file or command endpoint.
+Chat text is the user's request, but it cannot grant forbidden actions (P1 delete, push, secrets). The server stops when the terminal session ends.
+Not verified: a real Claude session using the chat tool (only the protocol, hook and page are tested with fakes).

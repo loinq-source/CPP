@@ -11,7 +11,8 @@
       "Bash(python3 scripts/generate_team.py *)",
       "Bash(git status)",
       "Bash(git diff *)",
-      "Bash(git log *)"
+      "Bash(git log *)",
+      "mcp__chat__wait_for_message"
     ],
     "ask": [
       "WebSearch",
@@ -80,6 +81,15 @@
             "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/audit_log.py\""
           }
         ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/web/chat.py\" hook"
+          }
+        ]
       }
     ],
     "TaskCompleted": [
@@ -98,6 +108,16 @@
           {
             "type": "command",
             "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_deliverable.py\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/web/chat.py\" hook"
           }
         ]
       }

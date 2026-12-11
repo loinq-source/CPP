@@ -119,11 +119,24 @@ case "$LANG_CODE" in vi) SPEAK="Vietnamese" ;; ja) SPEAK="Japanese" ;; *) SPEAK=
 export AGENT_TEAM_WORKSPACE="$HERE"
 export AGENT_TEAM_PYTHON="$PY"
 export AGENT_TEAM_LOG_DIR="$HERE/.chat/logs"
+export AGENT_TEAM_CHAT_DIR="$HERE/.chat"
+export AGENT_TEAM_LANG="$LANG_CODE"
 export CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
+mkdir -p "$AGENT_TEAM_LOG_DIR"
+
+# Team chat + live page on localhost (loopback only, per-run token). The lead waits for what you type there.
+"$PY" web/chat.py reset
+CHAT_PY="$PY" "$PY" -c 'import json, os; print(json.dumps({"mcpServers": {"chat": {"command": os.environ["CHAT_PY"], "args": ["web/chat.py", "mcp"]}}}))' > .chat/mcp.json
+"$PY" web/server.py --open > .chat/web.log 2>&1 &
+WEB_PID=$!
+trap 'kill "$WEB_PID" 2>/dev/null || true' EXIT
+for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q '^Open:' .chat/web.log 2>/dev/null && break; sleep 0.3; done
+echo "$(grep -m1 '^Open:' .chat/web.log || echo 'Web page did not start (see .chat/web.log); the terminal still works.')"
 
 # Interactive Claude Code only (native agent teams do not work with -p / the SDK). No bypass flags, ever.
 # The terminal opens Claude Code and it starts the lead by itself: the first prompt is the /run-team skill.
 [ "${#args[@]}" -gt 0 ] || args=("/run-team")
-exec claude --permission-mode default --settings .claude/team.settings.json \
+claude --permission-mode default --settings .claude/team.settings.json \
+  --strict-mcp-config --mcp-config .chat/mcp.json \
   --append-system-prompt "You are the lead of the DEV Factory team described in CLAUDE.md. Always speak ${SPEAK}; write files in English." \
   "${args[@]}"

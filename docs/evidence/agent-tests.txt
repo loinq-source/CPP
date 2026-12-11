@@ -1,4 +1,4 @@
-# 2026-12-11T20:16:22Z team/dev-factory/tests/agents/test_agents.py
+# 2026-12-11T21:23:30Z team/dev-factory/tests/agents/test_agents.py
 test_agent_lists_exactly_its_own_skills (__main__.TestAgents.test_agent_lists_exactly_its_own_skills) ... ok
 test_eleven_skills_unique_ids_lead_has_two (__main__.TestAgents.test_eleven_skills_unique_ids_lead_has_two) ... ok
 test_every_case_is_not_run_until_executed (__main__.TestAgents.test_every_case_is_not_run_until_executed) ... ok
@@ -10,6 +10,6 @@ test_no_agent_claims_another_agents_skill (__main__.TestAgents.test_no_agent_cla
 test_skills_forbid_unsafe_shortcuts (__main__.TestAgents.test_skills_forbid_unsafe_shortcuts) ... ok
 
 ----------------------------------------------------------------------
-Ran 9 tests in 0.020s
+Ran 9 tests in 0.021s
 
 OK

@@ -39,6 +39,10 @@ jobs:
         run: python team/dev-factory/scripts/generate_diagrams.py team/dev-factory --check
       - name: Team tool tests
         run: python team/dev-factory/tests/integration/test_team_tools.py
+      - name: Web page and chat tests
+        run: python team/dev-factory/tests/integration/test_web_server.py
+      - name: Team chat tests
+        run: python team/dev-factory/tests/integration/test_chat.py
       - name: Agent/Skill content tests
         run: python team/dev-factory/tests/agents/test_agents.py
       - name: Hook security tests

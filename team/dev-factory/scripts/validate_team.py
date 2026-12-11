@@ -168,8 +168,8 @@ def validate_settings(root: Path, rep: Report) -> None:
         for m in ev:
             for h in m.get("hooks", []):
                 cmd = h.get("command", "")
-                mt = re.search(r"\.claude/hooks/([A-Za-z0-9_]+\.py)", cmd)
-                rep.check(mt is not None and (root / ".claude" / "hooks" / mt.group(1)).is_file(), "SETTINGS_HOOK_FILE",
+                mt = re.search(r"(?:\.claude/hooks|web)/([A-Za-z0-9_]+\.py)", cmd)
+                rep.check(mt is not None and ((root / ".claude" / "hooks" / mt.group(1)).is_file() or (root / "web" / mt.group(1)).is_file()), "SETTINGS_HOOK_FILE",
                           f"hook script missing: {cmd[:80]}", rel)
 
 

@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
-"""Read-only monitor for a running Factory session. Stdlib only.
-Security: binds 127.0.0.1 only, per-run random token (header or ?t=), Origin/Host check, GET only,
-reads only $AGENT_TEAM_LOG_DIR/tool-audit.jsonl (already redacted: no content, no arguments).
-Shows REAL events only; with no events it shows none. It never executes anything."""
+"""Localhost page for a running Factory session: live events + the team chat. Stdlib only.
+Security: binds 127.0.0.1 only, per-run random token (header or ?t=), Host check, Origin check (POST requires a matching Origin),
+GET everywhere except one write: POST /api/chat {"text"} puts a message in the team chat (<= 4000 chars).
+Reads only $AGENT_TEAM_LOG_DIR/tool-audit.jsonl (already redacted: no content, no arguments) and the chat log.
+Shows REAL events only; with no events it shows none. It never executes anything and has no file or command endpoint."""
 from __future__ import annotations
 
 import json
 import os
 import secrets
 import sys
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import chat  # noqa: E402
+
 STATIC = Path(__file__).resolve().parent / "static"
+MAX_BODY = 16_384
 MAX_EVENTS = 500
 
 
-def make_handler(token: str, log_dir: Path, port_ref: list):
+def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | None = None):
+    chat_dir = chat_dir or chat.box()
     class H(BaseHTTPRequestHandler):
         server_version = "factory-monitor"
 
@@ -30,11 +37,21 @@ def make_handler(token: str, log_dir: Path, port_ref: list):
             self.end_headers()
             self.wfile.write(msg.encode())
 
-        def _authorized(self) -> bool:
+        def _json(self, obj, code=200):
+            body = json.dumps(obj, ensure_ascii=False).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _authorized(self, need_origin: bool = False) -> bool:
             host = (self.headers.get("Host") or "").split(":")[0]
             if host not in ("127.0.0.1", "localhost"):
                 return False
             origin = self.headers.get("Origin")
+            if need_origin and not origin:
+                return False
             if origin and origin not in (f"http://127.0.0.1:{port_ref[0]}", f"http://localhost:{port_ref[0]}"):
                 return False
             q = parse_qs(urlparse(self.path).query)
@@ -46,10 +63,12 @@ def make_handler(token: str, log_dir: Path, port_ref: list):
             if path == "/":
                 if not self._authorized():
                     return self._deny()
-                body = (STATIC / "index.html").read_bytes()
+                nonce = secrets.token_urlsafe(12)
+                body = (STATIC / "index.html").read_bytes().replace(b"{{NONCE}}", nonce.encode())
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Security-Policy", "default-src 'self'; connect-src 'self'; frame-ancestors 'none'")
+                self.send_header("Content-Security-Policy", f"default-src 'none'; script-src 'nonce-{nonce}'; "
+                                 f"style-src 'nonce-{nonce}'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(body)
@@ -70,21 +89,45 @@ def make_handler(token: str, log_dir: Path, port_ref: list):
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(body)
+            elif path == "/api/chat":
+                if not self._authorized():
+                    return self._deny()
+                self._json({"messages": chat.history(chat_dir), "lang": os.environ.get("AGENT_TEAM_LANG", "en")})
             else:
                 self._deny(404, "not found")
 
         def do_POST(self):
+            try:   # always read the (bounded) body first so a refusal reaches the client instead of a connection reset
+                n = max(int(self.headers.get("Content-Length") or 0), 0)
+            except ValueError:
+                n = 0
+            raw = self.rfile.read(min(n, 1 << 20)) if n else b""
+            if urlparse(self.path).path != "/api/chat":
+                return self._deny(405, "read-only")
+            if not self._authorized(need_origin=True):
+                return self._deny()
+            if not 0 < n <= MAX_BODY:
+                return self._deny(413, "bad size")
+            try:
+                text = json.loads(raw).get("text")
+            except (ValueError, AttributeError):
+                return self._deny(400, "bad request")
+            if not isinstance(text, str) or not chat.post(text, "user", chat_dir):
+                return self._deny(400, "empty message")
+            self._json({"ok": True})
+
+        def do_PUT(self):
             self._deny(405, "read-only")
 
-        do_PUT = do_DELETE = do_PATCH = do_POST
+        do_DELETE = do_PATCH = do_PUT
 
     return H
 
 
-def serve(log_dir: Path, port: int = 0):
+def serve(log_dir: Path, port: int = 0, chat_dir: Path | None = None):
     token = secrets.token_urlsafe(24)
     port_ref = [0]
-    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(token, log_dir, port_ref))
+    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(token, log_dir, port_ref, chat_dir))
     port_ref[0] = srv.server_address[1]
     return srv, token, port_ref[0]
 
@@ -93,8 +136,18 @@ if __name__ == "__main__":
     d = os.environ.get("AGENT_TEAM_LOG_DIR")
     if not d:
         sys.exit("AGENT_TEAM_LOG_DIR is not set")
-    srv, tok, port = serve(Path(d))
-    print(f"Open: http://127.0.0.1:{port}/?t={tok}  (token valid for this run only)")
+    want = int(os.environ.get("AGENT_TEAM_WEB_PORT") or 8787)
+    try:
+        srv, tok, port = serve(Path(d), want)
+    except OSError:
+        srv, tok, port = serve(Path(d), 0)   # preferred port busy: take a free one
+    url = f"http://127.0.0.1:{port}/?t={tok}"
+    print(f"Open: {url}  (token valid for this run only)", flush=True)
+    if "--open" in sys.argv:
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

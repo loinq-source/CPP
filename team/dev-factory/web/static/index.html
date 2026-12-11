@@ -1,16 +1,41 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><title>DEV Factory monitor</title>
-<style>body{font:14px system-ui;margin:16px}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:3px 8px}.note{color:#555}</style>
-</head><body>
-<h1>DEV Factory — sự kiện thật</h1>
-<p class="note">Chỉ hiển thị bản ghi trong tool-audit.jsonl (tên tool, agent, tên file). Không có sự kiện → bảng trống; không có dữ liệu giả.</p>
-<table><thead><tr><th>Giờ (UTC)</th><th>Tool</th><th>Agent</th><th>Mục tiêu</th></tr></thead><tbody id="b"></tbody></table>
-<script>
-const t = new URLSearchParams(location.search).get("t") || "";
-async function load(){
-  const r = await fetch("/api/events", {headers: {"X-Token": t}});
-  if(!r.ok){document.getElementById("b").textContent = "HTTP " + r.status; return;}
-  const d = await r.json(), b = document.getElementById("b"); b.textContent = "";
+<html lang="en"><head><meta charset="utf-8"><title>DEV Factory</title>
+<style nonce="{{NONCE}}">
+body{font:14px system-ui;margin:0;display:flex;height:100vh}
+section{padding:12px;overflow:auto}#chat{flex:1;display:flex;flex-direction:column;border-right:1px solid #ccc;min-width:320px}
+#log{flex:1;overflow:auto}.m{margin:6px 0;padding:6px 10px;border-radius:8px;max-width:90%;white-space:pre-wrap}
+.user{background:#dbeafe;margin-left:auto}.lead{background:#f1f5f9}.unread{opacity:.6}
+form{display:flex;gap:6px}textarea{flex:1;height:60px;font:inherit}table{border-collapse:collapse;font-size:12px}td,th{border:1px solid #bbb;padding:2px 6px}
+h2{margin:0 0 8px;font-size:15px}.note{color:#555;font-size:12px}#ev{flex:1}
+</style></head><body>
+<section id="chat"><h2 id="t1"></h2><div id="log"></div>
+<form id="f"><textarea id="x" maxlength="4000" autofocus></textarea><button id="s"></button></form></section>
+<section id="ev"><h2 id="t2"></h2><p class="note" id="n2"></p>
+<table><thead><tr><th>UTC</th><th>Tool</th><th>Agent</th><th></th></tr></thead><tbody id="b"></tbody></table></section>
+<script nonce="{{NONCE}}">
+const T = {
+  en: {chat: "Team chat", send: "Send", ev: "Live events", note: "Only real records of tool-audit.jsonl (tool, agent, file name). No events = empty table.", you: "You", lead: "Lead", ph: "Write your order for the team…"},
+  vi: {chat: "Chat với team", send: "Gửi", ev: "Sự kiện thật", note: "Chỉ hiển thị bản ghi trong tool-audit.jsonl (tool, agent, tên file). Không có sự kiện → bảng trống.", you: "Bạn", lead: "Trưởng nhóm", ph: "Viết yêu cầu giao cho team…"},
+  ja: {chat: "チームチャット", send: "送信", ev: "実際のイベント", note: "tool-audit.jsonl の記録のみ表示します。イベントがなければ空です。", you: "あなた", lead: "リーダー", ph: "チームへの依頼を書いてください…"}
+};
+const tok = new URLSearchParams(location.search).get("t") || "";
+let L = T.en, lastKey = "";
+const $ = id => document.getElementById(id);
+function words(lang){ L = T[lang] || T.en; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("n2").textContent = L.note; $("x").placeholder = L.ph; document.documentElement.lang = lang; }
+async function loadChat(){
+  const r = await fetch("/api/chat", {headers: {"X-Token": tok}}); if (!r.ok) return;
+  const d = await r.json(); words(d.lang);
+  const key = JSON.stringify(d.messages); if (key === lastKey) return; lastKey = key;
+  const log = $("log"), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40; log.textContent = "";
+  for (const m of d.messages) {
+    const e = document.createElement("div"); e.className = "m " + m.from + (m.from === "user" && !m.read ? " unread" : "");
+    e.textContent = (m.from === "user" ? L.you : L.lead) + ": " + m.text; log.appendChild(e);
+  }
+  if (stick) log.scrollTop = log.scrollHeight;
+}
+async function loadEvents(){
+  const r = await fetch("/api/events", {headers: {"X-Token": tok}}); if (!r.ok) return;
+  const d = await r.json(), b = $("b"); b.textContent = "";
   for (const e of d.events.slice().reverse()) {
     const tr = document.createElement("tr");
     for (const v of [e.at, e.tool, e.agent_type || e.agent_id || "main", e.target]) {
@@ -19,5 +44,11 @@ async function load(){
     b.appendChild(tr);
   }
 }
-load(); setInterval(load, 3000);
+$("f").addEventListener("submit", async ev => {
+  ev.preventDefault(); const text = $("x").value.trim(); if (!text) return;
+  const r = await fetch("/api/chat", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({text})});
+  if (r.ok) { $("x").value = ""; loadChat(); }
+});
+$("x").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("f").requestSubmit(); } });
+words("en"); loadChat(); loadEvents(); setInterval(loadChat, 1500); setInterval(loadEvents, 3000);
 </script></body></html>

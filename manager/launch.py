@@ -13,7 +13,7 @@ from .security import check_install_target, validate_workspace
 from .utils import atomic_write_json, find_bash, new_txid, now_iso, read_json, sha256_file
 
 CRITICAL = ("run-team.sh", "manifest.json", "CLAUDE.md", ".claude/team.settings.json",
-            ".claude/skills/run-team/SKILL.md", ".claude/hooks/guard_paths.py", ".claude/hooks/guard_bash.py")
+            ".claude/skills/run-team/SKILL.md", ".claude/hooks/guard_paths.py", ".claude/hooks/guard_bash.py", "web/chat.py", "web/server.py")
 TEAM_DIR_NAME = "dev-factory"
 SKIP_COPY = {".git", "__pycache__", "node_modules", ".venv"}
 

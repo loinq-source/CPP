@@ -18,7 +18,8 @@ import server  # noqa: E402
 class TestWeb(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="web-"))
-        self.srv, self.tok, self.port = server.serve(self.tmp)
+        self.chat_dir = self.tmp / "chat"
+        self.srv, self.tok, self.port = server.serve(self.tmp, 0, self.chat_dir)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
 
     def tearDown(self):
@@ -26,9 +27,9 @@ class TestWeb(unittest.TestCase):
         self.srv.server_close()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def req(self, method, path, headers=None):
+    def req(self, method, path, headers=None, body=None):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
-        c.request(method, path, headers=headers or {})
+        c.request(method, path, body=body, headers=headers or {})
         r = c.getresponse()
         return r.status, r.read()
 
@@ -50,6 +51,44 @@ class TestWeb(unittest.TestCase):
     def test_read_only(self):
         for m in ("POST", "PUT", "DELETE", "PATCH"):
             self.assertEqual(self.req(m, f"/api/events?t={self.tok}")[0], 405, m)
+
+
+    def say(self, text, origin=True, tok=None):
+        h = {"X-Token": tok or self.tok, "Content-Type": "application/json"}
+        if origin:
+            h["Origin"] = f"http://127.0.0.1:{self.port}"
+        return self.req("POST", "/api/chat", h, json.dumps({"text": text}).encode())
+
+    def test_chat_post_needs_token_and_matching_origin(self):
+        self.assertEqual(self.say("hi", tok="wrong")[0], 403)
+        self.assertEqual(self.say("hi", origin=False)[0], 403)                      # no Origin: CSRF-style call refused
+        self.assertEqual(self.req("POST", "/api/chat", {"X-Token": self.tok, "Origin": "http://evil.example"}, b"{}")[0], 403)
+        self.assertEqual(self.say("")[0], 400)
+        self.assertEqual(self.say("x" * 10)[0], 200)
+        self.assertEqual(self.req("POST", "/api/other", {"X-Token": self.tok})[0], 405)
+
+    def test_chat_roundtrip_and_xss_is_plain_text(self):
+        self.say("<script>alert(1)</script>")
+        st, body = self.req("GET", "/api/chat", {"X-Token": self.tok})
+        d = json.loads(body)
+        self.assertEqual(st, 200)
+        self.assertEqual(d["messages"][0]["text"], "<script>alert(1)</script>")   # stored as data; page uses textContent
+        html = self.req("GET", f"/?t={self.tok}")[1].decode()
+        self.assertNotIn("innerHTML", html)
+
+    def test_page_csp_uses_nonce_without_unsafe_inline(self):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("GET", f"/?t={self.tok}")
+        r = c.getresponse()
+        csp, body = r.getheader("Content-Security-Policy"), r.read().decode()
+        self.assertNotIn("unsafe-inline", csp)
+        nonce = csp.split("script-src 'nonce-")[1].split("'")[0]
+        self.assertIn(f'nonce="{nonce}"', body)
+        self.assertNotIn("{{NONCE}}", body)
+
+    def test_oversized_chat_body_refused(self):
+        self.assertEqual(self.req("POST", "/api/chat", {"X-Token": self.tok, "Origin": f"http://127.0.0.1:{self.port}",
+                                                         }, b"x" * 20000)[0], 413)
 
     def test_no_events_means_empty_not_fake(self):
         st, body = self.req("GET", "/api/events", {"X-Token": self.tok})

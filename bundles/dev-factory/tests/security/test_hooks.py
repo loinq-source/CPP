@@ -174,8 +174,11 @@ class TestTemplate(unittest.TestCase):
     def test_template_references_existing_scripts(self):
         t = json.loads(SETTINGS.read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in t["hooks"].values() for m in ev for h in m["hooks"]]
-        self.assertEqual(len(cmds), 5)
+        self.assertEqual(len(cmds), 7)
         for c in cmds:
+            if "web/chat.py" in c:
+                self.assertTrue((HOOKS.parents[1] / "web" / "chat.py").is_file())
+                continue
             script = c.split(".claude/hooks/")[1].rstrip('"')
             self.assertTrue((HOOKS / script).is_file(), script)
 
@@ -218,7 +221,7 @@ class TestQualityGateAndEntrypoint(unittest.TestCase):
         if not bash:
             self.skipTest("bash unavailable")
         import tempfile
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:   # the page server may still be exiting
             home = Path(d) / "home"
             team = home / "dev-factory"
             sh.copytree(HOOKS.parents[1], team, ignore=sh.ignore_patterns("__pycache__", "tests", ".git"))
@@ -235,6 +238,7 @@ class TestQualityGateAndEntrypoint(unittest.TestCase):
             args = out.read_text(encoding="utf-8").split()
             self.assertEqual(args[-1], "/run-team")                   # the terminal starts the lead by itself
             self.assertIn(".claude/team.settings.json", args)
+            self.assertIn("--mcp-config", args)
             self.assertIn("default", args)                            # --permission-mode default, no bypass
             self.assertFalse(any("dangerously" in a or "bypass" in a for a in args))
 

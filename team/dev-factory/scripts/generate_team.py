@@ -131,6 +131,8 @@ def generate(brief_path: Path, job: Path, workspace: Path, out: Path) -> dict:
         write(build / ".claude" / "team.settings.json", (FACTORY_ROOT / ".claude" / "team.settings.json").read_text(encoding="utf-8"))
         for hk in ("_common.py", "guard_paths.py", "guard_bash.py", "audit_log.py", "check_deliverable.py"):
             write(build / ".claude" / "hooks" / hk, (FACTORY_ROOT / ".claude" / "hooks" / hk).read_text(encoding="utf-8"))
+        for wf in ("chat.py", "server.py", "static/index.html"):   # localhost chat page; the team settings reference web/chat.py
+            write(build / "web" / wf, (FACTORY_ROOT / "web" / wf).read_text(encoding="utf-8"))
         for lg in ("vi", "en", "ja"):
             write(build / ".claude" / "languages" / f"{lg}.md", (FACTORY_ROOT / ".claude" / "languages" / f"{lg}.md").read_text(encoding="utf-8"))
         write(build / "README.md", tmpl("README.md.tmpl", **ctx))

@@ -1,4 +1,4 @@
-# 2026-12-11T21:17:59Z team/dev-factory/tests/integration/test_team_tools.py
+# 2026-12-11T21:23:30Z team/dev-factory/tests/integration/test_team_tools.py
 test_factory_diagrams_up_to_date (__main__.TestFactorySource.test_factory_diagrams_up_to_date) ... ok
 test_factory_passes_static_validation (__main__.TestFactorySource.test_factory_passes_static_validation) ... ok
 test_lead01_02_structure (__main__.TestFactorySource.test_lead01_02_structure) ... ok
@@ -18,6 +18,6 @@ test_skill_missing_section_and_tests (__main__.TestValidator.test_skill_missing_
 test_symlink_detected (__main__.TestValidator.test_symlink_detected) ... skipped 'symlinks unavailable'
 
 ----------------------------------------------------------------------
-Ran 17 tests in 3.147s
+Ran 17 tests in 1.891s
 
 OK (skipped=1)
