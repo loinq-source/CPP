@@ -1,0 +1,12 @@
+{
+  "name": "dev-factory",
+  "version": "1.0.0",
+  "description": "DEV Factory: a Team Lead playbook plus 7 teammates and 11 skills that design and package new agent Teams.",
+  "author": {
+    "name": "DEV Factory"
+  },
+  "keywords": [
+    "agent-team",
+    "factory"
+  ]
+}

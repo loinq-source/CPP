@@ -39,6 +39,8 @@ jobs:
         run: python team/dev-factory/tests/integration/test_web_server.py
       - name: Agent/Skill content tests
         run: python team/dev-factory/tests/agents/test_agents.py
+      - name: Plugin packaging tests
+        run: python tests/test_plugin.py
       - name: Hook security tests
         run: python team/dev-factory/tests/security/test_hooks.py
       - name: Bundle verifies (unsigned dev build)
