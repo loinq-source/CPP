@@ -57,7 +57,7 @@ PASSED(logic) = test chạy được trên Windows và đạt, **không** chứn
 | Bundle digest/chữ ký | `packaging/*`, `bundle.lock.json` | SET-01/02/03 | digest PASSED; chữ ký BLOCKED (chưa có trust root) |
 | Manager, registry, ledger, journal | `manager/*`, `schemas/*` | SET-05..14, HOME-01..04, SEC-07 | PASSED(logic) |
 | Profile compiler + hook settings | `manager/install.py` | ACL-03 | inventory + settings.json PASSED(logic); `mapping_verified:false` → runtime BLOCKED |
-| Voice | `voice/README.md` (spec) | SET-08, UI-01 | NEED_CONFIRM (engine, model) |
+| Voice | `voice/README.md` (spec) | SET-08, UI-01 | vi/en: engine chosen (VieNeu-TTS), model + licence chưa xác minh, chưa tải; ja: hoãn |
 | Web monitor | `team/dev-factory/web/` (stdlib, loopback, token) | `test_web_server.py` | PASSED(logic). React/TS + 3D chưa làm (cần Node) |
 | Authoring pipeline | `workflows/*`, `scripts/generate_team.py`, `validate_team.py` | FAC-02..11 (tools) | PASSED(logic); vận hành thật NOT_RUN |
 | Sơ đồ deterministic | `scripts/generate_diagrams.py` | GIT-01 | PASSED |

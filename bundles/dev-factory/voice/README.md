@@ -1,13 +1,22 @@
 # Voice (spec only — NOT implemented)
 
-Status: **NEED_CONFIRM / NOT_RUN**. No TTS/STT engine is bundled and none is faked.
+Status: **engine chosen for vi/en; nothing is downloaded, bundled or running. Japanese deferred.**
 
-| Item | State |
-|---|---|
-| Vietnamese engine | Proposed in the R06 spec: VieNeu-TTS. Licence, model size, offline use and macOS support **not verified** → NEED_CONFIRM |
-| English / Japanese engine | **Undecided** → NEED_CONFIRM |
-| Model download | Would be a dependency install from a third party: needs your explicit approval, pinned version + checksum |
-| Runtime check | The Manager's `voice` check stays `CONFIG_REQUIRED` until an engine is chosen and verified |
+## Decision (user, 2026-12-11)
+| Locale | Engine | State |
+|---|---|---|
+| vi | VieNeu-TTS | CHOSEN; model licence + pin still to verify before any download |
+| en | VieNeu-TTS (its En–Vi code-switching) | CHOSEN; English voice quality NOT_RUN |
+| ja | none | DEFERRED → NEED_CONFIRM. No Japanese engine is faked; Japanese UI text works, voice is off |
 
-Design constraints when it is built: text sent to the engine is only what the user asked to speak; no workspace content or secrets; models stored under the instance `models/` dir, removable on uninstall; failure of voice must never block text mode.
-Decisions needed from you: engine for vi/en/ja, and whether downloading its model is allowed.
+## Facts found (web search, secondary sources — verify on the model's own page)
+- VieNeu-TTS is described as offline; recent releases run on CPU through ONNX Runtime.
+- Licence depends on the **model**: VieNeu-TTS 0.5B = Apache 2.0; VieNeu-TTS-0.3B = CC BY-NC 4.0 (non-commercial); v2/v3 Turbo have their own licence texts that were NOT read.
+
+## Before any implementation (each needs your explicit OK)
+1. Pick the exact model and read its licence; record version and sha256 (pinned, never "latest").
+2. Approve the download (third-party dependency + model size) and where it lives: instance `models/` dir, removed on uninstall.
+3. Run it on the target Mac to measure latency and quality; until then the Manager's `voice` check stays `CONFIG_REQUIRED`.
+
+## Design constraints
+Only text the user asked to speak goes to the engine, never workspace content or secrets; voice failure must never block text mode; no network at runtime.
