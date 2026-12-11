@@ -1,5 +1,9 @@
+* text=auto eol=lf
 *.sh text eol=lf
 *.command text eol=lf
 *.py text eol=lf
 *.json text eol=lf
 *.md text eol=lf
+*.mmd text eol=lf
+*.tmpl text eol=lf
+*.lock text eol=lf
