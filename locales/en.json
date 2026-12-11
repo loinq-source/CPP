@@ -9,6 +9,7 @@
   "result": "Result",
   "workspace_prompt": "Workspace path (a subfolder of HOME; empty to cancel): ",
   "unsigned_warning": "WARNING: UNSIGNED bundles are allowed (development only).",
+  "unsigned_consent_prompt": "This bundle is NOT digitally signed (no trust root exists yet), so its origin cannot be verified. Continue only if you trust where you got this folder. Allow the unsigned bundle? [y/N] ",
   "data_retained_prompt": "Previous Factory data found. [R] reuse / [S] keep separate / other: cancel: ",
   "uninstall_menu": "UNINSTALL\n[1] Remove the DEV Team\n[2] Remove Agent Team Setup\n[3] Manage / remove installed generated Teams\n[0] Back",
   "purge_prompt": "Type 'purge' to also DELETE Factory data/backups (Enter to keep them): ",

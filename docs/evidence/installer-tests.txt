@@ -1,4 +1,4 @@
-# 2026-12-11T20:15:29Z tests/test_installer.py
+# 2026-12-11T20:34:41Z tests/test_installer.py
 test_boot01_02_entrypoints (__main__.TestBundle.test_boot01_02_entrypoints) ... ok
 test_lead01_leader_dir_rejected (__main__.TestBundle.test_lead01_leader_dir_rejected) ... ok
 test_lead02_manifest_has_seven_no_leader (__main__.TestBundle.test_lead02_manifest_has_seven_no_leader) ... ok
@@ -41,6 +41,6 @@ test_manager_installs_cmd_wrapper_that_uses_venv_python (__main__.TestWindowsSup
 test_shortcut_spec_per_platform (__main__.TestWindowsSupport.test_shortcut_spec_per_platform) ... ok
 
 ----------------------------------------------------------------------
-Ran 38 tests in 41.145s
+Ran 38 tests in 27.699s
 
 OK (skipped=2)

@@ -9,6 +9,7 @@
   "result": "結果",
   "workspace_prompt": "ワークスペースのパス（HOME 配下のフォルダ、空でキャンセル）: ",
   "unsigned_warning": "警告: 未署名バンドルを許可しています（開発専用）。",
+  "unsigned_consent_prompt": "このバンドルは電子署名されていません（信頼の起点がまだありません）。入手元を信頼できる場合のみ続行してください。未署名バンドルを許可しますか？ [y/N] ",
   "data_retained_prompt": "以前の Factory データが見つかりました。[R] 再利用 / [S] 別に保持 / その他: キャンセル: ",
   "uninstall_menu": "アンインストール\n[1] DEV Team を削除\n[2] Agent Team Setup を削除\n[3] 生成済みチームの管理 / 削除\n[0] 戻る",
   "purge_prompt": "Factory のデータ/バックアップも削除するには 'purge' と入力（Enter で保持）: ",

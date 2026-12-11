@@ -9,6 +9,7 @@
   "result": "Kết quả",
   "workspace_prompt": "Đường dẫn workspace (thư mục con trong HOME, bỏ trống để hủy): ",
   "unsigned_warning": "CẢNH BÁO: đang cho phép bundle CHƯA KÝ (chỉ dành cho phát triển).",
+  "unsigned_consent_prompt": "Bundle này CHƯA được ký số (chưa có khóa tin cậy) nên chưa xác minh được nguồn gốc. Chỉ tiếp tục nếu bạn tin file này do chính bạn tải/biên dịch. Cho phép cài bản chưa ký? [y/N] ",
   "data_retained_prompt": "Phát hiện dữ liệu Factory cũ. [R] dùng lại / [S] giữ riêng / khác: hủy: ",
   "uninstall_menu": "GỠ CÀI ĐẶT\n[1] Gỡ DEV Team nền tảng\n[2] Gỡ bộ Agent Team Setup\n[3] Quản lý / gỡ Team đầu ra đã cài\n[0] Quay lại",
   "purge_prompt": "Gõ 'purge' để XÓA luôn data/backup của Factory (Enter để giữ lại): ",

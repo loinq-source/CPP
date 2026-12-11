@@ -16,6 +16,15 @@ def main(inp=input, out=print, home: Path | None = None) -> int:
     locale = choose_locale(inp, out)
     S = load_strings(ROOT, locale)
     allow_unsigned = os.environ.get("AGENT_TEAM_ALLOW_UNSIGNED") == "1"
+    if not allow_unsigned:
+        # No signing trust root exists yet, so every bundle is unsigned: ask once, default No, nothing is bypassed silently.
+        try:
+            if inp(S["unsigned_consent_prompt"]).strip().lower() in ("y", "yes", "c", "có", "はい"):
+                allow_unsigned = True
+                os.environ["AGENT_TEAM_ALLOW_UNSIGNED"] = "1"
+        except (EOFError, KeyboardInterrupt):
+            out(S["bye"])
+            return 130
     while True:
         out(S["menu"])
         try:
