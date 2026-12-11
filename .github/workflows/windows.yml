@@ -43,3 +43,18 @@ jobs:
         run: python team/dev-factory/tests/security/test_hooks.py
       - name: Bundle verifies (unsigned dev build)
         run: python packaging/verify_bundle.py --allow-unsigned
+      - name: PowerShell installer smoke (temp profile, unsigned dev bundle)
+        shell: powershell
+        env:
+          AGENT_TEAM_ALLOW_UNSIGNED: "1"
+        run: |
+          $tmp = Join-Path $env:RUNNER_TEMP 'atw-home'
+          New-Item -ItemType Directory -Path "$tmp\.claude" -Force | Out-Null
+          [IO.File]::WriteAllText("$tmp\in.txt", "2`n1`nc`n0`n")
+          $env:USERPROFILE = $tmp; $env:HOME = $tmp
+          cmd.exe /c "powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 < `"$tmp\in.txt`" 2>&1" | Tee-Object -Variable out
+          if (-not (($out -join "`n") -match 'Result: CONFIG_REQUIRED')) { throw 'install.ps1 did not reach CONFIG_REQUIRED' }
+          $cli = "$tmp\.claude\agent-team\manager\bin\agent-team.cmd"
+          if (-not (Test-Path $cli)) { throw 'agent-team.cmd missing' }
+          cmd.exe /c "`"$cli`" status dev-factory" | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "agent-team.cmd status failed: $LASTEXITCODE" }

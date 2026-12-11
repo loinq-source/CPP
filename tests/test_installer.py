@@ -26,7 +26,8 @@ from manager.rollback import rollback_factory  # noqa: E402
 from manager.security import PolicyError, check_install_target, validate_workspace  # noqa: E402
 from manager.update import update_factory  # noqa: E402
 from manager.uninstall import uninstall_factory  # noqa: E402
-from manager.utils import Journal, Paths, recover_stale_journal, tree_manifest  # noqa: E402
+from manager.install import shortcut_spec  # noqa: E402
+from manager.utils import Journal, Paths, find_bash, recover_stale_journal, tree_manifest  # noqa: E402
 
 SRC = ROOT / "team" / "dev-factory"
 
@@ -212,9 +213,10 @@ class TestInstall(Base):
     def test_unowned_shortcut_not_overwritten(self):  # SET-11
         desk = self.home / "Desktop"
         desk.mkdir()
-        (desk / "RunTeamDevFactory.command").write_text("mine", encoding="utf-8")
+        name = (shortcut_spec(sys.platform) or shortcut_spec("darwin"))[0]
+        (desk / name).write_text("mine", encoding="utf-8")
         r = self.install(shortcuts=True, desktop_dir=desk)
-        self.assertEqual((desk / "RunTeamDevFactory.command").read_text(encoding="utf-8"), "mine")
+        self.assertEqual((desk / name).read_text(encoding="utf-8"), "mine")
         self.assertTrue(any("shortcut" in w for w in r["warnings"]))
 
     def test_home03_config_dir_conflict(self):
@@ -423,6 +425,51 @@ class TestLaunchAndPolicy(Base):
     def test_home04_private_rejected_and_unknown_team(self):
         self.assertEqual(cli.main(["status", "dev-factory", "--private"]), 2)
         self.assertEqual(cli.main(["status", "other-team"]), 2)
+
+
+class TestWindowsSupport(Base):
+    def test_manager_installs_cmd_wrapper_that_uses_venv_python(self):
+        self.install()
+        cmd = self.paths.manager / "bin" / "agent-team.cmd"
+        self.assertTrue(cmd.is_file())
+        text = cmd.read_bytes().decode("utf-8")
+        self.assertIn("\r\n", text)
+        self.assertIn(".venv\\Scripts\\python.exe", text)
+        self.assertIn("-m manager.cli %*", text)
+        self.assertIn("bin/agent-team.cmd", json.loads(self.paths.manager_ledger.read_text(encoding="utf-8"))["files"])
+
+    def test_shortcut_spec_per_platform(self):
+        self.assertEqual(shortcut_spec("darwin")[0], "RunTeamDevFactory.command")
+        name, body = shortcut_spec("win32")
+        self.assertEqual(name, "RunTeamDevFactory.cmd")
+        self.assertIn("agent-team.cmd", body)
+        self.assertIn("start dev-factory", body)
+        self.assertIsNone(shortcut_spec("linux"))
+
+    def test_find_bash_never_uses_wsl_launcher(self):
+        with mock.patch("manager.utils.sys.platform", "win32"):
+            d = Path(tempfile.mkdtemp(dir=self.tmp))
+            wsl = d / "System32" / "bash.exe"
+            wsl.parent.mkdir()
+            wsl.write_text("x")
+            self.assertIsNone(find_bash({"AGENT_TEAM_BASH": str(wsl), "PATH": ""}))
+            gitroot = d / "Git"
+            (gitroot / "bin").mkdir(parents=True)
+            (gitroot / "bin" / "bash.exe").write_text("x")
+            self.assertEqual(find_bash({"AGENT_TEAM_BASH": str(gitroot / "bin" / "bash.exe")}),
+                             str(gitroot / "bin" / "bash.exe"))
+            self.assertEqual(find_bash({"ProgramFiles": str(d), "PATH": ""}), str(gitroot / "bin" / "bash.exe"))
+            self.assertIsNone(find_bash({"PATH": ""}))
+
+    def test_find_bash_is_plain_bash_on_posix(self):
+        with mock.patch("manager.utils.sys.platform", "darwin"):
+            self.assertEqual(find_bash({}), "bash")
+
+    def test_launcher_scripts_exist_and_are_not_admin_only(self):
+        for f in ("install.ps1", "setup.ps1", "scripts/remove_setup.ps1"):
+            self.assertTrue((ROOT / f).is_file(), f)
+        self.assertIn("Administrator", (ROOT / "setup.ps1").read_text(encoding="utf-8"))
+        self.assertIn("remove-setup", (ROOT / "scripts" / "remove_setup.ps1").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

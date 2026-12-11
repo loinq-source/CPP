@@ -6,8 +6,12 @@ import sys
 from pathlib import Path
 
 
+def manager_dir(home: Path | None = None) -> Path:
+    return (home or Path.home()) / ".claude" / "agent-team" / "manager"
+
+
 def manager_cli(home: Path | None = None) -> Path:
-    return (home or Path.home()) / ".claude" / "agent-team" / "manager" / "bin" / "agent-team"
+    return manager_dir(home) / "bin" / ("agent-team.cmd" if sys.platform == "win32" else "agent-team")
 
 
 def call(args: list[str], home: Path | None = None, out=print) -> int:
@@ -15,7 +19,9 @@ def call(args: list[str], home: Path | None = None, out=print) -> int:
     if not cli.is_file():
         out("Manager is not installed. Run Setup first.")
         return 1
-    # bash runs the wrapper; stdin/stdout are inherited so the Manager can ask for confirmation itself.
+    # stdin/stdout are inherited so the Manager can ask for confirmation itself.
+    if sys.platform == "win32":
+        return subprocess.call(["cmd.exe", "/c", str(cli), *args])
     return subprocess.call(["bash", str(cli), *args])
 
 

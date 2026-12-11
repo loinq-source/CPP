@@ -11,7 +11,10 @@ if [ -z "${AGENT_TEAM_MANAGER_TOKEN:-}" ] || [ -z "${AGENT_TEAM_WORKSPACE:-}" ];
 fi
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-WORKSPACE="$(cd "$AGENT_TEAM_WORKSPACE" 2>/dev/null && pwd -P)" || { echo "Workspace not found." >&2; exit 65; }
+WS_IN="$AGENT_TEAM_WORKSPACE"
+# Git Bash on Windows: accept a Windows path (C:\Users\me\proj) from the Manager.
+if command -v cygpath >/dev/null 2>&1; then WS_IN="$(cygpath -u "$AGENT_TEAM_WORKSPACE")"; fi
+WORKSPACE="$(cd "$WS_IN" 2>/dev/null && pwd -P)" || { echo "Workspace not found." >&2; exit 65; }
 
 case "$WORKSPACE" in
   "$HOME"|"$HOME/"|"/"|"/Users"|"$HOME/.claude"|"$HOME/.claude/"*)

@@ -10,3 +10,15 @@ Prerequisites: macOS (target), Python >= 3.10, bash, Git, Claude Code CLI signed
 Unsigned (development) bundles are refused unless `AGENT_TEAM_ALLOW_UNSIGNED=1` is set explicitly; the Setup menu shows a warning.
 Not touched: `~/.claude/settings.json`, `CLAUDE.md`, existing agents/skills, credentials. A name clash for the adapter skill or the Desktop shortcut is reported and left alone.
 If `CLAUDE_CONFIG_DIR` points elsewhere, or `~/.claude` is a symlink, Setup stops and tells you instead of choosing a target.
+
+## Windows (branch `windows-ci`)
+
+Status: installs and manages the Factory; **cannot reach READY** (isolation is BLOCKED on every OS until the sandbox PoC passes), so `start` refuses.
+
+Prerequisites: Windows 10/11, **Python >= 3.10**, **Git for Windows** (its `bash.exe` runs `runteam.sh`; the WSL launcher in System32 is never used; override with `AGENT_TEAM_BASH`), Claude Code signed in. Do not run as Administrator (Setup refuses).
+
+1. Open a normal PowerShell in the release folder and run `powershell -ExecutionPolicy Bypass -File .\install.ps1` (same menu as `install.sh`).
+2. Manager CLI: `%USERPROFILE%\.claude\agent-team\manager\bin\agent-team.cmd status dev-factory`.
+3. Desktop launcher: `RunTeamDevFactory.cmd`. Remove only Setup: `scripts\remove_setup.ps1`.
+
+Verified on Windows 11 with a temporary home (install, `status`, `start` refusal, settings untouched) and in GitHub Actions on `windows-latest`. Not verified: NTFS permission behaviour, a real Claude Code team session, Windows Defender/SmartScreen prompts.

@@ -8,7 +8,7 @@ import subprocess
 from .install import InstallError
 from .registry import Ledger, Registry
 from .security import check_install_target, validate_workspace
-from .utils import atomic_write_json, new_txid, now_iso, read_json, sha256_file
+from .utils import atomic_write_json, find_bash, new_txid, now_iso, read_json, sha256_file
 
 CRITICAL = ("runteam.sh", "manifest.json", "CLAUDE.md", "config/team-lead.md")
 
@@ -40,7 +40,11 @@ def start_factory(home, workspace, *, runner=None, environ=None) -> int:
         raise InstallError("PROFILE_MISSING", "compiled profile/hook settings missing; run repair")
     env["AGENT_TEAM_SETTINGS"] = str(settings)
     env["AGENT_TEAM_LOG_DIR"] = str(paths.data / "logs")
-    cmd = ["bash", str(rdir / "runteam.sh")]
+    bash = find_bash(env)
+    if runner is None and not bash:
+        raise InstallError("BASH_MISSING", "Git for Windows bash was not found (set AGENT_TEAM_BASH to its bash.exe); "
+                                           "the WSL launcher in System32 is not used")
+    cmd = [bash or "bash", (rdir / "runteam.sh").as_posix()]
     run = runner or (lambda c, e, cwd: subprocess.Popen(c, env=e, cwd=cwd))
     try:
         proc = run(cmd, env, str(ws))

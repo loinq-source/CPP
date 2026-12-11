@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import shutil
+import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -210,3 +211,41 @@ def recover_stale_journal(paths: Paths) -> list[str]:
     jr.path = paths.journal_file
     jr.data = j
     return jr.rollback(paths.root)
+
+
+# ---------------------------------------------------------------- platform helpers (Windows support)
+
+def find_bash(environ=None) -> str | None:
+    """Return the bash to run runteam.sh with. On Windows that must be Git for Windows' bash:
+    the `bash.exe` in System32 is the WSL launcher and is deliberately never used."""
+    if sys.platform != "win32":
+        return "bash"
+    env = os.environ if environ is None else environ
+
+    def ok(p: Path) -> bool:
+        return p.is_file() and "system32" not in str(p).lower() and "windowsapps" not in str(p).lower()
+
+    explicit = env.get("AGENT_TEAM_BASH")
+    if explicit:
+        return str(Path(explicit)) if ok(Path(explicit)) else None
+    roots: list[Path] = []
+    git = shutil.which("git", path=env.get("PATH"))
+    if git:
+        g = Path(git).resolve()
+        roots += [g.parents[i] for i in range(min(3, len(g.parents)))]
+    for var in ("ProgramFiles", "ProgramFiles(x86)", "LocalAppData"):
+        if env.get(var):
+            roots.append(Path(env[var]) / "Git")
+            roots.append(Path(env[var]) / "Programs" / "Git")
+    for r in roots:
+        for rel in ("bin/bash.exe", "usr/bin/bash.exe"):
+            if ok(r / rel):
+                return str(r / rel)
+    return None
+
+
+def manager_cli_command(manager_dir: Path) -> list[str]:
+    """Argv prefix that runs the installed Manager CLI on this platform."""
+    if sys.platform == "win32":
+        return ["cmd.exe", "/c", str(manager_dir / "bin" / "agent-team.cmd")]
+    return ["bash", str(manager_dir / "bin" / "agent-team")]

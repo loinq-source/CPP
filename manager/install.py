@@ -129,6 +129,31 @@ PY="$HERE/.venv/bin/python"
 PYTHONPATH="$HERE/lib" exec "$PY" -m manager.cli "$@"
 """
 
+WRAPPER_CMD = (
+    "@echo off\r\n"
+    "setlocal\r\n"
+    'set "HERE=%~dp0.."\r\n'
+    'set "PY=%HERE%\\.venv\\Scripts\\python.exe"\r\n'
+    'if not exist "%PY%" (\r\n'
+    "  echo Manager runtime missing; reinstall via Setup. 1>&2\r\n"
+    "  exit /b 70\r\n"
+    ")\r\n"
+    'set "PYTHONPATH=%HERE%\\lib"\r\n'
+    '"%PY%" -m manager.cli %*\r\n'
+    "exit /b %ERRORLEVEL%\r\n"
+)
+
+
+def shortcut_spec(platform: str) -> tuple[str, str] | None:
+    """(file name, content) of the Desktop launcher for a platform, or None when there is none."""
+    if platform == "darwin":
+        return ("RunTeamDevFactory.command",
+                '#!/bin/bash\nexec "$HOME/.claude/agent-team/manager/bin/agent-team" start dev-factory\n')
+    if platform == "win32":
+        return ("RunTeamDevFactory.cmd",
+                '@echo off\r\n"%USERPROFILE%\\.claude\\agent-team\\manager\\bin\\agent-team.cmd" start dev-factory\r\n')
+    return None
+
 
 def install_manager(paths: Paths, journal: Journal) -> dict:
     """Install/refresh the persistent Manager. Never overwrites a file the user modified."""
@@ -141,6 +166,7 @@ def install_manager(paths: Paths, journal: Journal) -> dict:
         want[f"lib/schemas/{f.name}"] = f.read_bytes()
     want["requirements.lock"] = b"# Manager dependencies (locked): none, standard library only.\n"
     want["bin/agent-team"] = WRAPPER.encode("utf-8")
+    want["bin/agent-team.cmd"] = WRAPPER_CMD.encode("utf-8")
     conflicts = []
     _mkdirs(journal, paths.root, paths.manager)
     for rel, data in want.items():
@@ -330,9 +356,11 @@ def install_factory(bundle_root, lock_path, home, *, allow_unsigned=False, confi
     fresh = inst is None or inst.get("state") == "NOT_INSTALLED"
     if data_present and fresh and data_policy not in ("reuse", "separate"):
         raise NeedConfirm("DATA_RETAINED", "previous Factory data exists; choose 'reuse' or 'separate'")
-    do_shortcuts = (sys.platform == "darwin") if shortcuts is None else shortcuts
+    spec = shortcut_spec(sys.platform)
+    do_shortcuts = (spec is not None) if shortcuts is None else shortcuts
+    spec = spec or shortcut_spec("darwin")
     desktop = Path(desktop_dir) if desktop_dir else Path(paths.home) / "Desktop"
-    shortcut_path = desktop / "RunTeamDevFactory.command" if do_shortcuts else None
+    shortcut_path = desktop / spec[0] if do_shortcuts else None
     preview = build_preview(paths, info, locale, shortcut_path)
     if confirm is None:
         raise NeedConfirm("CONFIRM_REQUIRED", "explicit confirmation is required before installing")
@@ -393,7 +421,7 @@ def install_factory(bundle_root, lock_path, home, *, allow_unsigned=False, confi
                                                 "installed_at": now_iso(), "release_key": key}
             led["owned_trees"] = sorted(set(led.get("owned_trees", [])) | {f"runtime/{key}", f"profiles/{key}"})
             if shortcut_path is not None:
-                content = ('#!/bin/bash\nexec "$HOME/.claude/agent-team/manager/bin/agent-team" start dev-factory\n')
+                content = spec[1]
                 if shortcut_path.exists() and led["shortcuts"].get(str(shortcut_path)) != sha256_file(shortcut_path):
                     warnings.append("shortcut exists and is not owned; left untouched")
                 else:
