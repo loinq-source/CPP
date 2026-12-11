@@ -9,5 +9,5 @@ if (-not (Test-Path (Join-Path $Root 'bundle.lock.json')) -or -not (Test-Path (J
     [Console]::Error.WriteLine("a plain checkout of 'main' is for development only (run packaging\build_installer.py first).")
     exit 20
 }
-& (Join-Path $Root 'setup.ps1') @args
+& (Join-Path $Root 'setup.ps1') '--install' @args
 exit $LASTEXITCODE

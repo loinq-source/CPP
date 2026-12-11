@@ -12,4 +12,4 @@ if [ ! -f "$ROOT/bundle.lock.json" ] || [ ! -f "$ROOT/bundles/dev-factory/manife
   exit 20
 fi
 
-exec bash "$ROOT/setup.sh" "$@"
+exec bash "$ROOT/setup.sh" --install "$@"

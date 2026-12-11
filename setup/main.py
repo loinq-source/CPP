@@ -12,7 +12,7 @@ from setup import install_menu, uninstall_menu, update_menu  # noqa: E402
 from setup.language import choose_locale, load_strings  # noqa: E402
 
 
-def main(inp=input, out=print, home: Path | None = None) -> int:
+def main(inp=input, out=print, home: Path | None = None, install_only: bool = False) -> int:
     locale = choose_locale(inp, out)
     S = load_strings(ROOT, locale)
     allow_unsigned = os.environ.get("AGENT_TEAM_ALLOW_UNSIGNED") == "1"
@@ -25,6 +25,9 @@ def main(inp=input, out=print, home: Path | None = None) -> int:
         except (EOFError, KeyboardInterrupt):
             out(S["bye"])
             return 130
+    if install_only:   # install.sh / install.ps1: go straight to the install preview, no management menu
+        r = install_menu.run(ROOT, locale, S, inp, out, home)
+        return 0 if r is not None else 1
     while True:
         out(S["menu"])
         try:
@@ -53,7 +56,8 @@ def main(inp=input, out=print, home: Path | None = None) -> int:
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        args = [a for a in sys.argv[1:] if a != "--install"]
+        sys.exit(main(install_only=len(args) != len(sys.argv) - 1))
     except KeyboardInterrupt:
         print()
         sys.exit(130)
