@@ -10,17 +10,40 @@ from .install import InstallError, NeedConfirm
 from .registry import Ledger, Registry
 from .security import check_install_target, under
 from .utils import (INSTANCE_ID, Journal, Paths, atomic_write_json, instance_lock, new_txid, now_iso,
-                    read_json, sha256_file)
+                    pid_alive, read_json, sha256_file)
+
+
+STALE_NO_PID_SECONDS = 600
+
+
+def _session_is_stale(d: dict) -> bool:
+    """A record still saying RUNNING although its window was closed (the Manager never got to write STOPPED).
+    With a pid: stale when that process is gone. Older records without a pid: stale when they are over 10 minutes old.
+    A record with neither a pid nor a time is treated as running (the safe side)."""
+    from datetime import datetime, timezone
+    if d.get("pid") is not None:
+        return not pid_alive(d.get("pid"))
+    try:
+        at = datetime.fromisoformat(str(d.get("at")))
+    except ValueError:
+        return False
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - at).total_seconds() > STALE_NO_PID_SECONDS
 
 
 def active_sessions(paths: Paths) -> list[str]:
+    """Sessions that are really running. A leftover record of a closed window is marked STOPPED (stale) so it never blocks update/uninstall."""
     out = []
     sdir = paths.data / "sessions"
     if sdir.is_dir():
         for f in sorted(sdir.glob("*.json")):
             d = read_json(f, {})
             if d.get("state") in ("STARTING", "RUNNING", "STOPPING"):
-                out.append(f.stem)
+                if _session_is_stale(d):
+                    atomic_write_json(f, {**d, "state": "STOPPED", "stale": True, "stale_at": now_iso()})
+                else:
+                    out.append(f.stem)
     return out
 
 

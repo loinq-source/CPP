@@ -13,12 +13,15 @@ from setup.language import choose_locale, load_strings  # noqa: E402
 
 
 def main(inp=input, out=print, home: Path | None = None, install_only: bool = False) -> int:   # install_only: tests only
+    from manager.cli import _utf8_console
+    _utf8_console()          # a legacy Windows console code page must not crash Vietnamese/Japanese text
     locale = choose_locale(inp, out)
     S = load_strings(ROOT, locale)
     # No signing trust root exists yet, so bundles are unsigned by design. The user decided not to be asked: integrity is still
     # checked by file digests against bundle.lock.json, and the install preview shows "signature: UNSIGNED_ALLOWED".
     allow_unsigned = True
     os.environ["AGENT_TEAM_ALLOW_UNSIGNED"] = "1"
+    update_menu.save_language(locale, home=home)        # the language chosen here is also the installed team's language (silent; no team yet = nothing stored)
     if install_only:   # install.sh / install.ps1: go straight to the install preview, no management menu
         r = install_menu.run(ROOT, locale, S, inp, out, home)
         return 0 if r is not None else 1
@@ -53,6 +56,10 @@ def main(inp=input, out=print, home: Path | None = None, install_only: bool = Fa
             update_menu.repair(ROOT, home=home, out=out, allow_unsigned=allow_unsigned)
         elif c == "5":
             uninstall_menu.run(ROOT, S, inp, out, home)
+        elif c == "6":
+            locale = choose_locale(inp, out)        # the same choice as at the start; it is remembered for the Manager and the team
+            S = load_strings(ROOT, locale)
+            update_menu.save_language(locale, home=home, out=out, S=S)
         else:
             out(S["invalid"])
 

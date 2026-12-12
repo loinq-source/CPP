@@ -1,5 +1,5 @@
 {
-  "menu": "AGENT TEAM SETUP\n[1] Cài DEV Team - Team Builder\n[2] Mở DEV Team\n[3] Cập nhật DEV Team / bộ cài đặt\n[4] Sửa chữa / Tiếp tục DEV Team\n[5] Gỡ cài đặt\n[0] Thoát",
+  "menu": "AGENT TEAM SETUP\n[1] Cài DEV Team - Team Builder\n[2] Mở DEV Team\n[3] Cập nhật DEV Team / bộ cài đặt\n[4] Sửa chữa / Tiếp tục DEV Team\n[5] Gỡ cài đặt\n[6] Ngôn ngữ / Language / 言語\n[0] Thoát",
   "setup_title": "CÀI ĐẶT — nội dung đang được cài",
   "confirm_prompt": "[C] Xác nhận / [B] Quay lại / [X] Hủy: ",
   "invalid": "Lựa chọn không hợp lệ.",
@@ -21,5 +21,7 @@
   "claude_pick": "Mở cửa sổ chọn thư mục: vào thư mục người dùng của bạn ({path}) rồi chọn thư mục có tên .claude. Bộ cài chỉ cài vào đó.",
   "claude_pick_title": "Chọn thư mục .claude của bạn",
   "claude_pick_nodialog": "Không mở được cửa sổ chọn thư mục. Dùng thư mục tìm thấy tự động: {path}. Enter để đồng ý, 0 để hủy.",
-  "claude_pick_wrong": "Thư mục đã chọn không phải .claude của tài khoản này. Thử lại."
+  "claude_pick_wrong": "Thư mục đã chọn không phải .claude của tài khoản này. Thử lại.",
+  "language_saved": "Đã lưu ngôn ngữ: {name}. Lần chạy team tới sẽ dùng ngôn ngữ này.",
+  "language_not_installed": "Chưa cài team nên chưa lưu được ngôn ngữ; chọn [1] để cài trước."
 }

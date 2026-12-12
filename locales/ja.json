@@ -1,5 +1,5 @@
 {
-  "menu": "AGENT TEAM SETUP\n[1] DEV Team - Team Builder をセットアップ\n[2] DEV Team を開く\n[3] DEV Team / インストーラーを更新\n[4] 修復 / 再開\n[5] アンインストール\n[0] 終了",
+  "menu": "AGENT TEAM SETUP\n[1] DEV Team - Team Builder をセットアップ\n[2] DEV Team を開く\n[3] DEV Team / インストーラーを更新\n[4] 修復 / 再開\n[5] アンインストール\n[6] 言語 / Language / Ngôn ngữ\n[0] 終了",
   "setup_title": "セットアップ — インストール内容",
   "confirm_prompt": "[C] 確認 / [B] 戻る / [X] キャンセル: ",
   "invalid": "無効な選択です。",
@@ -21,5 +21,7 @@
   "claude_pick": "フォルダ選択ウィンドウが開きます。ユーザーフォルダ ({path}) で .claude というフォルダを選んでください。インストールはその下にのみ行われます。",
   "claude_pick_title": ".claude フォルダを選択",
   "claude_pick_nodialog": "フォルダ選択ウィンドウを開けません。自動で見つけたフォルダを使用: {path}。Enter で了承、0 で中止。",
-  "claude_pick_wrong": "このアカウントの .claude フォルダではありません。もう一度。"
+  "claude_pick_wrong": "このアカウントの .claude フォルダではありません。もう一度。",
+  "language_saved": "言語を保存しました: {name}。次回のチーム起動から使われます。",
+  "language_not_installed": "チームが未インストールのため、まだ言語を保存できません。先に [1] でインストールしてください。"
 }

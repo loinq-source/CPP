@@ -133,7 +133,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 PY="$HERE/.venv/bin/python"
 [ -x "$PY" ] || PY="$HERE/.venv/Scripts/python.exe"
 [ -x "$PY" ] || { echo "Manager runtime missing; reinstall via Setup." >&2; exit 70; }
-PYTHONPATH="$HERE/lib" exec "$PY" -m manager.cli "$@"
+PYTHONUTF8=1 PYTHONPATH="$HERE/lib" exec "$PY" -m manager.cli "$@"
 """
 
 WRAPPER_CMD = (
@@ -146,6 +146,7 @@ WRAPPER_CMD = (
     "  exit /b 70\r\n"
     ")\r\n"
     'set "PYTHONPATH=%HERE%\\lib"\r\n'
+    'set "PYTHONUTF8=1"\r\n'          # the console code page (cp1258, cp932...) cannot print Vietnamese/Japanese: always UTF-8
     '"%PY%" -m manager.cli %*\r\n'
     "exit /b %ERRORLEVEL%\r\n"
 )
@@ -530,7 +531,7 @@ def install_factory(bundle_root, lock_path, home, *, allow_unsigned=False, confi
             atomic_write_json(evidence, {"txid": txid, "at": now_iso(), "version": info["version"],
                                          "signature": info["signature"], "checks": results, "state": state,
                                          "warnings": warnings})
-            reg.update(state, "health checks", checks=results)
+            reg.update(state, "health checks", checks=results, locale=locale)
             journal.commit()
         except BaseException:
             journal.rollback(paths.root)

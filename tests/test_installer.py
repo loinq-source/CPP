@@ -704,5 +704,155 @@ class TestWindowsSupport(Base):
         self.assertIn("Administrator", (ROOT / "install.ps1").read_text(encoding="utf-8"))
 
 
+class TestWhatTheUserHit(Base):
+    """Update / uninstall that "did nothing" and a language that was never remembered (found by running the installer for real)."""
+
+    def sess(self, name, **d):
+        (self.paths.data / "sessions").mkdir(parents=True, exist_ok=True)
+        f = self.paths.data / "sessions" / f"{name}.json"
+        f.write_text(json.dumps(d), encoding="utf-8")
+        return f
+
+    def test_closed_window_leaves_no_blocking_session(self):
+        from manager.uninstall import active_sessions
+        from manager.utils import pid_alive
+        self.install()
+        self.assertTrue(pid_alive(os.getpid()))
+        self.assertFalse(pid_alive(2 ** 22 + 12345))
+        dead = self.sess("dead", state="RUNNING", pid=2 ** 22 + 12345, at="2026-01-01T00:00:00+00:00")
+        old = self.sess("old", state="RUNNING", at="2020-01-01T00:00:00+00:00")             # older record without a pid
+        live = self.sess("live", state="RUNNING", pid=os.getpid(), at="2020-01-01T00:00:00+00:00")
+        fresh = self.sess("fresh", state="STARTING", at=__import__("manager.utils", fromlist=["now_iso"]).now_iso())
+        bare = self.sess("bare", state="RUNNING")                                           # nothing known: safe side = running
+        self.assertEqual(sorted(active_sessions(self.paths)), ["bare", "fresh", "live"])
+        for f in (dead, old):
+            d = json.loads(f.read_text(encoding="utf-8"))
+            self.assertEqual((d["state"], d["stale"]), ("STOPPED", True))                   # marked, not deleted
+        for f in (live, fresh, bare):
+            f.unlink()
+        self.assertEqual(active_sessions(self.paths), [])
+
+    def test_uninstall_and_update_are_not_blocked_by_a_closed_team_window(self):
+        self.install()
+        self.sess("gone", state="RUNNING", pid=2 ** 22 + 777, at="2026-01-01T00:00:00+00:00")
+        r = uninstall_factory(self.home, confirm=lambda p: True)
+        self.assertEqual(r["status"], "NOT_INSTALLED")
+        self.assertIn("removed_items", r)
+
+    def test_launch_writes_the_pid_and_passes_the_installer_language(self):
+        self.install(locale="ja")
+        self.assertEqual(Registry(self.paths).get()["locale"], "ja")
+        got = {}
+        class P:
+            def wait(self): return 0
+        def runner(cmd, env, cwd):
+            got["cmd"] = cmd
+            got["session"] = [json.loads(f.read_text(encoding="utf-8")) for f in (self.paths.data / "sessions").glob("*.json")]
+            return P()
+        ws = self.home / "ws"
+        ws.mkdir()
+        self.assertEqual(start_factory(self.home, ws, runner=runner, environ={}, trial=True), 0)
+        self.assertIn("--ja", got["cmd"])
+        self.assertEqual(got["session"][0]["pid"], os.getpid())
+
+    def test_language_is_remembered_and_changeable(self):
+        import io
+        from contextlib import redirect_stdout
+        from manager import cli
+        self.install(locale="en")
+        out = io.StringIO()
+        with redirect_stdout(out), mock.patch("manager.cli._home", return_value=self.home):
+            self.assertEqual(cli.main(["language", "dev-factory", "vi"]), 0)
+            self.assertEqual(Registry(self.paths).get()["locale"], "vi")
+            self.assertIn("Tiếng Việt", out.getvalue())
+            self.assertEqual(cli.main(["language", "dev-factory", "ja"]), 0)
+        self.assertEqual(Registry(self.paths).get()["locale"], "ja")
+        self.assertFalse(cli.set_locale(self.home, "fr"))
+
+    def test_manager_menu_has_a_language_entry_in_every_language(self):
+        from manager import cli
+        for code in ("vi", "en", "ja"):
+            self.assertIn("[4]", cli.MSG[code]["menu"])
+            for k in cli.MSG["vi"]:
+                self.assertIn(k, cli.MSG[code])
+
+    def test_same_build_update_says_up_to_date_instead_of_an_error(self):
+        import io
+        from contextlib import redirect_stdout, redirect_stderr
+        from manager import cli
+        self.install(locale="en")
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err), mock.patch("manager.cli._home", return_value=self.home):
+            rc = cli.main(["update", "dev-factory", "--bundle", str(self.bundle), "--lock", str(self.lock), "--allow-unsigned"])
+        self.assertEqual(rc, 0)
+        self.assertIn("latest version", out.getvalue())
+        self.assertNotIn("NOT_NEWER", out.getvalue() + err.getvalue())
+
+    def test_installer_menu_refreshes_the_installed_manager_before_updating_and_removing(self):
+        from setup import update_menu, uninstall_menu
+        self.install()
+        seen = []
+        with mock.patch("setup.update_menu.refresh_manager", lambda h=None, out=print: seen.append("refresh") or True), \
+                mock.patch("setup.update_menu.call", lambda a, h=None, out=print: seen.append(a[0]) or 0), \
+                mock.patch("setup.uninstall_menu.call", lambda a, h=None, out=print: seen.append(a[0]) or 0):
+            update_menu.update(ROOT, home=self.home, allow_unsigned=True)
+            update_menu.repair(ROOT, home=self.home, allow_unsigned=True)
+            seq = iter(["1", "no"])
+            uninstall_menu.run(ROOT, {"uninstall_menu": "m", "purge_prompt": "p", "invalid": "i"}, lambda p="": next(seq), lambda *a: None, self.home)
+        self.assertEqual(seen, ["refresh", "update", "refresh", "repair", "refresh", "uninstall"])
+
+    def test_refresh_manager_runs_for_real_and_is_quiet_without_a_manager(self):
+        from setup import update_menu
+        self.assertFalse(update_menu.refresh_manager(self.home))       # nothing installed yet: no error, no output
+        self.install()
+        msgs = []
+        self.assertTrue(update_menu.refresh_manager(self.home, msgs.append))
+
+    def test_setup_menu_language_entry_saves_the_choice(self):
+        from setup import main as setup_main
+        self.install(locale="en")
+        seq = iter(["2", "6", "1", "0"])            # start in English, [6] Language, Vietnamese, exit
+        out = []
+        with mock.patch.dict(os.environ, {"AGENT_TEAM_NO_DIALOG": "1"}):
+            self.assertEqual(setup_main.main(lambda p="": next(seq), out.append, self.home), 0)
+        self.assertEqual(Registry(self.paths).get()["locale"], "vi")
+        self.assertTrue(any("[6]" in str(m) for m in out))
+        self.assertTrue(any("Đã lưu ngôn ngữ" in str(m) for m in out))
+
+    def test_vietnamese_output_does_not_crash_a_legacy_console_code_page(self):
+        import subprocess
+        self.install(locale="en")
+        env = dict(os.environ, PYTHONUTF8="0", PYTHONIOENCODING="cp1258", USERPROFILE=str(self.home), HOME=str(self.home), PYTHONPATH=str(ROOT))
+        env.pop("PYTHONIOENCODING")                      # the real console: stdout uses the legacy code page unless the code fixes it
+        r = subprocess.run([sys.executable, "-m", "manager.cli", "language", "dev-factory", "vi"], capture_output=True, env=env, cwd=ROOT, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace"))
+        self.assertIn("Đã đổi ngôn ngữ".encode("utf-8"), r.stdout)
+        self.assertNotIn(b"UnicodeEncodeError", r.stderr)
+        from manager.install import WRAPPER, WRAPPER_CMD
+        for wrapper in (WRAPPER, WRAPPER_CMD):
+            self.assertIn("PYTHONUTF8=1", wrapper)
+
+    def test_uninstall_asks_one_simple_yes_in_the_chosen_language(self):
+        import io
+        from contextlib import redirect_stdout
+        from manager import cli
+        self.install(locale="vi")
+        asked = []
+        def fake_input(p=""):
+            asked.append(p)
+            return "y"
+        out = io.StringIO()
+        with redirect_stdout(out), mock.patch("manager.cli._home", return_value=self.home), mock.patch("builtins.input", fake_input), \
+                mock.patch("sys.stdin.isatty", lambda: True):
+            self.assertEqual(cli.main(["uninstall", "dev-factory"]), 0)
+        self.assertEqual(len(asked), 1)
+        self.assertIn("[y/N]", asked[0])
+        self.assertIn("Gỡ DEV Team", asked[0])
+        self.assertNotIn("Type 'dev-factory'", asked[0])
+        self.assertIn("Đã gỡ team", out.getvalue())
+        inst = Registry(self.paths).get()
+        self.assertTrue(inst is None or inst.get("state") == "NOT_INSTALLED")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

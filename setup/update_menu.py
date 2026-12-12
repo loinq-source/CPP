@@ -25,13 +25,40 @@ def call(args: list[str], home: Path | None = None, out=print) -> int:
     return subprocess.call(["bash", str(cli), *args])
 
 
+def refresh_manager(home: Path | None = None, out=print) -> bool:
+    """Bring the installed Manager up to the version in THIS package before it is asked to update, repair or remove anything.
+    Without this an old Manager (installed long ago) runs the old logic: it refuses same-version updates and can leave sessions stuck.
+    Files the user changed are kept. Quiet when the Manager is not installed. Returns True when it ran."""
+    if not manager_cli(home).is_file():
+        return False
+    from manager.install import install_manager
+    from manager.security import check_install_target
+    from manager.utils import Journal, instance_lock, new_txid, recover_stale_journal
+    paths = check_install_target(home or Path.home())
+    recover_stale_journal(paths)
+    txid = new_txid()
+    with instance_lock(paths.lock_file, txid, "refresh-manager"):
+        journal = Journal(paths.journal_file, txid, "refresh-manager")
+        try:
+            res = install_manager(paths, journal)
+            journal.commit()
+        except BaseException:
+            journal.rollback(paths.root)
+            raise
+    if res.get("conflicts"):
+        out(f"(Manager files you changed were kept: {res['conflicts']})")
+    return True
+
+
 def update(root: Path, **kw) -> int:
+    refresh_manager(kw.get("home"), kw.get("out", print))
     return call(["update", "dev-factory", "--bundle", str(root / "bundles" / "dev-factory"),
                  "--lock", str(root / "bundle.lock.json"), *(["--allow-unsigned"] if kw.get("allow_unsigned") else [])],
                 kw.get("home"), kw.get("out", print))
 
 
 def repair(root: Path, **kw) -> int:
+    refresh_manager(kw.get("home"), kw.get("out", print))
     return call(["repair", "dev-factory", "--bundle", str(root / "bundles" / "dev-factory"),
                  "--lock", str(root / "bundle.lock.json"), *(["--allow-unsigned"] if kw.get("allow_unsigned") else [])],
                 kw.get("home"), kw.get("out", print))
@@ -59,6 +86,18 @@ def open_factory(workspace: str | None, **kw) -> int:
             return 1
         extra = ["--trial-unverified"]
     return call(["start", "dev-factory", *(["--workspace", workspace] if workspace else []), *extra], kw.get("home"), out)
+
+
+def save_language(locale: str, home: Path | None = None, out=print, S=None) -> bool:
+    """Store the chosen language with the installed team (Manager messages and the team's own language)."""
+    try:
+        from manager.cli import LANGS, set_locale
+        ok = set_locale(home or Path.home(), locale)
+    except Exception:
+        ok = False
+    if S:
+        out(S["language_saved"].format(name=LANGS[locale]) if ok else S["language_not_installed"])
+    return ok
 
 
 def update_installer(out=print, inp=input, home: Path | None = None) -> int:

@@ -67,7 +67,7 @@ def start_factory(home, workspace, *, runner=None, environ=None, trial: bool = F
             raise InstallError("RELEASE_MODIFIED", f"critical file changed or missing: {rel}. The installed team is outdated or damaged: click the RunTeam shortcut again (it updates itself without questions when the installer folder has a newer build), or run install.ps1 / install.sh and choose update; if it says up to date, choose repair.")
     sid = new_txid()
     spath = paths.data / "sessions" / f"{sid}.json"
-    atomic_write_json(spath, {"id": sid, "state": "STARTING", "workspace": str(ws), "at": now_iso()})
+    atomic_write_json(spath, {"id": sid, "state": "STARTING", "workspace": str(ws), "at": now_iso(), "pid": os.getpid()})
     env = dict(os.environ if environ is None else environ)
     if not trial:
         env["AGENT_TEAM_MANAGER_TOKEN"] = secrets.token_hex(16)
@@ -81,11 +81,13 @@ def start_factory(home, workspace, *, runner=None, environ=None, trial: bool = F
     if runner is None and not bash:
         raise InstallError("BASH_MISSING", "Git for Windows bash was not found (set AGENT_TEAM_BASH to its bash.exe); "
                                            "the WSL launcher in System32 is not used")
-    cmd = [bash or "bash", (team_dir / "run-team.sh").as_posix()] + (["--accept-unverified-isolation"] if trial else [])
+    lang = (inst or {}).get("locale")       # the language chosen in the installer is the team's language (the page can still switch it)
+    cmd = [bash or "bash", (team_dir / "run-team.sh").as_posix()] + ([f"--{lang}"] if lang in ("vi", "en", "ja") else []) + \
+        (["--accept-unverified-isolation"] if trial else [])
     run = runner or (lambda c, e, cwd: subprocess.Popen(c, env=e, cwd=cwd))
     try:
         proc = run(cmd, env, str(team_dir))
-        atomic_write_json(spath, {"id": sid, "state": "RUNNING", "workspace": str(ws), "at": now_iso()})
+        atomic_write_json(spath, {"id": sid, "state": "RUNNING", "workspace": str(ws), "at": now_iso(), "pid": os.getpid()})
         code = proc.wait() if hasattr(proc, "wait") else int(proc)
     except BaseException:
         atomic_write_json(spath, {"id": sid, "state": "FAILED", "at": now_iso()})

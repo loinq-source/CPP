@@ -9,7 +9,17 @@ from pathlib import Path
 from .install import InstallError, NeedConfirm
 from .registry import Registry
 from .security import check_install_target
-from .utils import ManagerError, read_json
+from .utils import INSTANCE_ID, ManagerError, read_json
+
+
+def _utf8_console() -> None:
+    """The Windows console code page (cp1258, cp932, cp1252...) cannot encode Vietnamese/Japanese: printing would crash the command.
+    Write UTF-8 and never fail on an odd character."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
 
 
 def _confirm(preview: dict) -> bool:
@@ -17,7 +27,9 @@ def _confirm(preview: dict) -> bool:
         print("Refusing: confirmation needs an interactive terminal.", file=sys.stderr)
         return False
     print(json.dumps(preview, ensure_ascii=False, indent=2))
-    return input("Type 'dev-factory' to confirm: ").strip() == "dev-factory"
+    loc = _loc(_home())
+    # Deleting stays a conscious step, but one simple yes (it removes only what the installer put there; your data is kept).
+    return input(UNINSTALL_ASK[loc]).strip().lower() in ("y", "yes", "c", "co", "có", "はい")
 
 
 def _proceed(preview: dict) -> bool:
@@ -34,6 +46,76 @@ CONSENT = {
     "ja": "DEV Factory チームはあなたのアカウント権限で、選んだフォルダー内で Claude Code を実行します。サンドボックスが無いため、アカウントがアクセスできるものすべてに届き得ます"
           "（フック等は第二の防御層にすぎません）。機密のあるフォルダーは使わないでください。\nこのチームが作業のためにコンピューター全体へアクセスすることを承認しますか？ [y/N] ",
 }
+
+
+UNINSTALL_ASK = {
+    "vi": "Gỡ DEV Team? Chỉ xóa những gì bộ cài đã tạo; dữ liệu và bản sao lưu của bạn được giữ lại. [y/N] ",
+    "en": "Remove the DEV Team? Only what the installer created is removed; your data and backups are kept. [y/N] ",
+    "ja": "DEV Team を削除しますか？ インストーラーが作成したものだけが削除され、データとバックアップは保持されます。 [y/N] ",
+}
+LANGS = {"vi": "Tiếng Việt", "en": "English", "ja": "日本語"}
+MSG = {
+    "vi": {"menu": "\nDEV TEAM - TEAM BUILDER\n[1] Chạy team\n[2] Cập nhật / sửa / gỡ\n[3] Xem phiên bản\n[4] Ngôn ngữ / Language / 言語\n[0] Đóng",
+           "invalid": "Lựa chọn không hợp lệ.", "uptodate": "Đã là bản mới nhất, không có gì để cập nhật.",
+           "busy": "Team đang chạy ở một cửa sổ khác. Hãy đóng cửa sổ team đó rồi làm lại.",
+           "updated": "Đã cập nhật xong.", "removed": "Đã gỡ team (dữ liệu của bạn được giữ lại, trừ khi bạn chọn xóa hẳn).",
+           "lang_set": "Đã đổi ngôn ngữ sang {name}. Lần chạy team tới sẽ dùng ngôn ngữ này.", "lang_none": "Chưa cài team nên chưa lưu được ngôn ngữ.",
+           "notinst": "Chưa cài DEV Team.", "cancelled": "Đã hủy."},
+    "en": {"menu": "\nDEV TEAM - TEAM BUILDER\n[1] Run the team\n[2] Update / repair / uninstall\n[3] Check version\n[4] Language / Ngôn ngữ / 言語\n[0] Close",
+           "invalid": "Invalid choice.", "uptodate": "Already the latest version, nothing to update.",
+           "busy": "The team is running in another window. Close that team window and try again.",
+           "updated": "Update finished.", "removed": "Team removed (your data is kept unless you chose to delete it).",
+           "lang_set": "Language set to {name}. The next team run uses it.", "lang_none": "The team is not installed, so the language cannot be saved yet.",
+           "notinst": "DEV Team is not installed.", "cancelled": "Cancelled."},
+    "ja": {"menu": "\nDEV TEAM - TEAM BUILDER\n[1] チームを起動\n[2] 更新 / 修復 / 削除\n[3] バージョン確認\n[4] 言語 / Language / Ngôn ngữ\n[0] 閉じる",
+           "invalid": "無効な選択です。", "uptodate": "すでに最新版です。更新するものはありません。",
+           "busy": "チームは別のウィンドウで実行中です。そのウィンドウを閉じてからやり直してください。",
+           "updated": "更新が完了しました。", "removed": "チームを削除しました（データは、完全削除を選ばない限り保持されます）。",
+           "lang_set": "言語を{name}に設定しました。次回のチーム起動から使われます。", "lang_none": "チームが未インストールのため、言語をまだ保存できません。",
+           "notinst": "DEV Team はインストールされていません。", "cancelled": "キャンセルしました。"},
+}
+
+
+def _loc(home: Path) -> str:
+    """The language chosen in the installer (stored with the installed team); Vietnamese when nothing is stored."""
+    try:
+        inst = Registry(check_install_target(home)).get()
+    except Exception:
+        inst = None
+    code = (inst or {}).get("locale")
+    return code if code in MSG else "vi"
+
+
+def t(home: Path, key: str, **kw) -> str:
+    return MSG[_loc(home)][key].format(**kw)
+
+
+def set_locale(home: Path, code: str) -> bool:
+    """Remember the language for the Manager's messages and for the team (run-team.sh --vi/--en/--ja). False when no team is installed."""
+    if code not in LANGS:
+        return False
+    reg = Registry(check_install_target(home))
+    data = reg.load()
+    inst = data["instances"].get(INSTANCE_ID)
+    if not inst:
+        return False
+    inst["locale"] = code
+    reg.save(data)
+    return True
+
+
+def _choose_language(home: Path) -> int:
+    print("Language / Ngôn ngữ / 言語:")
+    for i, (k, name) in enumerate(LANGS.items(), 1):
+        print(f"  [{i}] {name}")
+    c = input("> ").strip()
+    codes = list(LANGS)
+    if c.isdigit() and 1 <= int(c) <= len(codes):
+        ok = set_locale(home, codes[int(c) - 1])
+        print(t(home, "lang_set", name=LANGS[codes[int(c) - 1]]) if ok else t(home, "lang_none"))
+        return 0 if ok else 1
+    print(MSG[_loc(home)]["invalid"])
+    return 1
 
 
 def _confirm_purge(preview: dict) -> bool:
@@ -56,7 +138,7 @@ def build_parser() -> argparse.ArgumentParser:
         g.add_argument("--private", action="store_true", help="NOT supported for dev-factory")
 
     sub.add_parser("list")
-    for name in ("status", "start", "run", "update", "repair", "rollback", "uninstall", "version", "manage", "menu"):
+    for name in ("status", "start", "run", "update", "repair", "rollback", "uninstall", "version", "manage", "menu", "language"):
         sp = sub.add_parser(name)
         team(sp)
         if name == "start":
@@ -69,6 +151,8 @@ def build_parser() -> argparse.ArgumentParser:
             sp.add_argument("--allow-unsigned", action="store_true", help="development bundles only")
         if name == "uninstall":
             sp.add_argument("--purge", action="store_true")
+        if name == "language":
+            sp.add_argument("code", nargs="?", choices=list(LANGS), help="vi, en or ja; asked when omitted")
     return p
 
 
@@ -169,7 +253,7 @@ def _version(home: Path) -> int:
     paths = check_install_target(home)
     inst = Registry(paths).get()
     if not inst or inst.get("state") == "NOT_INSTALLED":
-        print("DEV Team is not installed.")
+        print(t(home, "notinst"))
         return 1
     active = read_json(paths.active_json, {})
     print(f"DEV Team - Team Builder (dev-factory)\n  version : {inst.get('version') or active.get('version')}\n  state   : {inst.get('state')}")
@@ -221,7 +305,7 @@ def _offer_update(home: Path) -> None:
 def _menu(home: Path) -> int:
     """Menu opened by the single Desktop shortcut: run the team, update/remove, version."""
     while True:
-        print("\nDEV TEAM - TEAM BUILDER\n[1] Run the team\n[2] Update / repair / uninstall\n[3] Check version\n[0] Close")
+        print(MSG[_loc(home)]["menu"])
         try:
             c = input("> ").strip()
         except (EOFError, KeyboardInterrupt):
@@ -235,8 +319,10 @@ def _menu(home: Path) -> int:
             _manage(home)
         elif c == "3":
             _version(home)
+        elif c == "4":
+            _choose_language(home)
         else:
-            print("Invalid choice.")
+            print(MSG[_loc(home)]["invalid"])
 
 
 def _manage(home: Path) -> int:
@@ -270,6 +356,7 @@ def _manage(home: Path) -> int:
 
 
 def main(argv=None) -> int:
+    _utf8_console()
     args = build_parser().parse_args(argv)
     if args.cmd == "list":
         inst = Registry(check_install_target(_home())).get()
@@ -308,19 +395,28 @@ def main(argv=None) -> int:
             return start_factory(home, ws, trial=trial)
         elif args.cmd == "update":
             from .update import update_factory
-            r = update_factory(args.bundle, args.lock, home, confirm=_proceed, allow_unsigned=args.allow_unsigned)
+            r = update_factory(args.bundle, args.lock, home, confirm=_proceed, allow_unsigned=args.allow_unsigned, locale=_loc(home))
             print(json.dumps({k: v for k, v in r.items() if k != "checks"}, ensure_ascii=False, indent=2))
+            print(t(home, "updated") if r.get("status") != "CANCELLED" else t(home, "cancelled"))
         elif args.cmd == "repair":
             from .repair import repair_factory
-            r = repair_factory(home, args.bundle, args.lock, confirm=_proceed, allow_unsigned=args.allow_unsigned)
+            r = repair_factory(home, args.bundle, args.lock, confirm=_proceed, allow_unsigned=args.allow_unsigned, locale=_loc(home))
             print(json.dumps(r, ensure_ascii=False, indent=2, default=str))
         elif args.cmd == "rollback":
             from .rollback import rollback_factory
-            print(json.dumps(rollback_factory(home, confirm=_proceed), ensure_ascii=False, indent=2))
+            print(json.dumps(rollback_factory(home, confirm=_proceed, locale=_loc(home)), ensure_ascii=False, indent=2))
         elif args.cmd == "uninstall":
             from .uninstall import uninstall_factory
+            loc = _loc(home)
             r = uninstall_factory(home, purge=args.purge, confirm=_confirm, confirm_purge=_confirm_purge)
             print(json.dumps(r, ensure_ascii=False, indent=2))
+            print(MSG[loc]["removed"] if r.get("status") == "NOT_INSTALLED" and "removed_items" in r else MSG[loc]["cancelled"] if r.get("status") == "CANCELLED" else "")
+        elif args.cmd == "language":
+            if args.code:
+                ok = set_locale(home, args.code)
+                print(t(home, "lang_set", name=LANGS[args.code]) if ok else t(home, "lang_none"))
+                return 0 if ok else 1
+            return _choose_language(home)
         elif args.cmd == "version":
             return _version(home)
         elif args.cmd == "manage":
@@ -331,6 +427,12 @@ def main(argv=None) -> int:
         print(f"Not confirmed: {e.message}", file=sys.stderr)
         return 3
     except ManagerError as e:
+        if e.code == "NOT_NEWER":                     # not an error: the installed team already is this build
+            print(t(home, "uptodate"))
+            return 0
+        if e.code == "SESSION_ACTIVE":
+            print(t(home, "busy"), file=sys.stderr)
+            return 1
         print(f"{e.code}: {e.message}", file=sys.stderr)
         return 1
     return 0

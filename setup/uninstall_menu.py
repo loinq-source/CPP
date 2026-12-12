@@ -14,6 +14,8 @@ def run(root: Path, S: dict, inp=input, out=print, home: Path | None = None) -> 
         if c == "0":
             return 0
         if c == "1":
+            from .update_menu import refresh_manager
+            refresh_manager(home, out)          # the installed Manager may be old: use the logic of this package
             purge = inp(S["purge_prompt"]).strip().lower() == "purge"
             return call(["uninstall", "dev-factory", *(["--purge"] if purge else [])], home, out)
         if c == "2":

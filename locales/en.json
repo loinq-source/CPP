@@ -1,5 +1,5 @@
 {
-  "menu": "AGENT TEAM SETUP\n[1] Setup DEV Team - Team Builder\n[2] Open DEV Team\n[3] Update DEV Team / installer\n[4] Repair / Resume DEV Team\n[5] Uninstall\n[0] Exit",
+  "menu": "AGENT TEAM SETUP\n[1] Setup DEV Team - Team Builder\n[2] Open DEV Team\n[3] Update DEV Team / installer\n[4] Repair / Resume DEV Team\n[5] Uninstall\n[6] Language / Ngôn ngữ / 言語\n[0] Exit",
   "setup_title": "SETUP — what is being installed",
   "confirm_prompt": "[C] Confirm / [B] Back / [X] Cancel: ",
   "invalid": "Invalid choice.",
@@ -21,5 +21,7 @@
   "claude_pick": "A folder window opens: go to your user folder ({path}) and select the folder named .claude. The installer only installs under it.",
   "claude_pick_title": "Select your .claude folder",
   "claude_pick_nodialog": "The folder window could not open. Using the folder found automatically: {path}. Enter to accept, 0 to cancel.",
-  "claude_pick_wrong": "That is not the .claude folder of this account. Try again."
+  "claude_pick_wrong": "That is not the .claude folder of this account. Try again.",
+  "language_saved": "Language saved: {name}. The next team run uses it.",
+  "language_not_installed": "The team is not installed, so the language cannot be saved yet; choose [1] to install first."
 }
