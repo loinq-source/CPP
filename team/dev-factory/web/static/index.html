@@ -38,9 +38,9 @@ main.nochat{grid-template-columns:minmax(0,1fr)}main.nochat aside{display:none}
 @media(max-width:900px){body{overflow:auto}main{grid-template-columns:1fr}#stage{height:55vh}aside{grid-template-rows:420px 190px}}
 
 header b{margin-right:4px}.pill{margin-right:auto}
-#lg{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:#f1f5f9}
-#lg button{background:transparent;color:var(--soft);border-radius:0;padding:5px 11px;font-weight:600;font-size:12px}#lg button:hover{background:#e2e8f0}
-#lg button[aria-pressed="true"]{background:var(--acc);color:#fff}
+#lg,#vw{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:#f1f5f9}
+#lg button,#vw button{background:transparent;color:var(--soft);border-radius:0;padding:5px 11px;font-weight:600;font-size:12px}#lg button:hover,#vw button:hover{background:#e2e8f0}
+#lg button[aria-pressed="true"],#vw button[aria-pressed="true"]{background:var(--acc);color:#fff}
 .m.sys{align-self:center;max-width:96%;background:#eef2ff;border:1px dashed #c7d2fe;color:#4338ca;font-size:12px;text-align:center;border-radius:99px;padding:3px 12px}
 #cfgbtn{display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:5px 14px;color:var(--ink);font-weight:500}#cfgbtn:hover{background:#e2e8f0}
 #cfg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}#cfg.open{display:flex}
@@ -63,6 +63,7 @@ header b{margin-right:4px}.pill{margin-right:auto}
 </style></head><body>
 <header><b>DEV&nbsp;FACTORY</b><span id="sub"></span>
 <div class="pill"><span id="p1"></span><span id="p2"></span><span id="p3"></span></div>
+<div id="vw" role="group" aria-label="View"></div>
 <div id="lg" role="group" aria-label="Language"></div>
 <button id="cfgbtn" type="button" aria-haspopup="dialog"></button>
 <button id="tg" type="button" aria-pressed="true"><span id="tgt"></span><span class="dot" id="tgd"></span></button></header>
@@ -81,11 +82,11 @@ header b{margin-right:4px}.pill{margin-right:auto}
 <script nonce="{{NONCE}}">
 "use strict";
 const T = {
-  en: {cfg_load:"Loading…", cfg_fail:"Could not load the settings. Reload the page; if it persists, update the team to the latest version.", cfg_empty:"No agents found in this team folder.", lang_note:"Language switched", lang_t:"Language", cfg:"Agent settings", cfg_t:"Agent settings: Skills and MCP", cfg_x:"Close", cfg_sk:"Skills", cfg_mcp:"MCP servers for this agent", cfg_gl:"MCP connections (all agents)", cfg_lock:"required", cfg_note:"Switches apply from the agent's next tool call (a hook blocks the call). They are stored in your workspace (.chat/config.json), never in the team release. A Skill outside an agent's own role cannot be added.", cfg_err:"Could not save", cfg_lead:"The Lead can use every Skill.", show:"Show chat", hide:"Hide chat", chat:"Team chat", send:"Send", ev:"Live events", you:"You", lead:"Lead", ph:"Write your order for the team…", hint:"Drag to rotate · wheel to zoom · click a person",
+  en: {hint2:"Click a person to inspect", view_t:"View", cfg_load:"Loading…", cfg_fail:"Could not load the settings. Reload the page; if it persists, update the team to the latest version.", cfg_empty:"No agents found in this team folder.", lang_note:"Language switched", lang_t:"Language", cfg:"Agent settings", cfg_t:"Agent settings: Skills and MCP", cfg_x:"Close", cfg_sk:"Skills", cfg_mcp:"MCP servers for this agent", cfg_gl:"MCP connections (all agents)", cfg_lock:"required", cfg_note:"Switches apply from the agent's next tool call (a hook blocks the call). They are stored in your workspace (.chat/config.json), never in the team release. A Skill outside an agent's own role cannot be added. Skills a subagent preloads at start (the `skills:` field of its agent file) stay loaded: the switch blocks calling a Skill, it does not unload one.", cfg_err:"Could not save", cfg_lead:"The Lead can use every Skill.", show:"Show chat", hide:"Hide chat", chat:"Team chat", send:"Send", ev:"Live events", you:"You", lead:"Lead", ph:"Write your order for the team…", hint:"Drag to rotate · wheel to zoom · click a person",
        sub:"Team Builder", idle:"Idle (no real event in the last 20 s)", work:"Working (real events)", none:"No events yet", ev_n:"events", real:"Animation follows real tool events only", msgs:"messages"},
-  vi: {cfg_load:"Đang tải…", cfg_fail:"Không tải được cài đặt. Hãy tải lại trang; nếu vẫn lỗi, cập nhật team lên bản mới nhất.", cfg_empty:"Không tìm thấy agent nào trong thư mục team.", lang_note:"Đã đổi ngôn ngữ", lang_t:"Ngôn ngữ", cfg:"Cài đặt agent", cfg_t:"Cài đặt agent: Skill và MCP", cfg_x:"Đóng", cfg_sk:"Skill", cfg_mcp:"MCP của agent này", cfg_gl:"Kết nối MCP (mọi agent)", cfg_lock:"bắt buộc", cfg_note:"Nút bật/tắt có hiệu lực từ lần gọi tool tiếp theo của agent (hook sẽ chặn). Lưu trong workspace (.chat/config.json), không sửa bản team. Không thể thêm Skill ngoài vai trò của agent.", cfg_err:"Không lưu được", cfg_lead:"Lead được dùng mọi Skill.", show:"Hiện chat", hide:"Ẩn chat", chat:"Chat với team", send:"Gửi", ev:"Sự kiện thật", you:"Bạn", lead:"Trưởng nhóm", ph:"Viết yêu cầu giao cho team…", hint:"Kéo để xoay · cuộn để phóng to · bấm vào một người",
+  vi: {hint2:"Bấm vào một người để xem", view_t:"Chế độ xem", cfg_load:"Đang tải…", cfg_fail:"Không tải được cài đặt. Hãy tải lại trang; nếu vẫn lỗi, cập nhật team lên bản mới nhất.", cfg_empty:"Không tìm thấy agent nào trong thư mục team.", lang_note:"Đã đổi ngôn ngữ", lang_t:"Ngôn ngữ", cfg:"Cài đặt agent", cfg_t:"Cài đặt agent: Skill và MCP", cfg_x:"Đóng", cfg_sk:"Skill", cfg_mcp:"MCP của agent này", cfg_gl:"Kết nối MCP (mọi agent)", cfg_lock:"bắt buộc", cfg_note:"Nút bật/tắt có hiệu lực từ lần gọi tool tiếp theo của agent (hook sẽ chặn). Lưu trong workspace (.chat/config.json), không sửa bản team. Không thể thêm Skill ngoài vai trò của agent. Skill mà subagent đã nạp sẵn khi khởi động (trường `skills:`) vẫn còn: nút tắt chặn việc gọi Skill, không gỡ được Skill đã nạp.", cfg_err:"Không lưu được", cfg_lead:"Lead được dùng mọi Skill.", show:"Hiện chat", hide:"Ẩn chat", chat:"Chat với team", send:"Gửi", ev:"Sự kiện thật", you:"Bạn", lead:"Trưởng nhóm", ph:"Viết yêu cầu giao cho team…", hint:"Kéo để xoay · cuộn để phóng to · bấm vào một người",
        sub:"Team Builder", idle:"Đang rảnh (không có sự kiện thật trong 20 giây)", work:"Đang làm việc (theo sự kiện thật)", none:"Chưa có sự kiện", ev_n:"sự kiện", real:"Hoạt ảnh chỉ theo sự kiện thật", msgs:"tin nhắn"},
-  ja: {cfg_load:"読み込み中…", cfg_fail:"設定を読み込めません。ページを再読み込みし、直らなければチームを最新版に更新してください。", cfg_empty:"このチームフォルダにエージェントが見つかりません。", lang_note:"言語を切り替えました", lang_t:"言語", cfg:"エージェント設定", cfg_t:"エージェント設定: Skill と MCP", cfg_x:"閉じる", cfg_sk:"Skill", cfg_mcp:"このエージェントの MCP", cfg_gl:"MCP 接続（全エージェント）", cfg_lock:"必須", cfg_note:"切り替えは次のツール呼び出しから有効です（フックがブロック）。設定はワークスペース(.chat/config.json)に保存され、チーム本体は変更しません。役割外の Skill は追加できません。", cfg_err:"保存できません", cfg_lead:"リーダーはすべての Skill を使えます。", show:"チャットを表示", hide:"チャットを隠す", chat:"チームチャット", send:"送信", ev:"実際のイベント", you:"あなた", lead:"リーダー", ph:"チームへの依頼を書いてください…", hint:"ドラッグで回転・ホイールで拡大・人をクリック",
+  ja: {hint2:"人をクリックして確認", view_t:"表示", cfg_load:"読み込み中…", cfg_fail:"設定を読み込めません。ページを再読み込みし、直らなければチームを最新版に更新してください。", cfg_empty:"このチームフォルダにエージェントが見つかりません。", lang_note:"言語を切り替えました", lang_t:"言語", cfg:"エージェント設定", cfg_t:"エージェント設定: Skill と MCP", cfg_x:"閉じる", cfg_sk:"Skill", cfg_mcp:"このエージェントの MCP", cfg_gl:"MCP 接続（全エージェント）", cfg_lock:"必須", cfg_note:"切り替えは次のツール呼び出しから有効です（フックがブロック）。設定はワークスペース(.chat/config.json)に保存され、チーム本体は変更しません。役割外の Skill は追加できません。起動時に事前読み込みされた Skill（`skills:`）は残ります。切り替えは呼び出しを止めるもので、読み込み済みの内容は外せません。", cfg_err:"保存できません", cfg_lead:"リーダーはすべての Skill を使えます。", show:"チャットを表示", hide:"チャットを隠す", chat:"チームチャット", send:"送信", ev:"実際のイベント", you:"あなた", lead:"リーダー", ph:"チームへの依頼を書いてください…", hint:"ドラッグで回転・ホイールで拡大・人をクリック",
        sub:"Team Builder", idle:"待機中（直近20秒に実イベントなし）", work:"作業中（実イベント）", none:"イベントなし", ev_n:"件", real:"アニメーションは実イベントのみに連動", msgs:"件"}
 };
 const LN = {vi: "Tiếng Việt", en: "English", ja: "日本語"};
@@ -248,7 +249,75 @@ function workstation(r, i, p, s, o){
   if (work) { const q = project([px, 1.62 + bob, pz + .1]); items.push({z: -102, draw(){ g.fillStyle = "#10b981"; for (let k = 0; k < 3; k++){ g.globalAlpha = .3 + .7 * (((s * 3) | 0) % 3 === k); g.beginPath(); g.arc(q.x - 9 + k * 9, q.y - 20, 3, 0, 6.2832); g.fill(); } g.globalAlpha = 1; }}); }
   st.pick = project([px, 1.0, pz]); st.pickR = .8 * st.pick.k;
 }
+/* ---------- 2D mode: the same office as a floor plan seen from above (same data, same click-to-inspect) ---------- */
+let mode = "3d";
+try { mode = localStorage.getItem("viewMode") === "2d" ? "2d" : "3d"; } catch (e) {}
+function chip(text, x, y, color, big, work){
+  g.font = (big ? 700 : 600) + " 12.5px system-ui"; const w = g.measureText(text).width + 26, h = 21;
+  g.save(); g.shadowColor = "rgba(15,23,42,.22)"; g.shadowBlur = 8; g.shadowOffsetY = 2; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 11); g.fill(); g.restore();
+  g.fillStyle = work ? "#10b981" : color; g.beginPath(); g.arc(x - w / 2 + 11, y, 4, 0, 6.2832); g.fill();
+  g.fillStyle = "#1f2937"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(text, x - w / 2 + 20, y + 1);
+}
+function bubble2d(text, x, y){
+  g.font = "12px system-ui"; const t = text.length > 46 ? text.slice(0, 45) + "…" : text, w = Math.min(260, g.measureText(t).width + 18), h = 26;
+  g.save(); g.shadowColor = "rgba(15,23,42,.25)"; g.shadowBlur = 10; g.shadowOffsetY = 3; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(x - w / 2, y - h, w, h, 10); g.fill();
+  g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.lineTo(x, y + 7); g.fill(); g.restore();
+  g.fillStyle = "#1f2937"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, x, y - h / 2);
+}
+function draw2d(t){
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const s = t / 1000, m = 22, k = Math.max(8, Math.min((W - 2 * m) / 16.4, (H - 2 * m) / 13.9));
+  const X = x => W / 2 + x * k, Y = z => H / 2 - (z - .75) * k, R = (x0, z0, x1, z1) => [X(x0), Y(z1), (x1 - x0) * k, (z1 - z0) * k];
+  const fillR = (x0, z0, x1, z1, c, rad) => { g.fillStyle = c; g.beginPath(); g.roundRect(...R(x0, z0, x1, z1), rad || 0); g.fill(); };
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#e9eef7"); gr.addColorStop(1, "#d3dcea"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.save(); g.shadowColor = "rgba(15,23,42,.25)"; g.shadowBlur = 20; fillR(-RX - .3, ZF - .3, RX + .3, ZB + .3, "#e6dfd0"); g.restore();
+  for (let ix = -RX; ix < RX; ix++) fillR(ix, ZF, ix + 1, ZB, (ix & 1) ? "#cfa878" : "#c79f6e");
+  g.strokeStyle = "rgba(90,60,30,.18)"; g.lineWidth = 1; for (let ix = -RX; ix <= RX; ix++){ g.beginPath(); g.moveTo(X(ix), Y(ZB)); g.lineTo(X(ix), Y(ZF)); g.stroke(); }
+  fillR(-6.8, -1.2, 6.8, 5.6, "#a9b8d3", 6); fillR(-6.55, -.95, 6.55, 5.35, "#d5deef", 4);
+  // walls with windows, whiteboard, clock, bookshelf
+  fillR(-RX - .3, ZB, RX + .3, ZB + .3, "#f4efe5"); fillR(-RX - .3, ZF - .3, RX + .3, ZF, "#f4efe5"); fillR(-RX - .3, ZF, -RX, ZB, "#ece6da"); fillR(RX, ZF, RX + .3, ZB, "#ece6da");
+  for (const [a, b] of [[-1.3, 1.5], [2.4, 5.2]]) fillR(a, ZB + .02, b, ZB + .28, "#a9d6f5");
+  for (const [a, b] of [[-2.8, -.2], [1.6, 4.2], [5.2, 7]]) fillR(-RX - .28, a, -RX - .02, b, "#a9d6f5");
+  fillR(-6.7, ZB + .02, -2.1, ZB + .28, "#c9ced8"); const cols = ["#fde68a", "#fbcfe8", "#bbf7d0", "#bfdbfe"]; for (let i = 0; i < 9; i++) fillR(-6.5 + i * .5, ZB + .06, -6.5 + i * .5 + .38, ZB + .22, cols[i % 4]);
+  g.fillStyle = "#334155"; g.beginPath(); g.arc(X(6.5), Y(ZB + .15), .13 * k, 0, 6.2832); g.fill();
+  fillR(RX - .75, 1.7, RX, 5.1, "#9a7552", 3); for (let i = 0; i < 12; i++) fillR(RX - .65, 1.8 + i * .27, RX - .12, 1.8 + i * .27 + .2, ["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6"][i % 5]);
+  g.font = "700 " + Math.max(11, k * .5) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DEV FACTORY", X(0), Y(ZB - .55));
+  // sofa, table, plants, cooler
+  fillR(-7.4, -3.3, -6.4, -.7, "#6b7fa8", 6); fillR(-7.4, -3.3, -7.15, -.7, "#5d7096", 4); fillR(-6.3, -2.7, -5.3, -1.3, "#b08a5e", 4);
+  for (const [px, pz] of [[-7.2, 6.8], [7.2, 6.9], [-7.2, -5.3], [7.0, -5.3]]){ g.fillStyle = "#3f9d62"; g.beginPath(); g.arc(X(px), Y(pz), .42 * k, 0, 6.2832); g.fill(); g.fillStyle = "#4cb272"; g.beginPath(); g.arc(X(px - .1), Y(pz + .1), .26 * k, 0, 6.2832); g.fill(); }
+  g.fillStyle = "#93c5fd"; g.beginPath(); g.arc(X(6.4), Y(6.6), .26 * k, 0, 6.2832); g.fill();
+  // workstations
+  const desks = ROLES.map((r, i) => ({r, i, p: POS[r.id], o: r.id === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : {wide: 1.7, chair: "#3b4a66"}}));
+  desks.push({r: {id: "user", c: USER.c, n: USER.n}, i: 7, p: USER, o: {wide: 1.5, chair: "#475569", laptop: true}});
+  const labels = [];
+  for (const d of desks){
+    const px = d.p.x, pz = d.p.z, st = status[d.r.id] || (status[d.r.id] = {n: 0, work: false, last: []}), work = st.work, wide = d.o.wide;
+    g.save(); g.shadowColor = "rgba(15,23,42,.2)"; g.shadowBlur = 6; g.shadowOffsetY = 2; fillR(px - wide / 2, pz + .55, px + wide / 2, pz + 1.35, "#d2ad82", 3); g.restore();
+    fillR(px - .25, pz + .62, px + .25, pz + .78, "#eef1f6", 2);
+    if (d.o.laptop){ fillR(px - .25, pz + .8, px + .25, pz + 1.1, "#cfd5df", 2); fillR(px - .25, pz + 1.08, px + .25, pz + 1.14, "#1c2333", 1); }
+    else { fillR(px - .37, pz + 1.03, px + .37, pz + 1.15, "#1b2230", 2); fillR(px - .33, pz + 1.04, px + .33, pz + 1.08, work ? "#10b981" : "#3b4b66", 1);
+      if (work) for (let q = 0; q < 4; q++){ const wd = .1 + (hs(q * 9 + Math.floor(s * 1.6) * 3 + d.i) * 4 | 0) * .1; fillR(px - .3, pz + 1.045 + q * .008, px - .3 + wd, pz + 1.05 + q * .008, "rgba(255,255,255,.8)"); } }
+    g.fillStyle = d.o.chair; g.beginPath(); g.arc(X(px), Y(pz), .34 * k, 0, 6.2832); g.fill();
+    if (work){ g.strokeStyle = "rgba(16,185,129," + (.35 + .3 * Math.sin(s * 5)) + ")"; g.lineWidth = 3; g.beginPath(); g.arc(X(px), Y(pz), (.62 + .05 * Math.sin(s * 5)) * k, 0, 6.2832); g.stroke(); }
+    const bob = work ? Math.sin(s * 14) * .02 : 0;
+    g.fillStyle = d.r.c; g.beginPath(); g.ellipse(X(px), Y(pz + .02 + bob), .3 * k, .2 * k, 0, 0, 6.2832); g.fill();
+    g.fillStyle = SKIN[d.i % 8]; g.beginPath(); g.arc(X(px), Y(pz + .08 + bob), .19 * k, 0, 6.2832); g.fill();
+    g.fillStyle = HAIR[(d.i * 3 + 1) % 8]; g.beginPath(); g.arc(X(px), Y(pz + .02 + bob), .2 * k, 0.25, Math.PI - .25); g.fill();
+    labels.push([(d.r.n[lang] || d.r.n.en) + (st.n ? " · " + st.n : ""), X(px), Y(pz - .75), d.r.c, d.r.id === "lead", work]);
+    st.pick = {x: X(px), y: Y(pz + .3), z: 0}; st.pickR = .75 * k;
+  }
+  for (const r of ROLES.slice(1)){ const st = status[r.id]; if (!st.work) continue; const a = POS.lead, b = POS[r.id], u = (((s * .8 + b.x) % 1) + 1) % 1, ax = X(a.x), ay = Y(a.z), bx = X(b.x), by = Y(b.z);
+    g.strokeStyle = "rgba(16,185,129,.5)"; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.setLineDash([]);
+    g.fillStyle = "#10b981"; g.beginPath(); g.arc(ax + (bx - ax) * u, ay + (by - ay) * u, 4, 0, 6.2832); g.fill(); }
+  for (const l of labels) chip(...l);
+  const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
+  if (lm) bubble2d(lm.text.replace(/\s+/g, " "), X(POS.lead.x), Y(POS.lead.z + 1.5)); if (um) bubble2d(um.text.replace(/\s+/g, " "), X(USER.x), Y(USER.z + 1.5));
+}
+function drawView(){ const box = $("vw"); box.textContent = "";
+  for (const k of ["3d", "2d"]){ const b = document.createElement("button"); b.type = "button"; b.textContent = k.toUpperCase(); b.setAttribute("aria-pressed", String(k === mode));
+    b.addEventListener("click", () => { mode = k; try { localStorage.setItem("viewMode", k); } catch (e) {} drawView(); $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; }); box.appendChild(b); } }
 function frame(t){
+  if (mode === "2d"){ draw2d(t); requestAnimationFrame(frame); return; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#e9eef7"); gr.addColorStop(1, "#d3dcea"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   bg = []; items = []; const s = t / 1000;
@@ -258,7 +327,7 @@ function frame(t){
   { const st = status.user = status.user || {n: 0, work: false, last: []}; st.pick = project([USER.x, 1.0, USER.z]); st.pickR = .8 * st.pick.k;
     const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
     if (lm) bubble(lm.text.replace(/\s+/g, " "), POS.lead.x, 2.55, POS.lead.z); if (um) bubble(um.text.replace(/\s+/g, " "), USER.x, 2.55, USER.z); }
-  for (const r of ROLES.slice(1)){ const st = status[r.id]; if (!st.work) continue; const b = POS[r.id], u = (s * .8 + b.x) % 1;
+  for (const r of ROLES.slice(1)){ const st = status[r.id]; if (!st.work) continue; const b = POS[r.id], u = (((s * .8 + b.x) % 1) + 1) % 1;
     const pa = project([POS.lead.x, 1.5, POS.lead.z]), pb = project([b.x, 1.5, b.z]); items.push({z: -50, draw(){ g.strokeStyle = "rgba(16,185,129,.45)"; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke(); g.setLineDash([]);
       g.fillStyle = "#10b981"; g.beginPath(); g.arc(pa.x + (pb.x - pa.x) * u, pa.y + (pb.y - pa.y) * u, 4, 0, 6.2832); g.fill(); }}); }
   { const p = project([0, 4.05, ZB]); if (p.z > .3 && camPos().z < ZB) items.push({z: 1e4, draw(){ g.font = "700 " + Math.max(12, 22 * p.k / 38) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DEV FACTORY", p.x, p.y); }}); }
@@ -267,10 +336,10 @@ function frame(t){
 }
 let drag = null, moved = 0;
 cv.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY}; moved = 0; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
+cv.addEventListener("pointermove", e => { if (!drag || mode === "2d") return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
   cam.yaw -= dx * .006; cam.pitch = Math.max(.12, Math.min(1.35, cam.pitch + dy * .004)); drag = {x: e.clientX, y: e.clientY}; });
 cv.addEventListener("pointerup", e => { drag = null; if (moved < 5) pick(e); });
-cv.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(8, Math.min(32, cam.dist * (e.deltaY > 0 ? 1.08 : .92))); }, {passive: false});
+cv.addEventListener("wheel", e => { if (mode === "2d") return; e.preventDefault(); cam.dist = Math.max(8, Math.min(32, cam.dist * (e.deltaY > 0 ? 1.08 : .92))); }, {passive: false});
 function pick(e){ const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null;
   for (const ro of ROLES.concat([USER])){ const st = status[ro.id]; if (st && st.pick && Math.hypot(st.pick.x - x, st.pick.y - y) < st.pickR && (!best || st.pick.z < status[best.id].pick.z)) best = ro; }
   picked = best ? best.id : null; card(); }
@@ -283,7 +352,7 @@ function card(){ const c = $("card"); if (!picked){ c.style.display = "none"; re
   for (const e of st.last.slice(-8).reverse()){ const li = document.createElement("li"); li.textContent = (e.at || "").slice(11, 19) + " " + (e.tool || "") + " " + (e.target || ""); ul.appendChild(li); } }
 
 /* ---------- data + chat ---------- */
-function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = L.hint; $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("lg")) drawLang(); }
+function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; if ($("vw")) $("vw").setAttribute("aria-label", L.view_t); $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("lg")) drawLang(); }
 function pills(){ const n = Object.values(status).filter(s => s.work).length; $("p1").textContent = L.real; $("p2").textContent = events.length + " " + L.ev_n; $("p3").textContent = chat.length + " " + L.msgs; $("p3").className = chat.length ? "on" : ""; $("p2").className = n ? "on" : ""; }
 async function loadChat(){
   const r = await fetch("/api/chat", {headers: {"X-Token": tok}}); if (!r.ok) return;
@@ -350,5 +419,5 @@ function drawLang(){ const box = $("lg"); box.textContent = ""; box.setAttribute
     b.addEventListener("click", async () => { if (k === lang) return; const r = await fetch("/api/lang", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({lang: k})}); if (r.ok){ lastKey = ""; await loadChat(); } });
     box.appendChild(b); } }
 new ResizeObserver(resize).observe($("stage"));
-words("en"); chatToggle(); resize(); derive(); loadChat(); loadEvents(); setInterval(loadChat, 1500); setInterval(loadEvents, 2500); requestAnimationFrame(frame);
+drawView(); words("en"); chatToggle(); resize(); derive(); loadChat(); loadEvents(); setInterval(loadChat, 1500); setInterval(loadEvents, 2500); requestAnimationFrame(frame);
 </script></body></html>

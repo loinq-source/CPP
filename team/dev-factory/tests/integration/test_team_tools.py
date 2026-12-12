@@ -48,7 +48,7 @@ def mk_job(base: Path, roles=("backend", "frontend", "qa")) -> Path:
 
 
 BRIEF = {"id": "dev-sample", "name": "DEV Sample", "goal": "Build and test a sample SaaS service.",
-         "job_id": "job-001", "departments": ["engineering", "quality"], "factory_version": "1.0.3",
+         "job_id": "job-001", "departments": ["engineering", "quality"], "factory_version": "1.0.4",
          "roles": [{"id": "backend", "department": "engineering"}, {"id": "frontend", "department": "engineering"},
                    {"id": "qa", "department": "quality"}]}
 

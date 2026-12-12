@@ -1,10 +1,12 @@
-# 2026-12-12T11:51:24Z team/dev-factory/tests/integration/test_web_server.py
+# 2026-12-12T12:01:48Z team/dev-factory/tests/integration/test_web_server.py
 test_config_write_needs_token_and_matching_origin (__main__.TestAgentSettings.test_config_write_needs_token_and_matching_origin) ... ok
 test_inventory_lists_lead_and_seven_teammates_with_own_skills_and_mcp (__main__.TestAgentSettings.test_inventory_lists_lead_and_seven_teammates_with_own_skills_and_mcp) ... ok
 test_refusals_unknown_locked_outside_role_and_bad_input (__main__.TestAgentSettings.test_refusals_unknown_locked_outside_role_and_bad_input) ... ok
 test_toggle_skill_and_mcp_persist_in_workspace_not_in_release (__main__.TestAgentSettings.test_toggle_skill_and_mcp_persist_in_workspace_not_in_release) ... ok
 test_bad_language_origin_and_token_refused (__main__.TestLanguageApi.test_bad_language_origin_and_token_refused) ... ok
 test_switch_changes_page_language_and_adds_a_notice (__main__.TestLanguageApi.test_switch_changes_page_language_and_adds_a_notice) ... ok
+test_csp_safe_and_offline (__main__.TestPageSource.test_csp_safe_and_offline) ... ok
+test_features_present_in_the_page (__main__.TestPageSource.test_features_present_in_the_page) ... ok
 test_binds_loopback_only (__main__.TestWeb.test_binds_loopback_only) ... ok
 test_chat_post_needs_token_and_matching_origin (__main__.TestWeb.test_chat_post_needs_token_and_matching_origin) ... ok
 test_chat_roundtrip_and_xss_is_plain_text (__main__.TestWeb.test_chat_roundtrip_and_xss_is_plain_text) ... ok
@@ -18,6 +20,6 @@ test_serves_real_events_only (__main__.TestWeb.test_serves_real_events_only) ...
 test_token_required (__main__.TestWeb.test_token_required) ... ok
 
 ----------------------------------------------------------------------
-Ran 17 tests in 9.389s
+Ran 19 tests in 9.217s
 
 OK

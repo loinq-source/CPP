@@ -105,6 +105,31 @@ class TestWeb(unittest.TestCase):
         self.assertEqual(self.req("GET", f"/static/index.html?t={self.tok}")[0], 404)
 
 
+class TestPageSource(unittest.TestCase):
+    """The page must work under the strict CSP (no inline handlers or style attributes) and need nothing from the network."""
+
+    def setUp(self):
+        self.html = (ROOT / "web" / "static" / "index.html").read_text(encoding="utf-8")
+
+    def test_csp_safe_and_offline(self):
+        import re
+        self.assertIsNone(re.search(r"<[a-z][^>]*\sstyle\s*=", self.html), "inline style attribute would be blocked by the CSP")
+        self.assertIsNone(re.search(r"<[a-z][^>]*\son[a-z]+\s*=", self.html), "inline event handler would be blocked by the CSP")
+        self.assertNotIn("innerHTML", self.html)                          # text only, via textContent
+        self.assertIsNone(re.search(r"(src|href)\s*=\s*[\"']https?://", self.html))
+        self.assertEqual(self.html.count("{{NONCE}}"), 2)
+
+    def test_features_present_in_the_page(self):
+        for needle in ('id="cv"', 'id="vw"', 'id="lg"', 'id="cfgbtn"', 'id="tg"', "function draw2d", "function drawView", "function drawLang", "function drawCfg",
+                       '"/api/chat"', '"/api/config"', '"/api/lang"', '"/api/events"'):
+            self.assertIn(needle, self.html, needle)
+        import re
+        keys = [set(re.findall(r"(\w+):\"", line)) for line in self.html.splitlines() if re.match(r"  (en|vi|ja): \{", line)]
+        self.assertEqual(len(keys), 3)                                      # every language has every string the page uses
+        self.assertEqual(keys[0], keys[1])
+        self.assertEqual(keys[0], keys[2])
+
+
 class TestLanguageApi(unittest.TestCase):
     setUp = TestWeb.setUp
     tearDown = TestWeb.tearDown

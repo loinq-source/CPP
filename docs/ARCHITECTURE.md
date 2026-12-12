@@ -49,3 +49,11 @@ The web page has an "Agent settings" window: for the Lead and each of the 7 team
 
 ## Language switch
 The page header has VI / EN / 日本語. A switch (`POST /api/lang`) writes `.chat/lang.txt` and `.chat/language.md` (imported by CLAUDE.md) and puts a `[LANGUAGE]` notice in the chat that the Lead receives like a user message; the `run-team` skill tells the Lead to switch every reply and tell the teammates. The page itself (texts, role names in the 3D scene, placeholders) follows the same language. Limits: messages already written stay in the language they were written in (no machine translation), and the user's own typing is never rewritten.
+
+## Agent settings: verified in a real Claude Code 2.1.345 session (2026-12-12)
+Small `claude -p` runs in a temporary workspace with the team settings, `.chat/mcp.json` and a fake `.env` fixture:
+- MCP server `chat` connected; tool `mcp__chat__wait_for_message` present; skills `run-team` + the 11 foundation skills and the 7 agents were loaded.
+- Lead calling a Skill switched off on the page: blocked by `guard_config.py` ("switched off for 'lead'").
+- Subagent `research-agent` calling `team-packaging`: blocked ("not one of the Skills of role 'research-agent'"), so the hook does receive `agent_type`.
+- Read outside the workspace: blocked by `guard_paths.py`; an allowed Read wrote an audit event (`agent_type` null for the Lead, `research-agent` for the subagent), which the web page maps to Lead / the right desk.
+- NOT verified: agent teams (interactive teammates, `TeammateIdle` / `TaskCompleted`), because they need an interactive session. LIMIT found: a Skill listed in an agent's `skills:` is preloaded into a subagent at start, so the on/off switch cannot unload it; it only blocks calling it.

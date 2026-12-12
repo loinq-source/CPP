@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.4
+- 2D mode (floor plan) next to 3D; fixes: link dot position, bubble placement; note on preloaded Skills; verified against a real Claude Code session.
+
 ## 1.0.3
 - Language switch on the web page (vi/en/ja): page, role names and the team (Lead and teammates, via a [LANGUAGE] notice) follow the chosen language; settings window shows loading/error states.
 
