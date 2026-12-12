@@ -177,7 +177,7 @@ class TestAlreadyLoaded(Base):
 class TestPageSource(unittest.TestCase):
     def test_page_has_the_panel(self):
         html = (ROOT / "web" / "static" / "index.html").read_text(encoding="utf-8")
-        for needle in ('id="mcpbtn"', 'id="mcpd"', '"/api/mcp"', "function drawMcp", "actMcp", 'action: "connect"', 'action: "toggle"', 'action: "disconnect"'):
+        for needle in ('id="mcpbtn"', 'id="mcpd"', '"/api/mcp"', "function drawMcp", "actMcp", 'action: "connect"', 'action: "toggle"', 'action: "disconnect"', "mcp_st_signin", "mcp_st_restart"):
             self.assertIn(needle, html, needle)
         self.assertNotIn("innerHTML", html)
 
