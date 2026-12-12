@@ -1,4 +1,8 @@
-# 2026-12-11T23:36:49Z team/dev-factory/tests/integration/test_web_server.py
+# 2026-12-12T11:42:28Z team/dev-factory/tests/integration/test_web_server.py
+test_config_write_needs_token_and_matching_origin (__main__.TestAgentSettings.test_config_write_needs_token_and_matching_origin) ... ok
+test_inventory_lists_lead_and_seven_teammates_with_own_skills_and_mcp (__main__.TestAgentSettings.test_inventory_lists_lead_and_seven_teammates_with_own_skills_and_mcp) ... ok
+test_refusals_unknown_locked_outside_role_and_bad_input (__main__.TestAgentSettings.test_refusals_unknown_locked_outside_role_and_bad_input) ... ok
+test_toggle_skill_and_mcp_persist_in_workspace_not_in_release (__main__.TestAgentSettings.test_toggle_skill_and_mcp_persist_in_workspace_not_in_release) ... ok
 test_binds_loopback_only (__main__.TestWeb.test_binds_loopback_only) ... ok
 test_chat_post_needs_token_and_matching_origin (__main__.TestWeb.test_chat_post_needs_token_and_matching_origin) ... ok
 test_chat_roundtrip_and_xss_is_plain_text (__main__.TestWeb.test_chat_roundtrip_and_xss_is_plain_text) ... ok
@@ -12,6 +16,6 @@ test_serves_real_events_only (__main__.TestWeb.test_serves_real_events_only) ...
 test_token_required (__main__.TestWeb.test_token_required) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests in 5.865s
+Ran 15 tests in 8.098s
 
 OK

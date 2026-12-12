@@ -1,6 +1,6 @@
 {
   "id": "dev-factory",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "channel": "dev",
   "commit": null,
   "note": "commit/digest/signature are filled by packaging/build_installer.py at release; null means unreleased"

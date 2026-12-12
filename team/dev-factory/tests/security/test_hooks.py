@@ -170,11 +170,71 @@ class TestAudit(HookBase):
         self.assertEqual(self.run_hook("audit_log.py", None, raw="{bad")[0], 0)
 
 
+class TestGuardConfig(HookBase):
+    """Per-agent settings enforced on the next Skill / MCP call (config.json in the chat dir)."""
+
+    def cfg(self, **c):
+        d = Path(self.env["AGENT_TEAM_CHAT_DIR"])
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "config.json").write_text(json.dumps(c), encoding="utf-8")
+
+    def setUp(self):
+        super().setUp()
+        self.env["AGENT_TEAM_CHAT_DIR"] = str(self.tmp / "chat")
+
+    def skill(self, name, agent=None):
+        ev = {"tool_name": "Skill", "tool_input": {"skill": name}}
+        if agent:
+            ev["agent_type"] = agent
+        return self.run_hook("guard_config.py", ev)
+
+    def mcp(self, server, agent=None):
+        ev = {"tool_name": f"mcp__{server}__do_it", "tool_input": {}}
+        if agent:
+            ev["agent_type"] = agent
+        return self.run_hook("guard_config.py", ev)
+
+    def test_no_config_allows_own_skills_and_blocks_other_roles_skills(self):
+        self.assertEqual(self.skill("role-research", "research-agent")[0], 0)
+        code, err = self.skill("team-packaging", "research-agent")          # not its role
+        self.assertEqual(code, 2)
+        self.assertIn("not one of the Skills", err)
+        self.assertEqual(self.skill("team-packaging")[0], 0)                # the Lead may call any Skill
+        self.assertEqual(self.skill("whatever", "unknown-agent")[0], 0)     # no agent file to compare with: allowed
+
+    def test_switched_off_skill_is_blocked_only_for_that_agent(self):
+        self.cfg(skills={"research-agent": ["role-research"], "lead": ["team-brief"]})
+        self.assertEqual(self.skill("role-research", "research-agent")[0], 2)
+        self.assertEqual(self.skill("agent-authoring", "research-agent")[0], 0)
+        self.assertEqual(self.skill("role-research", "skill-engineer")[0], 2)     # still not its own role
+        self.assertEqual(self.skill("team-brief")[0], 2)
+        self.assertEqual(self.skill("team-architecture")[0], 0)
+
+    def test_run_team_cannot_be_switched_off(self):
+        self.cfg(skills={"lead": ["run-team"]})
+        self.assertEqual(self.skill("run-team")[0], 0)
+
+    def test_mcp_global_and_per_agent_switches_chat_stays_for_lead(self):
+        self.cfg(mcp_off=["github"], mcp_agents={"qa-validator": ["jira"]})
+        self.assertEqual(self.mcp("github")[0], 2)
+        self.assertEqual(self.mcp("jira", "qa-validator")[0], 2)
+        self.assertEqual(self.mcp("jira", "backend-engineer")[0], 0)
+        self.cfg(mcp_off=["chat"], mcp_agents={"lead": ["chat"]})
+        self.assertEqual(self.mcp("chat")[0], 0)                                   # the Lead keeps its line to the user
+
+    def test_broken_config_or_event_never_blocks_work(self):
+        d = Path(self.env["AGENT_TEAM_CHAT_DIR"])
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "config.json").write_text("{not json", encoding="utf-8")
+        self.assertEqual(self.skill("role-research", "research-agent")[0], 0)
+        self.assertEqual(self.run_hook("guard_config.py", None, raw="{bad")[0], 0)
+
+
 class TestTemplate(unittest.TestCase):
     def test_template_references_existing_scripts(self):
         t = json.loads(SETTINGS.read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in t["hooks"].values() for m in ev for h in m["hooks"]]
-        self.assertEqual(len(cmds), 7)
+        self.assertEqual(len(cmds), 8)
         for c in cmds:
             if "web/chat.py" in c:
                 self.assertTrue((HOOKS.parents[1] / "web" / "chat.py").is_file())

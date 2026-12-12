@@ -1,3 +1,4 @@
+# 2026-12-12T11:41:18Z tests/test_installer.py
 test_boot01_02_entrypoints (__main__.TestBundle.test_boot01_02_entrypoints) ... ok
 test_lead01_leader_dir_rejected (__main__.TestBundle.test_lead01_leader_dir_rejected) ... ok
 test_lead02_manifest_has_seven_no_leader (__main__.TestBundle.test_lead02_manifest_has_seven_no_leader) ... ok
@@ -50,15 +51,15 @@ test_version_command_reports_state_and_setup_folder (__main__.TestWindowsSupport
 test_workspace_and_installer_folder_are_found_without_typing_paths (__main__.TestWindowsSupport.test_workspace_and_installer_folder_are_found_without_typing_paths) ... ok
 
 ----------------------------------------------------------------------
-Ran 48 tests in 51.935s
+Ran 48 tests in 47.514s
 
 OK (skipped=2)
 Choose where the team works (it only touches this folder):
-  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-3aixlg0u\home-2b16lbt6\DevFactory   (recommended, created if missing)
+  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-bho0yztz\home-ngmg1byb\DevFactory   (recommended, created if missing)
   [2] Pick another folder in a window
   [0] Cancel
 Choose where the team works (it only touches this folder):
-  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-3aixlg0u\home-2b16lbt6\DevFactory
+  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-bho0yztz\home-ngmg1byb\DevFactory
   [2] Pick another folder in a window
   [0] Cancel
   [1] a

@@ -105,5 +105,66 @@ class TestWeb(unittest.TestCase):
         self.assertEqual(self.req("GET", f"/static/index.html?t={self.tok}")[0], 404)
 
 
+class TestAgentSettings(unittest.TestCase):
+    setUp = TestWeb.setUp
+    tearDown = TestWeb.tearDown
+    req = TestWeb.req
+
+    def post(self, body, origin=True):
+        h = {"X-Token": self.tok, "Content-Type": "application/json"}
+        if origin:
+            h["Origin"] = f"http://127.0.0.1:{self.port}"
+        return self.req("POST", "/api/config", h, json.dumps(body))
+
+    def inv(self):
+        return json.loads(self.req("GET", "/api/config", {"X-Token": self.tok})[1])
+
+    def test_inventory_lists_lead_and_seven_teammates_with_own_skills_and_mcp(self):
+        inv = self.inv()
+        ids = [a["id"] for a in inv["agents"]]
+        self.assertEqual(ids[0], "lead")
+        self.assertEqual(len(ids), 8)
+        lead = inv["agents"][0]
+        self.assertGreaterEqual(len(lead["skills"]), 12)                       # the Lead may use every Skill
+        rs = next(a for a in inv["agents"] if a["id"] == "research-agent")
+        self.assertEqual(sorted(s["name"] for s in rs["skills"]), ["agent-authoring", "role-research"])   # a teammate: only its role
+        self.assertEqual([m["server"] for m in rs["mcp"]], ["chat"])
+        self.assertTrue(all(s["enabled"] for s in rs["skills"]))
+
+    def test_toggle_skill_and_mcp_persist_in_workspace_not_in_release(self):
+        r = json.loads(self.post({"kind": "skill", "agent": "research-agent", "skill": "role-research", "enabled": False})[1])
+        rs = next(a for a in r["agents"] if a["id"] == "research-agent")
+        self.assertFalse(next(s for s in rs["skills"] if s["name"] == "role-research")["enabled"])
+        self.assertTrue(next(s for s in rs["skills"] if s["name"] == "agent-authoring")["enabled"])
+        cfg = json.loads((self.chat_dir / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual(cfg["skills"], {"research-agent": ["role-research"]})
+        self.post({"kind": "skill", "agent": "research-agent", "skill": "role-research", "enabled": True})
+        self.assertEqual(json.loads((self.chat_dir / "config.json").read_text(encoding="utf-8"))["skills"], {})
+        self.assertEqual(self.post({"kind": "mcp", "agent": "qa-validator", "server": "chat", "enabled": False})[0], 200)
+        qa = next(a for a in self.inv()["agents"] if a["id"] == "qa-validator")
+        self.assertFalse(qa["mcp"][0]["enabled"])
+
+    def test_refusals_unknown_locked_outside_role_and_bad_input(self):
+        for body in ({"kind": "skill", "agent": "research-agent", "skill": "team-packaging", "enabled": True},   # not its role: cannot be added
+                     {"kind": "skill", "agent": "nobody", "skill": "x", "enabled": False},
+                     {"kind": "skill", "agent": "lead", "skill": "run-team", "enabled": False},                  # locked
+                     {"kind": "mcp", "agent": "lead", "server": "chat", "enabled": False},                       # locked
+                     {"kind": "mcp_global", "server": "chat", "enabled": False},
+                     {"kind": "mcp_global", "server": "unknown", "enabled": False},
+                     {"kind": "skill", "agent": "lead", "skill": "team-brief", "enabled": "no"},
+                     {"kind": "other"}):
+            self.assertEqual(self.post(body)[0], 400, body)
+        self.assertFalse((self.chat_dir / "config.json").exists())
+
+    def test_config_write_needs_token_and_matching_origin(self):
+        body = {"kind": "skill", "agent": "lead", "skill": "team-brief", "enabled": False}
+        self.assertEqual(self.req("POST", "/api/config", {"Content-Type": "application/json"}, json.dumps(body))[0], 403)
+        self.assertEqual(self.post(body, origin=False)[0], 403)                      # a write needs a matching Origin (CSRF), same as chat
+        self.assertEqual(self.post(body)[0], 200)
+        h = {"X-Token": self.tok, "Origin": "http://evil.example", "Content-Type": "application/json"}
+        self.assertEqual(self.req("POST", "/api/config", h, json.dumps(body))[0], 403)
+        self.assertEqual(self.req("GET", "/api/config")[0], 403)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

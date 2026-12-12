@@ -39,3 +39,10 @@ written while the lead works and shows the lead's last reply on the page. The pa
 The only write endpoint is `POST /api/chat` (token + matching Origin required, <= 4000 chars); there is no file or command endpoint.
 Chat text is the user's request, but it cannot grant forbidden actions (P1 delete, push, secrets). The server stops when the terminal session ends.
 Not verified: a real Claude session using the chat tool (only the protocol, hook and page are tested with fakes).
+
+## Agent settings (Skills and MCP per agent)
+The web page has an "Agent settings" window: for the Lead and each of the 7 teammates it lists the Skills the agent owns and the MCP servers of the session, each with an on/off switch, plus a global switch per MCP connection.
+- Stored in the workspace (`.chat/config.json`, written by `web/config.py`), never in the team release. It records only what is switched OFF.
+- Enforced by the PreToolUse hook `.claude/hooks/guard_config.py` (matcher `Skill|mcp__.*`) on the next tool call. The same hook enforces the role rule: a teammate may only call Skills listed in its own agent file (Claude Code does not apply the `skills:` field to teammates, so this is a real check, not a convention).
+- Limits: switches can only turn things OFF. A Skill outside an agent's role cannot be added from the page; `run-team` and the Lead's `chat` MCP are locked on. MCP servers shown are those in the generated `.chat/mcp.json` (names only; commands and env values are never read or shown). The hook is a preference/role layer, so an unreadable config means "nothing switched off".
+- API: `GET /api/config`, `POST /api/config` (token + matching Origin, names validated against the inventory).

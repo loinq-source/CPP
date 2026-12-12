@@ -2,42 +2,63 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DEV Factory</title>
 <style nonce="{{NONCE}}">
-:root{--bg:#0b1020;--panel:rgba(18,26,48,.78);--line:rgba(148,163,184,.18);--ink:#e6ebf5;--soft:#93a1bd;--acc:#5b8cff;--ok:#34d399}
+:root{--bg:#eef2f8;--panel:#ffffff;--line:#dbe2ee;--ink:#1f2937;--soft:#64748b;--acc:#2563eb;--ok:#059669}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:radial-gradient(1200px 700px at 30% 10%,#17224a 0,var(--bg) 60%);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
-header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+body{background:linear-gradient(#f4f7fb,#e6ecf5);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+header{display:flex;align-items:center;gap:14px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 8px rgba(30,41,59,.05)}
 #sub{color:var(--soft)}
-header b{font-size:16px;letter-spacing:.04em}header .pill{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
-.pill span{border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--soft);font-size:12px;background:rgba(255,255,255,.03)}
-.pill span.on{color:var(--ok);border-color:rgba(52,211,153,.4)}
+header b{font-size:16px;letter-spacing:.05em;color:#0f172a}
+.pill{display:flex;gap:8px;flex-wrap:wrap}
+.pill span{border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--soft);font-size:12px;background:#f8fafc}
+.pill span.on{color:var(--ok);border-color:#a7f3d0;background:#ecfdf5}
 main{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,30vw,440px);gap:14px;padding:14px;min-height:0}
-#stage{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:linear-gradient(#0e1530,#0a0f22);min-height:0}
+#stage{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#e4eaf4;min-height:0;box-shadow:0 6px 24px rgba(30,41,59,.08)}
 #cv{width:100%;height:100%;display:block;cursor:grab}#cv:active{cursor:grabbing}
-.hint{position:absolute;left:14px;bottom:10px;color:var(--soft);font-size:12px;pointer-events:none}
-#card{position:absolute;right:14px;top:14px;width:250px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;backdrop-filter:blur(10px);display:none}
+.hint{position:absolute;left:14px;bottom:10px;color:#475569;font-size:12px;pointer-events:none;background:rgba(255,255,255,.75);padding:2px 10px;border-radius:99px}
+#card{position:absolute;right:14px;top:14px;width:260px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 8px 24px rgba(30,41,59,.15);display:none}
 #card h3{margin:0 0 4px;font-size:14px}#card .st{font-size:12px;color:var(--soft);margin-bottom:6px}#card ul{margin:0;padding-left:16px;font-size:12px;color:var(--soft);max-height:150px;overflow:auto}
 aside{display:grid;grid-template-rows:minmax(0,1fr) 190px;gap:14px;min-height:0}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;min-height:0}
-.box h2{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;min-height:0;box-shadow:0 6px 24px rgba(30,41,59,.06)}
+.box h2{margin:0 0 8px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
 #log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
 .m{max-width:92%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word}
-.m small{display:block;font-size:11px;opacity:.65;margin-bottom:2px}
-.user{align-self:flex-end;background:linear-gradient(135deg,#3b6cf0,#5b8cff);border-bottom-right-radius:4px}.user.unread{opacity:.65}
-.lead{align-self:flex-start;background:rgba(255,255,255,.07);border:1px solid var(--line);border-bottom-left-radius:4px}
+.m small{display:block;font-size:11px;opacity:.7;margin-bottom:2px}
+.user{align-self:flex-end;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;border-bottom-right-radius:4px}.user.unread{opacity:.7}
+.lead{align-self:flex-start;background:#f1f5f9;border:1px solid var(--line);border-bottom-left-radius:4px}
 form{display:flex;gap:8px;margin-top:10px}
-textarea{flex:1;height:58px;resize:none;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);padding:8px 10px;font:inherit}
-textarea:focus{outline:2px solid var(--acc);border-color:transparent}
-button{border:0;border-radius:12px;background:var(--acc);color:#fff;padding:0 18px;font:inherit;font-weight:600;cursor:pointer}button:hover{filter:brightness(1.1)}
+textarea{flex:1;height:58px;resize:none;border-radius:12px;border:1px solid var(--line);background:#f8fafc;color:var(--ink);padding:8px 10px;font:inherit}
+textarea:focus{outline:2px solid var(--acc);border-color:transparent;background:#fff}
+button{border:0;border-radius:12px;background:var(--acc);color:#fff;padding:0 18px;font:inherit;font-weight:600;cursor:pointer}button:hover{filter:brightness(1.08)}
 #ev{overflow:auto;font-size:12px}table{width:100%;border-collapse:collapse}td,th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
-th{color:var(--soft);font-weight:500;position:sticky;top:0;background:#121a30}
+th{color:var(--soft);font-weight:500;position:sticky;top:0;background:#fff}
 main.nochat{grid-template-columns:minmax(0,1fr)}main.nochat aside{display:none}
-#tg{margin-left:auto;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:99px;padding:4px 14px;color:var(--ink);font-weight:500}
-#tg:hover{background:rgba(255,255,255,.12)}#tg .dot{display:none;min-width:18px;height:18px;border-radius:9px;background:#f87171;color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 5px}#tg .dot.on{display:inline-block}
-header .pill{margin-left:0}
+#tg{display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:5px 14px;color:var(--ink);font-weight:500}
+#tg:hover{background:#e2e8f0}#tg .dot{display:none;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 5px}#tg .dot.on{display:inline-block}
 @media(max-width:900px){body{overflow:auto}main{grid-template-columns:1fr}#stage{height:55vh}aside{grid-template-rows:420px 190px}}
+
+header b{margin-right:4px}.pill{margin-right:auto}
+#cfgbtn{display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:5px 14px;color:var(--ink);font-weight:500}#cfgbtn:hover{background:#e2e8f0}
+#cfg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}#cfg.open{display:flex}
+#cfgp{background:#fff;border-radius:18px;width:min(900px,100%);height:min(640px,100%);display:grid;grid-template-columns:210px 1fr;grid-template-rows:auto 1fr;box-shadow:0 24px 70px rgba(15,23,42,.35);overflow:hidden}
+#cfgp header{grid-column:1/3}
+#cfgx{margin-left:auto;background:#f1f5f9;color:var(--ink);padding:5px 14px}
+#cfgl{border-right:1px solid var(--line);overflow:auto;padding:10px;display:flex;flex-direction:column;gap:4px;background:#f8fafc}
+#cfgl button{display:flex;align-items:center;gap:8px;background:transparent;color:var(--ink);text-align:left;padding:8px 10px;font-weight:500;border-radius:10px}
+#cfgl button:hover{background:#eef2f8}#cfgl button.on{background:#dbeafe;color:#1d4ed8}
+#cfgl i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+#cfgr{overflow:auto;padding:16px 20px}
+#cfgr h3{margin:0 0 2px;font-size:16px}#cfgr h4{margin:18px 0 6px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+#cfgr .note{font-size:12px;color:var(--soft);margin:4px 0}#cfgr .err{color:#dc2626;font-size:12px;min-height:16px}
+.row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.row span.nm{flex:1;font-weight:500}.row small{color:var(--soft)}
+.sw{position:relative;display:inline-block;width:40px;height:22px;flex:none}.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw span{position:absolute;inset:0;background:#cbd5e1;border-radius:99px;transition:.15s;cursor:pointer}.sw span:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw input:checked+span{background:#10b981}.sw input:checked+span:after{left:21px}.sw input:focus-visible+span{outline:2px solid var(--acc)}
+.sw.lock span{opacity:.55;cursor:not-allowed}
+@media(max-width:700px){#cfgp{grid-template-columns:1fr}#cfgl{flex-direction:row;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}}
 </style></head><body>
 <header><b>DEV&nbsp;FACTORY</b><span id="sub"></span>
 <div class="pill"><span id="p1"></span><span id="p2"></span><span id="p3"></span></div>
+<button id="cfgbtn" type="button" aria-haspopup="dialog"></button>
 <button id="tg" type="button" aria-pressed="true"><span id="tgt"></span><span class="dot" id="tgd"></span></button></header>
 <main>
 <div id="stage"><canvas id="cv"></canvas><div class="hint" id="hint"></div>
@@ -47,14 +68,18 @@ header .pill{margin-left:0}
 <form id="f"><textarea id="x" maxlength="4000" autofocus></textarea><button id="s"></button></form></div>
 <div class="box"><h2 id="t2"></h2><div id="ev"><table><thead><tr><th>UTC</th><th>Tool</th><th>Agent</th><th></th></tr></thead><tbody id="b"></tbody></table></div></div>
 </aside></main>
+<div id="cfg" role="dialog" aria-modal="true" aria-labelledby="cfgt"><div id="cfgp">
+<header><b id="cfgt"></b><button id="cfgx" type="button"></button></header>
+<div id="cfgl"></div><div id="cfgr"></div></div></div>
+
 <script nonce="{{NONCE}}">
 "use strict";
 const T = {
-  en: {show:"Show chat", hide:"Hide chat", chat:"Team chat", send:"Send", ev:"Live events", you:"You", lead:"Lead", ph:"Write your order for the team…", hint:"Drag to rotate · wheel to zoom · click a person",
+  en: {cfg:"Agent settings", cfg_t:"Agent settings: Skills and MCP", cfg_x:"Close", cfg_sk:"Skills", cfg_mcp:"MCP servers for this agent", cfg_gl:"MCP connections (all agents)", cfg_lock:"required", cfg_note:"Switches apply from the agent's next tool call (a hook blocks the call). They are stored in your workspace (.chat/config.json), never in the team release. A Skill outside an agent's own role cannot be added.", cfg_err:"Could not save", cfg_lead:"The Lead can use every Skill.", show:"Show chat", hide:"Hide chat", chat:"Team chat", send:"Send", ev:"Live events", you:"You", lead:"Lead", ph:"Write your order for the team…", hint:"Drag to rotate · wheel to zoom · click a person",
        sub:"Team Builder", idle:"Idle (no real event in the last 20 s)", work:"Working (real events)", none:"No events yet", ev_n:"events", real:"Animation follows real tool events only", msgs:"messages"},
-  vi: {show:"Hiện chat", hide:"Ẩn chat", chat:"Chat với team", send:"Gửi", ev:"Sự kiện thật", you:"Bạn", lead:"Trưởng nhóm", ph:"Viết yêu cầu giao cho team…", hint:"Kéo để xoay · cuộn để phóng to · bấm vào một người",
+  vi: {cfg:"Cài đặt agent", cfg_t:"Cài đặt agent: Skill và MCP", cfg_x:"Đóng", cfg_sk:"Skill", cfg_mcp:"MCP của agent này", cfg_gl:"Kết nối MCP (mọi agent)", cfg_lock:"bắt buộc", cfg_note:"Nút bật/tắt có hiệu lực từ lần gọi tool tiếp theo của agent (hook sẽ chặn). Lưu trong workspace (.chat/config.json), không sửa bản team. Không thể thêm Skill ngoài vai trò của agent.", cfg_err:"Không lưu được", cfg_lead:"Lead được dùng mọi Skill.", show:"Hiện chat", hide:"Ẩn chat", chat:"Chat với team", send:"Gửi", ev:"Sự kiện thật", you:"Bạn", lead:"Trưởng nhóm", ph:"Viết yêu cầu giao cho team…", hint:"Kéo để xoay · cuộn để phóng to · bấm vào một người",
        sub:"Team Builder", idle:"Đang rảnh (không có sự kiện thật trong 20 giây)", work:"Đang làm việc (theo sự kiện thật)", none:"Chưa có sự kiện", ev_n:"sự kiện", real:"Hoạt ảnh chỉ theo sự kiện thật", msgs:"tin nhắn"},
-  ja: {show:"チャットを表示", hide:"チャットを隠す", chat:"チームチャット", send:"送信", ev:"実際のイベント", you:"あなた", lead:"リーダー", ph:"チームへの依頼を書いてください…", hint:"ドラッグで回転・ホイールで拡大・人をクリック",
+  ja: {cfg:"エージェント設定", cfg_t:"エージェント設定: Skill と MCP", cfg_x:"閉じる", cfg_sk:"Skill", cfg_mcp:"このエージェントの MCP", cfg_gl:"MCP 接続（全エージェント）", cfg_lock:"必須", cfg_note:"切り替えは次のツール呼び出しから有効です（フックがブロック）。設定はワークスペース(.chat/config.json)に保存され、チーム本体は変更しません。役割外の Skill は追加できません。", cfg_err:"保存できません", cfg_lead:"リーダーはすべての Skill を使えます。", show:"チャットを表示", hide:"チャットを隠す", chat:"チームチャット", send:"送信", ev:"実際のイベント", you:"あなた", lead:"リーダー", ph:"チームへの依頼を書いてください…", hint:"ドラッグで回転・ホイールで拡大・人をクリック",
        sub:"Team Builder", idle:"待機中（直近20秒に実イベントなし）", work:"作業中（実イベント）", none:"イベントなし", ev_n:"件", real:"アニメーションは実イベントのみに連動", msgs:"件"}
 };
 const ROLES = [
@@ -74,7 +99,7 @@ let L = T.en, lang = "en", lastKey = "", events = [], chat = [], picked = null;
 /* ---------- tiny 3D engine (no libraries): orbit camera, perspective, painter's algorithm ---------- */
 const cv = $("cv"), g = cv.getContext("2d");
 let W = 0, H = 0, dpr = 1;
-const cam = {yaw: .35, pitch: .5, dist: 16.5, tx: 0, ty: .8, tz: 0};
+const cam = {yaw: .38, pitch: .5, dist: 21, tx: 0, ty: .9, tz: 1};
 function resize(){ dpr = Math.min(devicePixelRatio || 1, 2); const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; }
 addEventListener("resize", resize);
 function project(p){
@@ -85,43 +110,54 @@ function project(p){
   const f = Math.min(W, H * 1.35) * 1.05, k = f / Math.max(z2, .1);
   return {x: W / 2 + x1 * k, y: H * .55 - y1 * k, z: z2, k};
 }
+function camPos(){ const D = cam.dist * Math.cos(cam.pitch); return {x: cam.tx - D * Math.sin(cam.yaw), z: cam.tz - D * Math.cos(cam.yaw)}; }
 const shade = (hex, s) => { const n = parseInt(hex.slice(1), 16); const c = v => Math.max(0, Math.min(255, Math.round(v * s))); return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`; };
-let faces = [], sprites = [];
-function addPoly(pts, color, light, alpha){ const q = pts.map(project); if (q.some(p => p.z < .3)) return;
-  faces.push({q, z: q.reduce((a, p) => a + p.z, 0) / q.length, fill: shade(color, light), a: alpha == null ? 1 : alpha}); }
-function box(cx, cy, cz, sx, sy, sz, color){
-  const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy, y1 = cy + sy, z0 = cz - sz / 2, z1 = cz + sz / 2;
-  addPoly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], color, 1.15);
-  addPoly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], color, .85);
-  addPoly([[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], color, .7);
-  addPoly([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], color, .6);
-  addPoly([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], color, .65);
+const hs = n => { n = Math.sin(n * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); };
+let bg = [], items = [];
+function quad(list, pts, color, light, alpha, bias){
+  const q = pts.map(project); if (q.some(p => p.z < .3)) return;
+  const fill = shade(color, light), a = alpha == null ? 1 : alpha, isBg = list === bg;
+  list.push({z: q.reduce((s, p) => s + p.z, 0) / q.length - (bias || 0), draw(){ g.globalAlpha = a; g.fillStyle = fill; g.strokeStyle = isBg ? fill : "rgba(15,23,42,.14)"; g.lineWidth = isBg ? .7 : 1;
+    g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill(); g.stroke(); g.globalAlpha = 1; }});
+}
+const addPoly = (pts, c, l, a, b) => quad(items, pts, c, l, a, b), bgPoly = (pts, c, l, a) => quad(bg, pts, c, l, a);
+function box(cx, cy, cz, sx, sy, sz, color, list){
+  const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy, y1 = cy + sy, z0 = cz - sz / 2, z1 = cz + sz / 2, tmp = [], L = list || items;
+  const faces = [[[[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], 1.1], [[[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], .95],
+    [[[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], .8], [[[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], .72], [[[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], .82]];
+  for (const [pts, l] of faces) quad(tmp, pts, color, l);
+  if (L === bg) tmp.sort((a, b) => b.z - a.z);
+  tmp.forEach(f => L.push(f));
 }
 function cyl(cx, cy, cz, r, h, color, seg){
-  seg = seg || 14;
+  seg = seg || 12;
   for (let i = 0; i < seg; i++){ const a0 = i / seg * 6.2832, a1 = (i + 1) / seg * 6.2832, am = (a0 + a1) / 2;
     const p0 = [cx + Math.cos(a0) * r, cz + Math.sin(a0) * r], p1 = [cx + Math.cos(a1) * r, cz + Math.sin(a1) * r];
-    addPoly([[p0[0], cy, p0[1]], [p1[0], cy, p1[1]], [p1[0], cy + h, p1[1]], [p0[0], cy + h, p0[1]]], color, .7 + .45 * Math.cos(am - .9)); }
+    addPoly([[p0[0], cy, p0[1]], [p1[0], cy, p1[1]], [p1[0], cy + h, p1[1]], [p0[0], cy + h, p0[1]]], color, .78 + .3 * Math.cos(am - .9)); }
   const top = []; for (let i = 0; i < seg; i++){ const a = i / seg * 6.2832; top.push([cx + Math.cos(a) * r, cy + h, cz + Math.sin(a) * r]); }
-  addPoly(top, color, 1.2);
+  addPoly(top, color, 1.1);
 }
-function sphere(cx, cy, cz, r, color){ const p = project([cx, cy, cz]); if (p.z < .3) return; sprites.push({z: p.z - .02, draw(){ const R = r * p.k;
-  const gr = g.createRadialGradient(p.x - R * .35, p.y - R * .35, R * .1, p.x, p.y, R); gr.addColorStop(0, shade(color, 1.1)); gr.addColorStop(1, shade(color, .55));
+function sphere(cx, cy, cz, r, color){ const p = project([cx, cy, cz]); if (p.z < .3) return; items.push({z: p.z, draw(){ const R = r * p.k;
+  const gr = g.createRadialGradient(p.x - R * .35, p.y - R * .35, R * .1, p.x, p.y, R); gr.addColorStop(0, shade(color, 1.12)); gr.addColorStop(1, shade(color, .72));
   g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, R, 0, 6.2832); g.fill(); }}); }
-function label(text, x, y, z, color, big){ const p = project([x, y, z]); if (p.z < .3) return; sprites.push({z: p.z - .05, draw(){
-  g.font = (big ? 700 : 600) + " " + Math.max(10, Math.min(15, 13 * p.k / 38)) + "px system-ui"; const w = g.measureText(text).width + 14, h = 20;
-  g.fillStyle = "rgba(8,12,28,.78)"; g.strokeStyle = color; g.lineWidth = 1; g.beginPath(); g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 10); g.fill(); g.stroke();
-  g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, p.x, p.y + 1); }}); }
-function bubble(text, x, y, z){ const p = project([x, y, z]); if (p.z < .3) return; sprites.push({z: p.z - .06, draw(){
+function label(text, x, y, z, color, big, work){ const p = project([x, y, z]); if (p.z < .3) return; items.push({z: -100, draw(){
+  g.font = (big ? 700 : 600) + " " + Math.max(10, Math.min(14, 12.5 * p.k / 38)) + "px system-ui"; const w = g.measureText(text).width + 26, h = 21;
+  g.save(); g.shadowColor = "rgba(15,23,42,.22)"; g.shadowBlur = 8; g.shadowOffsetY = 2; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 11); g.fill(); g.restore();
+  g.fillStyle = work ? "#10b981" : color; g.beginPath(); g.arc(p.x - w / 2 + 11, p.y, 4, 0, 6.2832); g.fill();
+  g.fillStyle = "#1f2937"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(text, p.x - w / 2 + 20, p.y + 1); }}); }
+function bubble(text, x, y, z){ const p = project([x, y, z]); if (p.z < .3) return; items.push({z: -101, draw(){
   g.font = "12px system-ui"; const t = text.length > 46 ? text.slice(0, 45) + "…" : text, w = Math.min(260, g.measureText(t).width + 18), h = 26;
-  g.fillStyle = "rgba(255,255,255,.95)"; g.beginPath(); g.roundRect(p.x - w / 2, p.y - h, w, h, 10); g.fill();
-  g.beginPath(); g.moveTo(p.x - 5, p.y); g.lineTo(p.x + 5, p.y); g.lineTo(p.x, p.y + 7); g.fill();
-  g.fillStyle = "#101828"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, p.x, p.y - h / 2); }}); }
+  g.save(); g.shadowColor = "rgba(15,23,42,.25)"; g.shadowBlur = 10; g.shadowOffsetY = 3; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(p.x - w / 2, p.y - h, w, h, 10); g.fill();
+  g.beginPath(); g.moveTo(p.x - 5, p.y); g.lineTo(p.x + 5, p.y); g.lineTo(p.x, p.y + 7); g.fill(); g.restore();
+  g.fillStyle = "#1f2937"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, p.x, p.y - h / 2); }}); }
+function shadow(cx, cz, sx, sz, a){ bgPoly([[cx - sx / 2, .01, cz - sz / 2], [cx + sx / 2, .01, cz - sz / 2], [cx + sx / 2, .01, cz + sz / 2], [cx - sx / 2, .01, cz + sz / 2]], "#000000", 1, a); }
 
-/* ---------- scene: round table, lead in front, seven workstations on an arc behind it ---------- */
-const POS = {lead: {x: 0, z: -3.7}};
-const USER = {id: "user", c: "#7dd3fc", x: 3.1, z: -3.4, n: {en: "You", vi: "Bạn", ja: "あなた"}};
-for (let i = 1; i <= 7; i++){ const a = Math.PI * (0.08 + (i - 1) * 0.84 / 6); POS[ROLES[i].id] = {x: -Math.cos(a) * 5.4, z: Math.sin(a) * 4.6 + .2}; }
+/* ---------- the office: room, furniture, people ---------- */
+const RX = 8, ZB = 7.5, ZF = -6, WH = 4.4;
+const POS = {}, USER = {id: "user", c: "#38bdf8", x: 3.6, z: -3.5, n: {en: "You", vi: "Bạn", ja: "あなた"}};
+POS.lead = {x: -3.4, z: -3.5};
+[[-5.1, .7], [-1.7, .7], [1.7, .7], [5.1, .7], [-3.4, 3.7], [0, 3.7], [3.4, 3.7]].forEach((p, i) => { POS[ROLES[i + 1].id] = {x: p[0], z: p[1]}; });
+const SKIN = ["#f1c9a5", "#e0ac84", "#c68b62", "#f5d5b8", "#d9a37a", "#b87a52", "#f0c8a0", "#e3b08a"], HAIR = ["#2b2118", "#5a3825", "#1c1c1f", "#8a5a2b", "#3a2a1f", "#6b4a2f", "#17120f", "#a56b3a"];
 const status = {}; let hidden = false, seen = 0;
 function derive(){
   const now = Date.now(), by = {}; ROLES.forEach(r => by[r.id] = {n: 0, work: false, last: []});
@@ -130,39 +166,96 @@ function derive(){
   for (const id in by){ const old = status[id]; by[id].pick = old && old.pick; by[id].pickR = old && old.pickR; }
   const keepUser = status.user; for (const k in status) delete status[k]; Object.assign(status, by); if (keepUser) status.user = keepUser;
 }
-function frame(t){
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); faces = []; sprites = [];
-  const s = t / 1000;
-  for (let ix = -9; ix < 9; ix++) for (let iz = -9; iz < 9; iz++) addPoly([[ix, 0, iz], [ix + 1, 0, iz], [ix + 1, 0, iz + 1], [ix, 0, iz + 1]], (ix + iz) & 1 ? "#1b2447" : "#161e3d", 1, .96);
-  cyl(0, .02, 0, 2.3, .55, "#2b3a6b"); cyl(0, .57, 0, 2.0, .06, "#4260c9");
-  for (const r of ROLES){
-    const p = POS[r.id], st = status[r.id] || (status[r.id] = {n: 0, work: false, last: []}), w = st.work, bob = Math.sin(s * (w ? 7 : 1.6) + p.x) * (w ? .07 : .025);
-    const lx = p.x, lz = p.z, sgn = r.id === "lead" ? 1 : -1;
-    const ring = [], rr = .95 + (w ? .12 * Math.sin(s * 5) : 0); for (let i = 0; i < 20; i++){ const a = i / 20 * 6.2832; ring.push([lx + Math.cos(a) * rr, .03, lz + Math.sin(a) * rr]); }
-    addPoly(ring, w ? "#34d399" : r.c, w ? 1.1 : .42, w ? .55 : .35);
-    if (r.id !== "lead"){ box(lx, 0, lz + .9, 1.6, .8, .8, "#33406f"); box(lx, .8, lz + 1.15, .85, .55, .08, "#0a0f22"); box(lx, .86, lz + 1.1, .72, .42, .03, w ? "#34d399" : "#3b4a7a"); }
-    cyl(lx, bob, lz, .3, .78, r.c); cyl(lx, .78 + bob, lz, .12, .1, r.c, 8);
-    sphere(lx, 1.22 + bob, lz, .27, "#f5d0b0");
-    sphere(lx - .1, 1.26 + bob, lz + sgn * .22, .035, "#101828"); sphere(lx + .1, 1.26 + bob, lz + sgn * .22, .035, "#101828");
-    label((r.n[lang] || r.n.en) + (st.n ? " · " + st.n : ""), lx, 1.95 + bob, lz, w ? "#34d399" : r.c, r.id === "lead");
-    if (w) sprites.push({z: 0, draw(){ const q = project([lx, 1.7 + bob, lz]); g.fillStyle = "#34d399"; for (let i = 0; i < 3; i++){ g.globalAlpha = .35 + .65 * (((s * 3) | 0) % 3 === i); g.beginPath(); g.arc(q.x - 10 + i * 10, q.y - 6, 3, 0, 6.2832); g.fill(); } g.globalAlpha = 1; }});
-    if (r.id === "lead"){ const m = [...chat].reverse().find(x => x.from === "lead"); if (m) bubble(m.text.replace(/\s+/g, " "), lx, 2.4 + bob, lz); }
-    st.pick = project([lx, .9, lz]); st.pickR = .8 * st.pick.k;
+const wallPts = (w, u0, u1, v0, v1) => w === "b" ? [[u0, v0, ZB], [u1, v0, ZB], [u1, v1, ZB], [u0, v1, ZB]] : w === "f" ? [[u0, v0, ZF], [u1, v0, ZF], [u1, v1, ZF], [u0, v1, ZF]]
+  : [[w === "l" ? -RX : RX, v0, u0], [w === "l" ? -RX : RX, v0, u1], [w === "l" ? -RX : RX, v1, u1], [w === "l" ? -RX : RX, v1, u0]];
+const wq = (w, u0, u1, v0, v1, c, l, a) => bgPoly(wallPts(w, u0, u1, v0, v1), c, l == null ? 1 : l, a);
+function windowOn(w, u0, u1, v0, v1){
+  wq(w, u0 - .12, u1 + .12, v0 - .12, v1 + .12, "#ffffff", .98); wq(w, u0, u1, v0, v1, "#d9effc"); wq(w, u0, u1, (v0 + v1) / 2, v1, "#a9d6f5");
+  wq(w, u0, u1, v0, v0 + .16, "#7fc08a", 1); wq(w, (u0 + u1) / 2 - .04, (u0 + u1) / 2 + .04, v0, v1, "#ffffff"); wq(w, u0, u1, (v0 + v1) / 2 - .04, (v0 + v1) / 2 + .04, "#ffffff");
+  wq(w, u0 - .2, u1 + .2, v0 - .2, v0 - .12, "#e7e1d4");
+}
+function room(s){
+  const c = camPos();
+  // wooden floor: planks along z, seams shifted per plank
+  for (let ix = -RX; ix < RX; ix++){ const len = 3.375, off = ((ix + RX) * 1.37) % len;
+    let k = 0; for (let z0 = ZF - off; z0 < ZB; z0 += len, k++){ const a = Math.max(z0, ZF), b = Math.min(z0 + len, ZB); if (b <= a) continue;
+      bgPoly([[ix, 0, a], [ix + 1, 0, a], [ix + 1, 0, b], [ix, 0, b]], (ix + k) & 1 ? "#cfa878" : "#c79f6e", 1 + (hs(ix * 7 + k) - .5) * .06); } }
+  // rug under the working area
+  bgPoly([[-6.8, .006, -1.2], [6.8, .006, -1.2], [6.8, .006, 5.6], [-6.8, .006, 5.6]], "#a9b8d3", 1);
+  bgPoly([[-6.55, .007, -.95], [6.55, .007, -.95], [6.55, .007, 5.35], [-6.55, .007, 5.35]], "#d5deef", 1);
+  const wallOK = {b: c.z < ZB, f: c.z > ZF, l: c.x > -RX, r: c.x < RX};
+  if (wallOK.b){ wq("b", -RX, RX, 0, WH, "#f4efe5"); wq("b", -RX, RX, WH - .35, WH, "#dce5f2"); wq("b", -RX, RX, 0, .25, "#e4dccb");
+    wq("b", -6.7, -2.1, 1.15, 3.55, "#c9ced8"); wq("b", -6.6, -2.2, 1.25, 3.45, "#fbfcfe");                       // whiteboard
+    const cols = ["#fde68a", "#fbcfe8", "#bbf7d0", "#bfdbfe"], head = ["TODO", "DOING", "DONE"];
+    for (let c3 = 0; c3 < 3; c3++){ const u = -6.4 + c3 * 1.4; wq("b", u, u + 1.2, 3.1, 3.18, "#94a3b8"); for (let r = 0; r < 3; r++){ if (c3 === 2 && r === 2) continue; if (hs(c3 * 5 + r) < .25) continue;
+      wq("b", u + .05 + (r % 2) * .05, u + .55 + (r % 2) * .05, 2.55 - r * .5, 2.95 - r * .5, cols[(c3 + r) % 4], 1); } }
+    windowOn("b", -1.3, 1.5, 1.3, 3.6); windowOn("b", 2.4, 5.2, 1.3, 3.6);
+    const cl = [6.5, 3.0]; const ring = [], inner = []; for (let i = 0; i < 20; i++){ const a = i / 20 * 6.2832; ring.push([cl[0] + Math.cos(a) * .42, cl[1] + Math.sin(a) * .42, ZB]); inner.push([cl[0] + Math.cos(a) * .34, cl[1] + Math.sin(a) * .34, ZB]); }
+    bgPoly(ring, "#334155", 1); bgPoly(inner, "#ffffff", 1);
+    const ang = s * .05, ang2 = s * .6; bgPoly([[cl[0] - .015, cl[1], ZB], [cl[0] + Math.sin(ang) * .3 - .015, cl[1] + Math.cos(ang) * .3, ZB], [cl[0] + Math.sin(ang) * .3 + .015, cl[1] + Math.cos(ang) * .3, ZB], [cl[0] + .015, cl[1], ZB]], "#1f2937", 1);
+    bgPoly([[cl[0] - .01, cl[1], ZB], [cl[0] + Math.sin(ang2) * .24 - .01, cl[1] + Math.cos(ang2) * .24, ZB], [cl[0] + Math.sin(ang2) * .24 + .01, cl[1] + Math.cos(ang2) * .24, ZB], [cl[0] + .01, cl[1], ZB]], "#1f2937", 1); }
+  if (wallOK.l){ wq("l", ZF, ZB, 0, WH, "#ece6da"); wq("l", ZF, ZB, WH - .35, WH, "#d3dcea"); wq("l", ZF, ZB, 0, .25, "#ddd4c2"); windowOn("l", -2.8, -.2, 1.3, 3.6); windowOn("l", 1.6, 4.2, 1.3, 3.6); windowOn("l", 5.2, 7, 1.3, 3.6); }
+  if (wallOK.r){ wq("r", ZF, ZB, 0, WH, "#ece6da"); wq("r", ZF, ZB, WH - .35, WH, "#d3dcea"); wq("r", ZF, ZB, 0, .25, "#ddd4c2");
+    wq("r", -3.6, -1.9, 1.7, 3.1, "#ffffff"); wq("r", -3.45, -2.05, 1.85, 2.95, "#fcd34d"); wq("r", -3.45, -2.6, 1.85, 2.4, "#f97316");
+    wq("r", -1.4, .3, 1.7, 3.1, "#ffffff"); wq("r", -1.25, .15, 1.85, 2.95, "#bfdbfe"); wq("r", -1.0, -.1, 2.0, 2.4, "#3b82f6"); wq("r", -.9, -.3, 2.5, 2.85, "#1d4ed8"); }
+  if (wallOK.f){ wq("f", -RX, RX, 0, WH, "#f4efe5"); wq("f", -RX, RX, 0, .25, "#e4dccb"); }
+  // static furniture against walls: bookshelf (right), long counter (back-left corner is the whiteboard side)
+  if (wallOK.r){ box(RX - .4, 0, 3.4, .7, 2.5, 3.4, "#9a7552", bg);
+    for (let r = 0; r < 4; r++){ for (let zz = 1.8, i = 0; zz < 5; i++){ const bw = .1 + hs(r * 31 + i) * .12; if (zz + bw > 5.05) break; const bh = .36 + hs(r * 17 + i * 3) * .16;
+      const cols2 = ["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#0ea5e9", "#64748b"]; const y0 = .12 + r * .6, x = RX - .75;
+      bgPoly([[x, y0, zz], [x, y0, zz + bw], [x, y0 + bh, zz + bw], [x, y0 + bh, zz]], cols2[(r * 3 + i) % 7], 1); zz += bw + .02; } wq("r", 1.65, 5.15, .6 * (r + 1) - .04, .6 * (r + 1), "#7a5a3a"); } }
+  // soft shadows of everything on the floor
+  for (const id in POS){ const p = POS[id]; shadow(p.x, p.z + .95, 1.9, 1.0, .1); shadow(p.x, p.z, .9, .9, .1); }
+  shadow(USER.x, USER.z + .95, 1.6, 1.0, .1); shadow(USER.x, USER.z, .9, .9, .1); shadow(-6.7, -2, 1.5, 2.7, .1); shadow(-5.6, -2, .9, 1.4, .08);
+}
+function plant(x, z, h){ shadow(x, z, .8, .8, .12); cyl(x, 0, z, .26, .38, "#b9855f", 10); cyl(x, .38, z, .22, .03, "#4a3425", 10);
+  [[0, .75, 0, .3], [.17, .98, .05, .26], [-.16, .92, -.06, .25], [.03, 1.22, .03, .22], [-.05, 1.0, .18, .22]].forEach(([dx, dy, dz, r], i) => sphere(x + dx, dy * (h || 1) + .2, z + dz, r, ["#3f9d62", "#4cb272", "#358a55"][i % 3])); }
+function sofa(){ const x = -6.9, z = -2; box(x, 0, z, 1.0, .4, 2.6, "#6b7fa8"); box(x - .42, .4, z, .2, .6, 2.6, "#5d7096"); box(x, .4, z - 1.25, 1.0, .35, .18, "#5d7096"); box(x, .4, z + 1.25, 1.0, .35, .18, "#5d7096");
+  box(x + .05, .4, z - .5, .55, .14, .8, "#8aa0cc"); box(x + .05, .4, z + .5, .55, .14, .8, "#8aa0cc"); box(-5.6, 0, z, .8, .38, 1.4, "#b08a5e"); cyl(-5.6, .38, z + .3, .09, .12, "#ffffff", 8); }
+function cooler(x, z){ shadow(x, z, .7, .7, .12); box(x, 0, z, .5, .9, .5, "#e5e7eb"); cyl(x, .9, z, .2, .5, "#93c5fd", 10); box(x, .9, z - .26, .2, .05, .02, "#2563eb"); }
+function workstation(r, i, p, s, o){
+  o = o || {};
+  const px = p.x, pz = p.z, st = status[r.id] || (status[r.id] = {n: 0, work: false, last: []}), work = st.work, wide = o.wide || 1.7;
+  const bob = Math.sin(s * (work ? 6 : 1.4) + px) * (work ? .018 : .01), sw = work ? 0 : Math.sin(s * .7 + i) * .035;
+  const chair = o.chair || "#3b4a66", shirt = r.c, skin = SKIN[i % 8], hair = HAIR[(i * 3 + 1) % 8];
+  // desk (light wood) with side panels and a back panel
+  box(px - wide / 2 + .05, 0, pz + .95, .06, .72, .75, "#8d6e4c"); box(px + wide / 2 - .05, 0, pz + .95, .06, .72, .75, "#8d6e4c"); box(px, .25, pz + 1.3, wide - .1, .47, .04, "#a98860");
+  box(px, .72, pz + .95, wide, .05, .85, "#d2ad82");
+  // keyboard, mouse, mug
+  box(px, .77, pz + .66, .5, .025, .16, "#eef1f6"); box(px + .42, .77, pz + .68, .08, .025, .12, "#eef1f6"); cyl(px - .62, .77, pz + .85, .055, .1, "#ffffff", 8);
+  if (o.laptop){ box(px, .77, pz + .9, .5, .02, .34, "#cfd5df"); box(px, .79, pz + 1.08, .5, .32, .02, "#1c2333"); addPoly([[px - .23, .81, pz + 1.065], [px + .23, .81, pz + 1.065], [px + .23, 1.07, pz + 1.065], [px - .23, 1.07, pz + 1.065]], "#8fb0ec", 1, .05); }
+  else {
+    box(px, .77, pz + 1.12, .3, .02, .2, "#222a38"); box(px, .77, pz + 1.12, .06, .22, .06, "#222a38"); box(px, .98, pz + 1.12, .74, .46, .05, "#1b2230");
+    const zf = pz + 1.093;
+    addPoly([[px - .34, 1.0, zf], [px + .34, 1.0, zf], [px + .34, 1.42, zf], [px - .34, 1.42, zf]], work ? "#0f2a26" : "#3b4b66", 1, 1, .06);
+    if (work){ const tick = Math.floor(s * 1.6); for (let k = 0; k < 6; k++){ const wd = .12 + (hs(k * 9 + tick * 3 + i) * 4 | 0) * .1, y = 1.37 - k * .062, ind = (k % 3) * .06;
+      addPoly([[px - .3 + ind, y, zf - .002], [px - .3 + ind + wd, y, zf - .002], [px - .3 + ind + wd, y + .028, zf - .002], [px - .3 + ind, y + .028, zf - .002]], ["#7ee787", "#79c0ff", "#f2cc60"][k % 3], 1, 1, .08); } }
+    else addPoly([[px - .06, 1.14, zf - .002], [px + .06, 1.14, zf - .002], [px + .06, 1.18, zf - .002], [px - .06, 1.18, zf - .002]], "#94a3b8", 1, 1, .08);
   }
-  { const ux = USER.x, uz = USER.z, um = [...chat].reverse().find(x => x.from === "user"), bob = Math.sin(s * 1.4) * .025;
-    const ring = []; for (let i = 0; i < 20; i++){ const a = i / 20 * 6.2832; ring.push([ux + Math.cos(a) * .95, .03, uz + Math.sin(a) * .95]); }
-    addPoly(ring, USER.c, .5, .4);
-    box(ux, 0, uz, .62, .78, .5, USER.c); sphere(ux, 1.22 + bob, uz, .27, "#f1d3b8");
-    sphere(ux - .1, 1.26 + bob, uz + .22, .035, "#101828"); sphere(ux + .1, 1.26 + bob, uz + .22, .035, "#101828");
-    label(USER.n[lang] || USER.n.en, ux, 1.95 + bob, uz, USER.c, false);
-    if (um) bubble(um.text.replace(/\s+/g, " "), ux, 2.4 + bob, uz);
-    status.user = status.user || {n: 0, work: false, last: []}; status.user.pick = project([ux, .9, uz]); status.user.pickR = .8 * status.user.pick.k; }
+  // chair (seen from behind), then the person on it
+  cyl(px, .02, pz, .3, .04, "#2f3542", 10); cyl(px, .05, pz, .04, .38, "#3b4252", 6); box(px, .42, pz, .56, .09, .52, chair); box(px, .5, pz - .26, .54, .5, .08, chair);
+  box(px + sw, .56 + bob, pz + .1, .5, .62, .3, shirt);
+  for (const side of [-1, 1]){ const dy = work ? Math.sin(s * 16 + side * 2) * .018 : 0; box(px + sw + side * .32, .78 + dy, pz + .42, .11, .11, .55, shirt); sphere(px + side * .22, .8 + dy, pz + .7, .06, skin); }
+  sphere(px + sw, 1.4 + bob, pz + .1, .19, skin); sphere(px + sw, 1.44 + bob, pz + .04, .2, hair);
+  label((r.n[lang] || r.n.en) + (st.n ? " · " + st.n : ""), px, 1.95 + bob, pz, r.c, r.id === "lead", work);
+  if (work) { const q = project([px, 1.62 + bob, pz + .1]); items.push({z: -102, draw(){ g.fillStyle = "#10b981"; for (let k = 0; k < 3; k++){ g.globalAlpha = .3 + .7 * (((s * 3) | 0) % 3 === k); g.beginPath(); g.arc(q.x - 9 + k * 9, q.y - 20, 3, 0, 6.2832); g.fill(); } g.globalAlpha = 1; }}); }
+  st.pick = project([px, 1.0, pz]); st.pickR = .8 * st.pick.k;
+}
+function frame(t){
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#e9eef7"); gr.addColorStop(1, "#d3dcea"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  bg = []; items = []; const s = t / 1000;
+  room(s); plant(-7.2, 6.8, 1); plant(7.2, 6.9, 1.1); plant(-7.2, -5.3, .9); plant(7.0, -5.3, 1); sofa(); cooler(6.4, 6.6);
+  for (const r of ROLES) workstation(r, ROLES.indexOf(r), POS[r.id], s, r.id === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : null);
+  workstation({id: "user", c: USER.c, n: USER.n}, 7, USER, s, {laptop: true, wide: 1.5, chair: "#475569"});
+  { const st = status.user = status.user || {n: 0, work: false, last: []}; st.pick = project([USER.x, 1.0, USER.z]); st.pickR = .8 * st.pick.k;
+    const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user");
+    if (lm) bubble(lm.text.replace(/\s+/g, " "), POS.lead.x, 2.55, POS.lead.z); if (um) bubble(um.text.replace(/\s+/g, " "), USER.x, 2.55, USER.z); }
   for (const r of ROLES.slice(1)){ const st = status[r.id]; if (!st.work) continue; const b = POS[r.id], u = (s * .8 + b.x) % 1;
-    const pa = project([0, 1, -3.7]), pb = project([b.x, 1, b.z]); sprites.push({z: 0, draw(){ g.strokeStyle = "rgba(52,211,153,.35)"; g.lineWidth = 2; g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke();
-      g.fillStyle = "#34d399"; g.beginPath(); g.arc(pa.x + (pb.x - pa.x) * u, pa.y + (pb.y - pa.y) * u, 4, 0, 6.2832); g.fill(); }}); }
-  faces.sort((a, b) => b.z - a.z);
-  for (const f of faces){ g.globalAlpha = f.a; g.fillStyle = f.fill; g.strokeStyle = "rgba(255,255,255,.06)"; g.lineWidth = 1; g.beginPath(); f.q.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill(); g.stroke(); }
-  g.globalAlpha = 1; sprites.sort((a, b) => b.z - a.z); sprites.forEach(sp => sp.draw());
+    const pa = project([POS.lead.x, 1.5, POS.lead.z]), pb = project([b.x, 1.5, b.z]); items.push({z: -50, draw(){ g.strokeStyle = "rgba(16,185,129,.45)"; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke(); g.setLineDash([]);
+      g.fillStyle = "#10b981"; g.beginPath(); g.arc(pa.x + (pb.x - pa.x) * u, pa.y + (pb.y - pa.y) * u, 4, 0, 6.2832); g.fill(); }}); }
+  { const p = project([0, 4.05, ZB]); if (p.z > .3 && camPos().z < ZB) items.push({z: 1e4, draw(){ g.font = "700 " + Math.max(12, 22 * p.k / 38) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DEV FACTORY", p.x, p.y); }}); }
+  bg.forEach(f => f.draw()); items.sort((a, b) => b.z - a.z); items.forEach(f => f.draw());
   requestAnimationFrame(frame);
 }
 let drag = null, moved = 0;
@@ -170,7 +263,7 @@ cv.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY}; m
 cv.addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
   cam.yaw -= dx * .006; cam.pitch = Math.max(.12, Math.min(1.35, cam.pitch + dy * .004)); drag = {x: e.clientX, y: e.clientY}; });
 cv.addEventListener("pointerup", e => { drag = null; if (moved < 5) pick(e); });
-cv.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(7, Math.min(28, cam.dist * (e.deltaY > 0 ? 1.08 : .92))); }, {passive: false});
+cv.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(8, Math.min(32, cam.dist * (e.deltaY > 0 ? 1.08 : .92))); }, {passive: false});
 function pick(e){ const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null;
   for (const ro of ROLES.concat([USER])){ const st = status[ro.id]; if (st && st.pick && Math.hypot(st.pick.x - x, st.pick.y - y) < st.pickR && (!best || st.pick.z < status[best.id].pick.z)) best = ro; }
   picked = best ? best.id : null; card(); }
@@ -183,7 +276,7 @@ function card(){ const c = $("card"); if (!picked){ c.style.display = "none"; re
   for (const e of st.last.slice(-8).reverse()){ const li = document.createElement("li"); li.textContent = (e.at || "").slice(11, 19) + " " + (e.tool || "") + " " + (e.target || ""); ul.appendChild(li); } }
 
 /* ---------- data + chat ---------- */
-function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = L.hint; $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); }
+function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = L.hint; $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); }
 function pills(){ const n = Object.values(status).filter(s => s.work).length; $("p1").textContent = L.real; $("p2").textContent = events.length + " " + L.ev_n; $("p3").textContent = chat.length + " " + L.msgs; $("p3").className = chat.length ? "on" : ""; $("p2").className = n ? "on" : ""; }
 async function loadChat(){
   const r = await fetch("/api/chat", {headers: {"X-Token": tok}}); if (!r.ok) return;
@@ -211,6 +304,37 @@ function chatToggle(){ $("tgt").textContent = hidden ? L.show : L.hide; $("tg").
 function badge(){ const n = hidden ? chat.filter(m => m.from === "lead").length - seen : 0; const d = $("tgd"); d.textContent = String(n); d.className = "dot" + (n > 0 ? " on" : ""); }
 $("tg").addEventListener("click", () => { hidden = !hidden; try { localStorage.setItem("chatHidden", hidden ? "1" : "0"); } catch (e) {} chatToggle(); });
 try { hidden = localStorage.getItem("chatHidden") === "1"; } catch (e) {}
+/* ---------- agent settings: Skills and MCP per agent, switched on/off (enforced by .claude/hooks/guard_config.py) ---------- */
+let cfg = null, cfgAgent = "lead", cfgErr = "";
+function sw(on, locked, fn){ const l = document.createElement("label"), i = document.createElement("input"), s = document.createElement("span"); l.className = "sw" + (locked ? " lock" : "");
+  i.type = "checkbox"; i.checked = on; i.disabled = locked; i.addEventListener("change", () => fn(i.checked)); l.append(i, s); return l; }
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+async function loadCfg(){ const r = await fetch("/api/config", {headers: {"X-Token": tok}}); if (!r.ok) return; cfg = await r.json(); drawCfg(); }
+async function setCfg(body){ const r = await fetch("/api/config", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (r.ok){ cfg = await r.json(); cfgErr = ""; } else cfgErr = L.cfg_err; drawCfg(); }
+function drawCfg(){
+  $("cfgt").textContent = L.cfg_t; $("cfgx").textContent = L.cfg_x; $("cfgbtn").textContent = L.cfg; if (!cfg) return;
+  const nameOf = id => (ROLES.find(r => r.id === id).n[lang] || id), colOf = id => ROLES.find(r => r.id === id).c;
+  const list = $("cfgl"); list.textContent = "";
+  for (const a of cfg.agents.slice().sort((x, y) => ROLES.findIndex(r => r.id === x.id) - ROLES.findIndex(r => r.id === y.id))){ const b = el("button"); b.type = "button"; b.className = a.id === cfgAgent ? "on" : ""; const d = el("i"); d.style.background = colOf(a.id); b.append(d, document.createTextNode(nameOf(a.id)));
+    b.addEventListener("click", () => { cfgAgent = a.id; drawCfg(); }); list.appendChild(b); }
+  const a = cfg.agents.find(x => x.id === cfgAgent) || cfg.agents[0], box = $("cfgr"); box.textContent = "";
+  box.appendChild(el("h3", "", nameOf(a.id) + " · " + a.id)); if (a.kind === "lead") box.appendChild(el("div", "note", L.cfg_lead));
+  box.appendChild(el("h4", "", L.cfg_sk + " (" + a.skills.length + ")"));
+  for (const s of a.skills){ const r = el("div", "row"); r.append(el("span", "nm", s.name), s.locked ? el("small", "", L.cfg_lock) : document.createTextNode(""),
+    sw(s.enabled, s.locked, on => setCfg({kind: "skill", agent: a.id, skill: s.name, enabled: on}))); box.appendChild(r); }
+  box.appendChild(el("h4", "", L.cfg_mcp));
+  for (const m of a.mcp){ const r = el("div", "row"); r.append(el("span", "nm", m.server), m.locked ? el("small", "", L.cfg_lock) : document.createTextNode(""),
+    sw(m.enabled, m.locked, on => setCfg({kind: "mcp", agent: a.id, server: m.server, enabled: on}))); box.appendChild(r); }
+  box.appendChild(el("h4", "", L.cfg_gl));
+  for (const m of cfg.mcp){ const r = el("div", "row"); r.append(el("span", "nm", m.server), m.locked ? el("small", "", L.cfg_lock) : document.createTextNode(""),
+    sw(m.enabled, m.locked, on => setCfg({kind: "mcp_global", server: m.server, enabled: on}))); box.appendChild(r); }
+  box.appendChild(el("div", "err", cfgErr)); box.appendChild(el("div", "note", L.cfg_note));
+}
+$("cfgbtn").addEventListener("click", () => { $("cfg").classList.add("open"); loadCfg(); });
+$("cfgx").addEventListener("click", () => $("cfg").classList.remove("open"));
+$("cfg").addEventListener("click", e => { if (e.target === $("cfg")) $("cfg").classList.remove("open"); });
+addEventListener("keydown", e => { if (e.key === "Escape") $("cfg").classList.remove("open"); });
 new ResizeObserver(resize).observe($("stage"));
 words("en"); chatToggle(); resize(); derive(); loadChat(); loadEvents(); setInterval(loadChat, 1500); setInterval(loadEvents, 2500); requestAnimationFrame(frame);
 </script></body></html>
