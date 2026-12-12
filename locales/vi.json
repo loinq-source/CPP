@@ -1,6 +1,6 @@
 {
   "menu": "AGENT TEAM SETUP\n[1] Cài DEV Team - Team Builder\n[2] Mở DEV Team\n[3] Cập nhật DEV Team / bộ cài đặt\n[4] Sửa chữa / Tiếp tục DEV Team\n[5] Gỡ cài đặt\n[0] Thoát",
-  "setup_title": "CÀI ĐẶT — xem trước (không có thay đổi nào được ghi trước khi bạn xác nhận)",
+  "setup_title": "CÀI ĐẶT — nội dung đang được cài",
   "confirm_prompt": "[C] Xác nhận / [B] Quay lại / [X] Hủy: ",
   "invalid": "Lựa chọn không hợp lệ.",
   "cancelled": "Đã hủy. Không có thay đổi nào được thực hiện.",

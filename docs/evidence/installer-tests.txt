@@ -1,4 +1,4 @@
-# 2026-12-12T12:31:35Z tests/test_installer.py
+# 2026-12-12T13:04:24Z tests/test_installer.py
 test_boot01_02_entrypoints (__main__.TestBundle.test_boot01_02_entrypoints) ... ok
 test_lead01_leader_dir_rejected (__main__.TestBundle.test_lead01_leader_dir_rejected) ... ok
 test_lead02_manifest_has_seven_no_leader (__main__.TestBundle.test_lead02_manifest_has_seven_no_leader) ... ok
@@ -39,6 +39,7 @@ test_uninstall_when_not_installed (__main__.TestUninstall.test_uninstall_when_no
 test_claude_folder_dialog_accepts_only_own_dot_claude (__main__.TestWindowsSupport.test_claude_folder_dialog_accepts_only_own_dot_claude) ... ok
 test_find_bash_is_plain_bash_on_posix (__main__.TestWindowsSupport.test_find_bash_is_plain_bash_on_posix) ... ok
 test_find_bash_never_uses_wsl_launcher (__main__.TestWindowsSupport.test_find_bash_never_uses_wsl_launcher) ... ok
+test_install_update_repair_ask_nothing (__main__.TestWindowsSupport.test_install_update_repair_ask_nothing) ... ok
 test_installer_menu_update_and_remove_installer (__main__.TestWindowsSupport.test_installer_menu_update_and_remove_installer) ... ok
 test_launcher_scripts_exist_and_are_not_admin_only (__main__.TestWindowsSupport.test_launcher_scripts_exist_and_are_not_admin_only) ... ok
 test_locale_menus_have_real_newlines (__main__.TestWindowsSupport.test_locale_menus_have_real_newlines) ... ok
@@ -48,23 +49,28 @@ test_one_shortcut_installed_old_three_cleaned_and_removed_with_ledger (__main__.
 test_reinstall_recreates_missing_shortcuts_without_touching_unowned (__main__.TestWindowsSupport.test_reinstall_recreates_missing_shortcuts_without_touching_unowned) ... ok
 test_running_the_team_offers_update_when_installer_folder_has_another_build (__main__.TestWindowsSupport.test_running_the_team_offers_update_when_installer_folder_has_another_build) ... ok
 test_shortcut_spec_per_platform (__main__.TestWindowsSupport.test_shortcut_spec_per_platform) ... ok
+test_single_consent_when_the_team_starts (__main__.TestWindowsSupport.test_single_consent_when_the_team_starts) ... ok
 test_version_command_reports_state_and_setup_folder (__main__.TestWindowsSupport.test_version_command_reports_state_and_setup_folder) ... ok
 test_workspace_and_installer_folder_are_found_without_typing_paths (__main__.TestWindowsSupport.test_workspace_and_installer_folder_are_found_without_typing_paths) ... ok
 
 ----------------------------------------------------------------------
-Ran 49 tests in 95.103s
+Ran 51 tests in 61.557s
 
 OK (skipped=2)
+Applying: action=update
 
-A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-tzuawo7j\pkg): version 9.9.9, installed 1.0.0.
+A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-6gpe6db5\pkg): version 9.9.9, installed 1.0.0.
+Updating it now (no question asked).
 
-A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-tzuawo7j\pkg): version 9.9.9, installed 1.0.0.
+A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-6gpe6db5\pkg): version 9.9.9, installed 1.0.0.
+Updating it now (no question asked).
+Cancelled.
 Choose where the team works (it only touches this folder):
-  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-tzuawo7j\home-v9vp11mr\DevFactory   (recommended, created if missing)
+  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-6gpe6db5\home-j1_io857\DevFactory   (recommended, created if missing)
   [2] Pick another folder in a window
   [0] Cancel
 Choose where the team works (it only touches this folder):
-  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-tzuawo7j\home-v9vp11mr\DevFactory
+  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-6gpe6db5\home-j1_io857\DevFactory
   [2] Pick another folder in a window
   [0] Cancel
   [1] a

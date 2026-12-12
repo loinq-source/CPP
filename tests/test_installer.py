@@ -584,22 +584,47 @@ class TestWindowsSupport(Base):
         src, new, old = cli.newer_build_available(self.home)
         self.assertEqual((src.name, new), ("pkg", "9.9.9"))
         calls = []
-        with mock.patch("builtins.input", lambda p="": "y"), mock.patch("manager.cli.main", lambda argv: calls.append(argv) or 0):
+        with mock.patch("builtins.input", lambda p="": self.fail("the update must not ask anything")), mock.patch("manager.cli.main", lambda argv: calls.append(argv) or 0):
             cli._offer_update(self.home)
         self.assertEqual(calls[0][:2], ["update", "dev-factory"])
         self.assertIn("--allow-unsigned", calls[0])
-        calls.clear()
-        with mock.patch("builtins.input", lambda p="": "n"), mock.patch("manager.cli.main", lambda argv: calls.append(argv) or 0):
+        with mock.patch("builtins.input", lambda p="": self.fail("the update must not ask anything")), mock.patch("manager.cli.main", lambda argv: 0):
             cli._offer_update(self.home)
-        self.assertEqual(calls, [])
+
+    def test_single_consent_when_the_team_starts(self):
+        self.install(checks=chk("BLOCKED"))
+        import io
+        asked = []
+        def fake_input(prompt=""):
+            asked.append(prompt)
+            return "y"
+        started = []
+        with mock.patch("builtins.input", fake_input), mock.patch("sys.stdin.isatty", lambda: True), \
+             mock.patch("manager.launch.start_factory", lambda home, ws, trial=False: started.append(trial) or 0), \
+             mock.patch("manager.cli._home", lambda: self.home):
+            cli.main(["start", "dev-factory", "--workspace", str(self.home / "DevFactory")])
+        self.assertEqual(len(asked), 1)
+        self.assertIn("toàn bộ máy tính", asked[0])               # the one question: may the team use the whole computer
+        self.assertEqual(started, [True])
+        asked.clear(); started.clear()
+        with mock.patch("builtins.input", lambda p="": "n"), mock.patch("sys.stdin.isatty", lambda: True), \
+             mock.patch("manager.launch.start_factory", lambda home, ws, trial=False: started.append(trial) or 0), \
+             mock.patch("manager.cli._home", lambda: self.home):
+            self.assertEqual(cli.main(["start", "dev-factory", "--workspace", str(self.home / "DevFactory")]), 1)
+        self.assertEqual(started, [])                             # no consent, no start
+
+    def test_install_update_repair_ask_nothing(self):
+        self.install()
+        with mock.patch("builtins.input", lambda p="": self.fail("must not ask: " + p)):
+            self.assertTrue(cli._proceed({"action": "update"}))
 
     def test_installer_menu_update_and_remove_installer(self):
         from setup import update_menu
         self.install()
         msgs = []
-        self.assertEqual(update_menu.update_installer(msgs.append, lambda p: "update-installer", self.home), 0)
+        self.assertEqual(update_menu.update_installer(msgs.append, lambda p: self.fail("no question"), self.home), 0)
         self.assertTrue(any("Manager updated" in m for m in msgs))
-        self.assertEqual(update_menu.update_installer(msgs.append, lambda p: "no", self.home), 1)
+        self.assertEqual(update_menu.update_installer(msgs.append, lambda p: self.fail("no question"), self.home), 0)   # asks nothing
         for bad in (self.home, self.home / ".claude", self.tmp):     # never home, ~/.claude or a folder that is not a Setup package
             self.assertEqual(update_menu.remove_installer(bad, msgs.append, lambda p: "remove-setup", self.home), 1)
         self.assertEqual(update_menu.remove_installer(ROOT, msgs.append, lambda p: "wrong", self.home), 1)   # wrong word: nothing deleted

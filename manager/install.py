@@ -339,8 +339,8 @@ def default_checks(ctx: dict) -> list[dict]:
     add("voice", True, "PASSED" if ok else "CONFIG_REQUIRED",
         f"voice engine for '{ctx['locale']}' " + ("installed (VieNeu-TTS, local)" if ok else
             "not installed; run `./run-team.sh voice-vi`" if ctx["locale"] in ("vi", "en") else "has no engine (deferred)"))
-    web = (rel / "web-app" / "frontend" / "package.json").is_file() and (ctx["runtime_dir"] / "web-app-build").is_dir()
-    add("web_app", True, "PASSED" if web else "CONFIG_REQUIRED", "web app " + ("built" if web else "not bundled/built"))
+    web = (rel / "web" / "server.py").is_file() and (rel / "web" / "static" / "index.html").is_file()   # the localhost page shipped with the team (no build step)
+    add("web_app", True, "PASSED" if web else "CONFIG_REQUIRED", "team web page " + ("bundled (localhost, no build needed)" if web else "missing"))
     mcp = read_json(rel / "mcp" / "servers.json", {"servers": []})
     req = [s for s in mcp.get("servers", []) if s.get("required")]
     add("mcp_required", True, "PASSED" if not req else "CONFIG_REQUIRED",

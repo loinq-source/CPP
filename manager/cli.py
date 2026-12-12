@@ -1,4 +1,4 @@
-"""agent-team CLI. Destructive operations always preview and need typed confirmation (no --yes)."""
+"""agent-team CLI. Install/update/repair/rollback run without a question; the one consent is asked when the team starts; uninstall (deleting) still needs a typed confirmation (no --yes)."""
 from __future__ import annotations
 
 import argparse
@@ -18,6 +18,22 @@ def _confirm(preview: dict) -> bool:
         return False
     print(json.dumps(preview, ensure_ascii=False, indent=2))
     return input("Type 'dev-factory' to confirm: ").strip() == "dev-factory"
+
+
+def _proceed(preview: dict) -> bool:
+    """Install / update / repair / rollback run without a question (the user decided: one consent only, asked when the team starts)."""
+    print("Applying: " + ", ".join(f"{k}={v}" for k, v in preview.items() if isinstance(v, (str, int)) and k in ("action", "from", "to", "version", "target"))[:200])
+    return True
+
+
+CONSENT = {
+    "vi": "Team DEV Factory sẽ chạy Claude Code bằng quyền tài khoản của bạn, trong thư mục đã chọn. Máy chưa có sandbox nên team có thể truy cập mọi thứ mà tài khoản của bạn truy cập được "
+          "(hook và luật chỉ là lớp bảo vệ thứ hai). Đừng dùng thư mục chứa bí mật.\nBạn có xác nhận cho team này truy cập toàn bộ máy tính để làm việc không? [y/N] ",
+    "en": "The DEV Factory team runs Claude Code with your account's rights, in the folder you chose. There is no sandbox here, so the team can reach everything your account can reach "
+          "(hooks and rules are only a second layer). Do not use a folder with secrets.\nDo you confirm that this team may access the whole computer to do its work? [y/N] ",
+    "ja": "DEV Factory チームはあなたのアカウント権限で、選んだフォルダー内で Claude Code を実行します。サンドボックスが無いため、アカウントがアクセスできるものすべてに届き得ます"
+          "（フック等は第二の防御層にすぎません）。機密のあるフォルダーは使わないでください。\nこのチームが作業のためにコンピューター全体へアクセスすることを承認しますか？ [y/N] ",
+}
 
 
 def _confirm_purge(preview: dict) -> bool:
@@ -198,8 +214,8 @@ def _offer_update(home: Path) -> None:
         return
     src, new, old = found
     print(f"\nA newer build of the team is in your installer folder ({src}): version {new}, installed {old}.")
-    if input("Update the team now before running it? [Y/n] ").strip().lower() in ("", "y", "yes"):
-        main(["update", "dev-factory", "--bundle", str(src / "bundles" / "dev-factory"), "--lock", str(src / "bundle.lock.json"), "--allow-unsigned"])
+    print("Updating it now (no question asked).")
+    main(["update", "dev-factory", "--bundle", str(src / "bundles" / "dev-factory"), "--lock", str(src / "bundle.lock.json"), "--allow-unsigned"])
 
 
 def _menu(home: Path) -> int:
@@ -280,25 +296,24 @@ def main(argv=None) -> int:
                     return 1
             inst = Registry(check_install_target(home)).get()
             if not trial and sys.stdin.isatty() and inst and inst["state"] in ("CONFIG_REQUIRED", "BLOCKED"):
-                print("The DEV Team is NOT READY: strict isolation (sandbox/ACL) is unverified.\n"
-                      "A trial run is protected only by permission prompts, deny rules and hooks (a second layer, not a sandbox).\n"
-                      "Do not use a folder with secrets or important data. The install state is not changed.")
-                if input("Run the trial with this risk? [y/N] ").strip().lower() not in ("y", "yes"):
+                # The one and only question of the whole flow (install and update ask nothing).
+                lang = inst.get("locale") if inst.get("locale") in CONSENT else "vi"
+                if input(CONSENT[lang]).strip().lower() not in ("y", "yes", "c", "co", "có"):
                     print("Cancelled.")
                     return 1
                 trial = True
             return start_factory(home, ws, trial=trial)
         elif args.cmd == "update":
             from .update import update_factory
-            r = update_factory(args.bundle, args.lock, home, confirm=_confirm, allow_unsigned=args.allow_unsigned)
+            r = update_factory(args.bundle, args.lock, home, confirm=_proceed, allow_unsigned=args.allow_unsigned)
             print(json.dumps({k: v for k, v in r.items() if k != "checks"}, ensure_ascii=False, indent=2))
         elif args.cmd == "repair":
             from .repair import repair_factory
-            r = repair_factory(home, args.bundle, args.lock, confirm=_confirm, allow_unsigned=args.allow_unsigned)
+            r = repair_factory(home, args.bundle, args.lock, confirm=_proceed, allow_unsigned=args.allow_unsigned)
             print(json.dumps(r, ensure_ascii=False, indent=2, default=str))
         elif args.cmd == "rollback":
             from .rollback import rollback_factory
-            print(json.dumps(rollback_factory(home, confirm=_confirm), ensure_ascii=False, indent=2))
+            print(json.dumps(rollback_factory(home, confirm=_proceed), ensure_ascii=False, indent=2))
         elif args.cmd == "uninstall":
             from .uninstall import uninstall_factory
             r = uninstall_factory(home, purge=args.purge, confirm=_confirm, confirm_purge=_confirm_purge)

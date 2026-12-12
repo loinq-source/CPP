@@ -26,7 +26,7 @@ bash install.sh
 ```
 
 1. Chọn ngôn ngữ (VI / EN / JA).
-2. Chọn `[1] Setup DEV Team - Team Builder`, đọc phần xem trước, rồi xác nhận (`C`). Chưa xác nhận thì chưa có gì được ghi.
+2. Chọn `[1] Setup DEV Team - Team Builder`, cài đặt chạy luôn, không hỏi gì. Câu hỏi duy nhất là lúc mở team: "Bạn có xác nhận cho team này truy cập toàn bộ máy tính để làm việc không? [y/N]". Cập nhật và sửa chữa cũng không hỏi; chỉ việc gỡ (xóa) mới bắt gõ xác nhận.
 3. Setup cài Manager và Factory vào `~/.claude/agent-team/` và báo trạng thái kèm bằng chứng từng kiểm tra.
 
 Bundle chưa ký (bản phát triển) bị từ chối mặc định. Chỉ khi chấp nhận rủi ro mới bật: `AGENT_TEAM_ALLOW_UNSIGNED=1 bash install.sh`.
@@ -73,7 +73,7 @@ $M uninstall dev-factory            # giữ data/ và backups/
 $M uninstall dev-factory --purge    # xóa cả data/backups sau khi xác nhận riêng
 ```
 
-Mọi thao tác thay đổi đều hiện xem trước và cần bạn gõ xác nhận; không có cờ `--yes`. Gỡ Factory không động tới cấu hình Claude của bạn, Manager hay các Team đã tạo. Gỡ bộ Setup: `bash scripts/remove_setup.sh`.
+Cài, cập nhật, sửa chữa chạy không hỏi; thao tác xóa (gỡ) vẫn hiện xem trước và cần bạn gõ xác nhận; không có cờ `--yes`. Gỡ Factory không động tới cấu hình Claude của bạn, Manager hay các Team đã tạo. Gỡ bộ Setup: `bash scripts/remove_setup.sh`.
 
 ## 5. Giới hạn hiện tại
 

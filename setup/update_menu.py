@@ -72,9 +72,6 @@ def update_installer(out=print, inp=input, home: Path | None = None) -> int:
         return 1
     out("This refreshes the installed Manager (" + str(paths.manager) + ") with the version in this package.\n"
         "Files you changed yourself are kept. The DEV Team itself is not touched.")
-    if inp("Type 'update-installer' to confirm: ").strip() != "update-installer":
-        out("Cancelled.")
-        return 1
     recover_stale_journal(paths)
     txid = new_txid()
     with instance_lock(paths.lock_file, txid, "update-installer"):

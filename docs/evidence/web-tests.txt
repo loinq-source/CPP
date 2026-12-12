@@ -1,4 +1,4 @@
-# 2026-12-12T12:33:41Z team/dev-factory/tests/integration/test_web_server.py
+# 2026-12-12T13:02:11Z team/dev-factory/tests/integration/test_web_server.py
 test_config_write_needs_token_and_matching_origin (__main__.TestAgentSettings.test_config_write_needs_token_and_matching_origin) ... ok
 test_inventory_lists_lead_and_seven_teammates_with_own_skills_and_mcp (__main__.TestAgentSettings.test_inventory_lists_lead_and_seven_teammates_with_own_skills_and_mcp) ... ok
 test_refusals_unknown_locked_outside_role_and_bad_input (__main__.TestAgentSettings.test_refusals_unknown_locked_outside_role_and_bad_input) ... ok
@@ -20,6 +20,6 @@ test_serves_real_events_only (__main__.TestWeb.test_serves_real_events_only) ...
 test_token_required (__main__.TestWeb.test_token_required) ... ok
 
 ----------------------------------------------------------------------
-Ran 19 tests in 9.128s
+Ran 19 tests in 9.178s
 
 OK

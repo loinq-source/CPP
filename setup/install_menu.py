@@ -16,13 +16,7 @@ def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | Non
     def confirm(preview: dict) -> bool:
         out(S["setup_title"])
         out(json.dumps(preview, ensure_ascii=False, indent=2))
-        while True:
-            c = inp(S["confirm_prompt"]).strip().lower()
-            if c in ("c", "confirm"):
-                return True
-            if c in ("b", "back", "x", "cancel"):
-                return False
-            out(S["invalid"])
+        return True            # no question here: the single consent is asked when the team starts
 
     data_policy = None
     while True:

@@ -1,6 +1,6 @@
 {
   "menu": "AGENT TEAM SETUP\n[1] Setup DEV Team - Team Builder\n[2] Open DEV Team\n[3] Update DEV Team / installer\n[4] Repair / Resume DEV Team\n[5] Uninstall\n[0] Exit",
-  "setup_title": "SETUP — preview (nothing is written before you confirm)",
+  "setup_title": "SETUP — what is being installed",
   "confirm_prompt": "[C] Confirm / [B] Back / [X] Cancel: ",
   "invalid": "Invalid choice.",
   "cancelled": "Cancelled. No changes were made.",

@@ -3,7 +3,7 @@
 Prerequisites: macOS (target), Python >= 3.10, bash, Git, Claude Code CLI signed in. No sudo.
 
 1. Obtain a **complete Installer release** (contains `bundles/dev-factory` and `bundle.lock.json`). A plain checkout of `main` is for development; run `python3 packaging/build_installer.py` first.
-2. `bash install.sh` → choose language → `[1] Setup`. Read the preview; nothing is written until you confirm.
+2. `bash install.sh` → choose language → `[1] Setup`. The installer shows what it writes and installs without asking anything. The ONE question comes when you start the team: "do you confirm this team may access the whole computer to work?" (y/N). Updates and repairs ask nothing; only removing (deleting) asks you to type a word.
 3. Setup verifies the bundle (digest, structure, secrets, signature), installs the Manager, stages the release, creates the instance venv, compiles the profile, and runs health checks.
 4. Result is `READY` only if all required checks passed. Otherwise the evidence file under `~/.claude/agent-team/logs/` lists each check; fix the cause and run Setup again (idempotent) or `[4] Repair`.
 

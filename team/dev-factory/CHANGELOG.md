@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.8
+- One consent only: run-team.sh asks "may this team access the whole computer?" (y/N); install, update and repair ask nothing.
+
 ## 1.0.7
 - Fix: run-team.sh under Git Bash no longer rewrites the /run-team prompt or the chat folder paths (the Lead now starts the skill and the chat files land in the team folder).
 

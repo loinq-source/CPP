@@ -1,6 +1,6 @@
 {
   "menu": "AGENT TEAM SETUP\n[1] DEV Team - Team Builder をセットアップ\n[2] DEV Team を開く\n[3] DEV Team / インストーラーを更新\n[4] 修復 / 再開\n[5] アンインストール\n[0] 終了",
-  "setup_title": "セットアップ — プレビュー（確認するまで何も書き込まれません）",
+  "setup_title": "セットアップ — インストール内容",
   "confirm_prompt": "[C] 確認 / [B] 戻る / [X] キャンセル: ",
   "invalid": "無効な選択です。",
   "cancelled": "キャンセルしました。変更はありません。",

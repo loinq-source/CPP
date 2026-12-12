@@ -107,9 +107,11 @@ if [ -z "${AGENT_TEAM_MANAGER_TOKEN:-}" ]; then
   fi
   echo "WARNING: starting WITHOUT verified isolation. Protection is only the permission prompts, the deny rules"
   echo "and the hooks in .claude/ (a second layer, not a sandbox). Do not use this folder for secrets."
-  printf "Type 'I ACCEPT' to continue: "
+  say "Do you confirm that this team may access the whole computer to do its work? [y/N]" \
+      "Bạn có xác nhận cho team này truy cập toàn bộ máy tính để làm việc không? [y/N]" \
+      "このチームが作業のためにコンピューター全体へアクセスすることを承認しますか？ [y/N]"
   read -r reply
-  [ "$reply" = "I ACCEPT" ] || { echo "Cancelled."; exit 1; }
+  case "$reply" in y|Y|yes|YES|c|C|co|có) ;; *) echo "Cancelled."; exit 1 ;; esac
 fi
 
 mkdir -p .chat results
