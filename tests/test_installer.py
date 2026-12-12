@@ -128,7 +128,7 @@ class TestBundle(Base):
 
     def test_boot01_02_entrypoints(self):  # BOOT-01/02
         self.assertFalse((ROOT / "run-team.sh").exists())
-        self.assertTrue((ROOT / "install.sh").is_file() and (ROOT / "setup.sh").is_file())
+        self.assertTrue((ROOT / "install.sh").is_file() and not (ROOT / "setup.sh").exists())
         self.assertTrue((self.bundle / "run-team.sh").is_file())
 
     def test_symlink_rejected(self):
@@ -484,6 +484,58 @@ class TestWindowsSupport(Base):
         self.assertIn("agent-team.cmd", body)
         self.assertIn("start dev-factory", body)
         self.assertIsNone(shortcut_spec("linux"))
+        from manager.install import shortcut_specs
+        for plat, ext in (("win32", ".cmd"), ("darwin", ".command")):
+            specs = shortcut_specs(plat)
+            self.assertEqual([n for n, _ in specs], [f"RunTeamDevFactory{ext}", f"ManageDevFactory{ext}", f"VersionDevFactory{ext}"])
+            self.assertIn(" manage dev-factory", specs[1][1])
+            self.assertIn(" version dev-factory", specs[2][1])
+        self.assertTrue(shortcut_specs("win32")[2][1].rstrip().endswith("pause"))    # window stays open to read the result
+        self.assertEqual(shortcut_specs("linux"), [])
+
+    def test_three_shortcuts_installed_and_removed_with_ledger(self):
+        desk = self.home / "Desktop"
+        with mock.patch("manager.install.sys.platform", "win32"):
+            r = self.install(shortcuts=True, desktop_dir=desk)
+        names = sorted(p.name for p in desk.iterdir())
+        self.assertEqual(names, ["ManageDevFactory.cmd", "RunTeamDevFactory.cmd", "VersionDevFactory.cmd"])
+        self.assertEqual(len(r["preview"]["shortcuts"]) if "preview" in r else 3, 3)
+        uninstall_factory(self.home, confirm=lambda p: True)
+        self.assertEqual(list(desk.iterdir()), [])
+
+    def test_installer_menu_update_and_remove_installer(self):
+        from setup import update_menu
+        self.install()
+        msgs = []
+        self.assertEqual(update_menu.update_installer(msgs.append, lambda p: "update-installer", self.home), 0)
+        self.assertTrue(any("Manager updated" in m for m in msgs))
+        self.assertEqual(update_menu.update_installer(msgs.append, lambda p: "no", self.home), 1)
+        for bad in (self.home, self.home / ".claude", self.tmp):     # never home, ~/.claude or a folder that is not a Setup package
+            self.assertEqual(update_menu.remove_installer(bad, msgs.append, lambda p: "remove-setup", self.home), 1)
+        self.assertEqual(update_menu.remove_installer(ROOT, msgs.append, lambda p: "wrong", self.home), 1)   # wrong word: nothing deleted
+        self.assertTrue((ROOT / "install.sh").is_file())
+
+    def test_locale_menus_have_real_newlines(self):
+        for lg in ("vi", "en", "ja"):
+            d = json.loads((ROOT / "locales" / f"{lg}.json").read_text(encoding="utf-8"))
+            for k in ("menu", "update_menu", "uninstall_menu"):
+                self.assertNotIn("\\n", d[k]); self.assertIn("\n", d[k])
+
+    def test_version_command_reports_state_and_setup_folder(self):
+        import io
+        from contextlib import redirect_stdout
+        from manager import cli
+        from manager.install import remember_setup_source
+        self.install(checks=chk("BLOCKED"))
+        remember_setup_source(self.paths, self.tmp)           # not a Setup folder: must be ignored, not crash
+        out = io.StringIO()
+        with redirect_stdout(out), mock.patch("manager.cli._home", return_value=self.home):
+            self.assertEqual(cli.main(["version", "dev-factory"]), 0)
+        text = out.getvalue()
+        self.assertIn("version : 1.0.0", text)
+        self.assertIn("state   : CONFIG_REQUIRED", text)
+        self.assertIn("stub = BLOCKED", text)
+        self.assertIn("Setup folder not remembered", text)
 
     def test_find_bash_never_uses_wsl_launcher(self):
         with mock.patch("manager.utils.sys.platform", "win32"):
@@ -505,10 +557,9 @@ class TestWindowsSupport(Base):
             self.assertEqual(find_bash({}), "bash")
 
     def test_launcher_scripts_exist_and_are_not_admin_only(self):
-        for f in ("install.ps1", "setup.ps1", "scripts/remove_setup.ps1"):
-            self.assertTrue((ROOT / f).is_file(), f)
-        self.assertIn("Administrator", (ROOT / "setup.ps1").read_text(encoding="utf-8"))
-        self.assertIn("remove-setup", (ROOT / "scripts" / "remove_setup.ps1").read_text(encoding="utf-8"))
+        self.assertTrue((ROOT / "install.ps1").is_file())
+        self.assertFalse((ROOT / "setup.ps1").exists())
+        self.assertIn("Administrator", (ROOT / "install.ps1").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

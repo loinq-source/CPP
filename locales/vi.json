@@ -1,5 +1,5 @@
 {
-  "menu": "AGENT TEAM SETUP\n[1] Cài DEV Team - Team Builder\n[2] Mở DEV Team\n[3] Cập nhật DEV Team\n[4] Sửa chữa / Tiếp tục DEV Team\n[5] Gỡ cài đặt\n[0] Thoát",
+  "menu": "AGENT TEAM SETUP\n[1] Cài DEV Team - Team Builder\n[2] Mở DEV Team\n[3] Cập nhật DEV Team / bộ cài đặt\n[4] Sửa chữa / Tiếp tục DEV Team\n[5] Gỡ cài đặt\n[0] Thoát",
   "setup_title": "CÀI ĐẶT — xem trước (không có thay đổi nào được ghi trước khi bạn xác nhận)",
   "confirm_prompt": "[C] Xác nhận / [B] Quay lại / [X] Hủy: ",
   "invalid": "Lựa chọn không hợp lệ.",
@@ -13,8 +13,8 @@
   "trial_prompt": "Chạy thử với rủi ro trên? [y/N] ",
   "unsigned_consent_prompt": "Bundle này CHƯA được ký số (chưa có khóa tin cậy) nên chưa xác minh được nguồn gốc. Chỉ tiếp tục nếu bạn tin file này do chính bạn tải/biên dịch. Cho phép cài bản chưa ký? [y/N] ",
   "data_retained_prompt": "Phát hiện dữ liệu Factory cũ. [R] dùng lại / [S] giữ riêng / khác: hủy: ",
-  "uninstall_menu": "GỠ CÀI ĐẶT\n[1] Gỡ DEV Team nền tảng\n[2] Gỡ bộ Agent Team Setup\n[3] Quản lý / gỡ Team đầu ra đã cài\n[0] Quay lại",
+  "uninstall_menu": "GỠ CÀI ĐẶT\n[1] Gỡ DEV Team\n[2] Gỡ bộ cài đặt (thư mục này)\n[0] Quay lại",
   "purge_prompt": "Gõ 'purge' để XÓA luôn data/backup của Factory (Enter để giữ lại): ",
-  "remove_setup_hint": "Để gỡ bộ Setup, chạy: bash {path}",
-  "not_supported_yet": "Chưa hỗ trợ trong phiên bản này."
+  "update_menu": "CẬP NHẬT\n[1] Cập nhật DEV Team\n[2] Cập nhật bộ cài đặt (Manager)\n[0] Quay lại",
+  "shortcuts_made": "Đã đặt shortcut ra màn hình (Desktop): chạy team, quản lý (cập nhật/gỡ), kiểm tra phiên bản:"
 }

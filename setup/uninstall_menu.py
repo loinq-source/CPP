@@ -17,9 +17,6 @@ def run(root: Path, S: dict, inp=input, out=print, home: Path | None = None) -> 
             purge = inp(S["purge_prompt"]).strip().lower() == "purge"
             return call(["uninstall", "dev-factory", *(["--purge"] if purge else [])], home, out)
         if c == "2":
-            out(S["remove_setup_hint"].format(path=str(root / "scripts" / ("remove_setup.ps1" if sys.platform == "win32" else "remove_setup.sh"))))
-            return 0
-        if c == "3":
-            out(S["not_supported_yet"])
-            continue
+            from .update_menu import remove_installer
+            return remove_installer(root, out, inp, home)
         out(S["invalid"])

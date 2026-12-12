@@ -49,10 +49,22 @@ def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | Non
             out(f"{S['error']}: {e.code} — {e.message}")
             return None
         break
+    try:   # let the Manage shortcut find this Setup folder later (Update/Repair); only a path is stored
+        from manager.install import remember_setup_source
+        from manager.security import check_install_target
+        remember_setup_source(check_install_target(home), root)
+    except Exception:
+        pass
     out(f"{S['result']}: {r['status']}")
     for c in r.get("checks", []):
         if c["status"] != "PASSED":
             out(f"  - {c['id']}: {c['status']} ({c['evidence']})")
     for w in r.get("warnings", []):
         out(f"  ! {w}")
+    desk = (home or Path.home()) / "Desktop"
+    made = [p for p in (r.get("preview", {}) or {}).get("shortcuts", []) if Path(p).is_file()] or \
+        [str(p) for n in ("RunTeamDevFactory", "ManageDevFactory", "VersionDevFactory")
+         for p in desk.glob(n + ".*") if p.is_file()]
+    if made:
+        out(S["shortcuts_made"] + "\n" + "\n".join(f"  - {Path(p).name}" for p in made))
     return r

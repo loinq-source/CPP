@@ -1,5 +1,5 @@
 {
-  "menu": "AGENT TEAM SETUP\n[1] Setup DEV Team - Team Builder\n[2] Open DEV Team\n[3] Update DEV Team\n[4] Repair / Resume DEV Team\n[5] Uninstall\n[0] Exit",
+  "menu": "AGENT TEAM SETUP\n[1] Setup DEV Team - Team Builder\n[2] Open DEV Team\n[3] Update DEV Team / installer\n[4] Repair / Resume DEV Team\n[5] Uninstall\n[0] Exit",
   "setup_title": "SETUP — preview (nothing is written before you confirm)",
   "confirm_prompt": "[C] Confirm / [B] Back / [X] Cancel: ",
   "invalid": "Invalid choice.",
@@ -13,8 +13,8 @@
   "trial_prompt": "Run the trial with this risk? [y/N] ",
   "unsigned_consent_prompt": "This bundle is NOT digitally signed (no trust root exists yet), so its origin cannot be verified. Continue only if you trust where you got this folder. Allow the unsigned bundle? [y/N] ",
   "data_retained_prompt": "Previous Factory data found. [R] reuse / [S] keep separate / other: cancel: ",
-  "uninstall_menu": "UNINSTALL\n[1] Remove the DEV Team\n[2] Remove Agent Team Setup\n[3] Manage / remove installed generated Teams\n[0] Back",
+  "uninstall_menu": "UNINSTALL\n[1] Remove the DEV Team\n[2] Remove the installer (this folder)\n[0] Back",
   "purge_prompt": "Type 'purge' to also DELETE Factory data/backups (Enter to keep them): ",
-  "remove_setup_hint": "To remove the Setup bundle, run: bash {path}",
-  "not_supported_yet": "Not supported in this version yet."
+  "update_menu": "UPDATE\n[1] Update the DEV Team\n[2] Update the installer (Manager)\n[0] Back",
+  "shortcuts_made": "Desktop shortcuts created: run the team, manage (update/remove), check version:"
 }

@@ -151,15 +151,45 @@ WRAPPER_CMD = (
 )
 
 
-def shortcut_spec(platform: str) -> tuple[str, str] | None:
-    """(file name, content) of the Desktop launcher for a platform, or None when there is none."""
+SHORTCUT_NAMES = ("RunTeamDevFactory", "ManageDevFactory", "VersionDevFactory")
+
+
+def shortcut_specs(platform: str) -> list[tuple[str, str]]:
+    """Desktop launchers of a platform: [run team, update/uninstall menu, show version]. Empty when there are none."""
     if platform == "darwin":
-        return ("RunTeamDevFactory.command",
-                '#!/bin/bash\nexec "$HOME/.claude/agent-team/manager/bin/agent-team" start dev-factory\n')
+        def mac(cmd, pause):
+            tail = 'read -r -p "Press Enter to close…" _\n' if pause else ""
+            return f'#!/bin/bash\n"$HOME/.claude/agent-team/manager/bin/agent-team" {cmd} dev-factory\n{tail}'
+        return [(SHORTCUT_NAMES[0] + ".command", mac("start", False)),
+                (SHORTCUT_NAMES[1] + ".command", mac("manage", False)), (SHORTCUT_NAMES[2] + ".command", mac("version", True))]
     if platform == "win32":
-        return ("RunTeamDevFactory.cmd",
-                '@echo off\r\n"%USERPROFILE%\\.claude\\agent-team\\manager\\bin\\agent-team.cmd" start dev-factory\r\npause\r\n')
-    return None
+        def win(cmd):
+            return ('@echo off\r\n"%USERPROFILE%\\.claude\\agent-team\\manager\\bin\\agent-team.cmd" '
+                    f'{cmd} dev-factory\r\npause\r\n')
+        return [(n + ".cmd", win(c)) for n, c in zip(SHORTCUT_NAMES, ("start", "manage", "version"))]
+    return []
+
+
+def shortcut_spec(platform: str) -> tuple[str, str] | None:
+    """The first launcher (run the team), kept for callers that need only that one."""
+    specs = shortcut_specs(platform)
+    return specs[0] if specs else None
+
+
+SETUP_SOURCE = "config/setup-source.json"
+
+
+def remember_setup_source(paths: Paths, setup_root: Path) -> None:
+    """Remember where the Setup folder (with bundles/ and bundle.lock.json) is, so the Manage shortcut can offer Update."""
+    f = paths.data / SETUP_SOURCE
+    if f.parent.is_dir():
+        atomic_write_json(f, {"root": str(Path(setup_root).resolve())})
+
+
+def load_setup_source(paths: Paths) -> Path | None:
+    d = read_json(paths.data / SETUP_SOURCE, {})
+    p = Path(d["root"]) if isinstance(d, dict) and d.get("root") else None
+    return p if p and (p / "bundle.lock.json").is_file() and (p / "bundles" / "dev-factory").is_dir() else None
 
 
 def install_manager(paths: Paths, journal: Journal) -> dict:
@@ -366,12 +396,14 @@ def install_factory(bundle_root, lock_path, home, *, allow_unsigned=False, confi
     fresh = inst is None or inst.get("state") == "NOT_INSTALLED"
     if data_present and fresh and data_policy not in ("reuse", "separate"):
         raise NeedConfirm("DATA_RETAINED", "previous Factory data exists; choose 'reuse' or 'separate'")
-    spec = shortcut_spec(sys.platform)
-    do_shortcuts = (spec is not None) if shortcuts is None else shortcuts
-    spec = spec or shortcut_spec("darwin")
+    specs = shortcut_specs(sys.platform)
+    do_shortcuts = bool(specs) if shortcuts is None else shortcuts
+    specs = specs or shortcut_specs("darwin")
     desktop = Path(desktop_dir) if desktop_dir else Path(paths.home) / "Desktop"
-    shortcut_path = desktop / spec[0] if do_shortcuts else None
+    shortcut_paths = [(desktop / n, c) for n, c in specs] if do_shortcuts else []
+    shortcut_path = shortcut_paths[0][0] if shortcut_paths else None
     preview = build_preview(paths, info, locale, shortcut_path)
+    preview["shortcuts"] = [str(p) for p, _ in shortcut_paths]
     if confirm is None:
         raise NeedConfirm("CONFIRM_REQUIRED", "explicit confirmation is required before installing")
     if not confirm(preview):
@@ -430,16 +462,15 @@ def install_factory(bundle_root, lock_path, home, *, allow_unsigned=False, confi
             led["releases"][info["version"]] = {"digest": info["digest"], "files": info["files"],
                                                 "installed_at": now_iso(), "release_key": key}
             led["owned_trees"] = sorted(set(led.get("owned_trees", [])) | {f"runtime/{key}", f"profiles/{key}"})
-            if shortcut_path is not None:
-                content = spec[1]
-                if shortcut_path.exists() and led["shortcuts"].get(str(shortcut_path)) != sha256_file(shortcut_path):
-                    warnings.append("shortcut exists and is not owned; left untouched")
+            for sc_path, content in shortcut_paths:
+                if sc_path.exists() and led["shortcuts"].get(str(sc_path)) != sha256_file(sc_path):
+                    warnings.append(f"shortcut {sc_path.name} exists and is not owned; left untouched")
                 else:
-                    if not shortcut_path.exists():
+                    if not sc_path.exists():
                         desktop.mkdir(parents=True, exist_ok=True)
-                        journal.add(shortcut_path)
-                    atomic_write_text(shortcut_path, content, 0o755)
-                    led["shortcuts"][str(shortcut_path)] = sha256_file(shortcut_path)
+                        journal.add(sc_path)
+                    atomic_write_text(sc_path, content, 0o755)
+                    led["shortcuts"][str(sc_path)] = sha256_file(sc_path)
             Ledger(paths.ledger).save(led)
             if not paths.ledger.exists():
                 raise InstallError("LEDGER_WRITE", "ownership ledger not written")

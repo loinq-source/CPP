@@ -9,7 +9,7 @@ from pathlib import Path
 from .install import InstallError, NeedConfirm
 from .registry import Registry
 from .security import check_install_target
-from .utils import ManagerError
+from .utils import ManagerError, read_json
 
 
 def _confirm(preview: dict) -> bool:
@@ -40,7 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
         g.add_argument("--private", action="store_true", help="NOT supported for dev-factory")
 
     sub.add_parser("list")
-    for name in ("status", "start", "update", "repair", "rollback", "uninstall"):
+    for name in ("status", "start", "update", "repair", "rollback", "uninstall", "version", "manage"):
         sp = sub.add_parser(name)
         team(sp)
         if name == "start":
@@ -54,6 +54,69 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "uninstall":
             sp.add_argument("--purge", action="store_true")
     return p
+
+
+def _version(home: Path) -> int:
+    """Installed version, state, release pin, required checks, and whether the remembered Setup folder has another version."""
+    from .install import load_setup_source
+    paths = check_install_target(home)
+    inst = Registry(paths).get()
+    if not inst or inst.get("state") == "NOT_INSTALLED":
+        print("DEV Team is not installed.")
+        return 1
+    active = read_json(paths.active_json, {})
+    print(f"DEV Team - Team Builder (dev-factory)\n  version : {inst.get('version') or active.get('version')}\n  state   : {inst.get('state')}")
+    digest = active.get("digest") or ""
+    print(f"  digest  : {digest[:16]}")
+    for c in inst.get("checks", []):
+        print(f"  check   : {c['id']} = {c['status']}")
+    src = load_setup_source(paths)
+    if src:
+        try:
+            lock = json.loads((src / "bundle.lock.json").read_text(encoding="utf-8"))
+            newest = next(b for b in lock["bundles"] if b["id"] == "dev-factory")
+            same = newest["digest"] == digest
+            print(f"  setup   : {src} has version {newest['version']} " + ("(same build: up to date)" if same else "(different build: choose Update in Manage)"))
+        except (OSError, ValueError, StopIteration, KeyError):
+            print(f"  setup   : {src} (cannot read its bundle.lock.json)")
+    else:
+        print("  setup   : Setup folder not remembered (Update will ask for it)")
+    return 0
+
+
+def _manage(home: Path) -> int:
+    """Menu opened by the Manage shortcut: version, update, repair, rollback, uninstall. Works without the Setup folder being installed anywhere special."""
+    from .install import load_setup_source
+    paths = check_install_target(home)
+    while True:
+        print("\nDEV TEAM - MANAGE\n[1] Version / status\n[2] Update\n[3] Repair\n[4] Roll back\n[5] Uninstall\n[0] Close")
+        try:
+            c = input("> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            return 0
+        if c == "0":
+            return 0
+        if c == "1":
+            _version(home)
+        elif c in ("2", "3"):
+            src = load_setup_source(paths)
+            if not src:
+                typed = input("Folder of the Setup package (contains bundles/ and bundle.lock.json): ").strip()
+                src = Path(typed) if typed else None
+            if not src or not (src / "bundle.lock.json").is_file() or not (src / "bundles" / "dev-factory").is_dir():
+                print("That folder is not a Setup package.")
+                continue
+            argv = ["update" if c == "2" else "repair", "dev-factory", "--bundle", str(src / "bundles" / "dev-factory"),
+                    "--lock", str(src / "bundle.lock.json")]
+            if input("This bundle is not signed (no trust root yet). Allow it? [y/N] ").strip().lower() in ("y", "yes"):
+                argv.append("--allow-unsigned")
+            main(argv)
+        elif c == "4":
+            main(["rollback", "dev-factory"])
+        elif c == "5":
+            main(["uninstall", "dev-factory"])
+        else:
+            print("Invalid choice.")
 
 
 def main(argv=None) -> int:
@@ -109,6 +172,10 @@ def main(argv=None) -> int:
             from .uninstall import uninstall_factory
             r = uninstall_factory(home, purge=args.purge, confirm=_confirm, confirm_purge=_confirm_purge)
             print(json.dumps(r, ensure_ascii=False, indent=2))
+        elif args.cmd == "version":
+            return _version(home)
+        elif args.cmd == "manage":
+            return _manage(home)
     except NeedConfirm as e:
         print(f"Not confirmed: {e.message}", file=sys.stderr)
         return 3

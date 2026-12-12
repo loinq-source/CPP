@@ -12,7 +12,7 @@ from setup import install_menu, uninstall_menu, update_menu  # noqa: E402
 from setup.language import choose_locale, load_strings  # noqa: E402
 
 
-def main(inp=input, out=print, home: Path | None = None, install_only: bool = False) -> int:
+def main(inp=input, out=print, home: Path | None = None, install_only: bool = False) -> int:   # install_only: tests only
     locale = choose_locale(inp, out)
     S = load_strings(ROOT, locale)
     allow_unsigned = os.environ.get("AGENT_TEAM_ALLOW_UNSIGNED") == "1"
@@ -45,7 +45,14 @@ def main(inp=input, out=print, home: Path | None = None, install_only: bool = Fa
             if ws:
                 update_menu.open_factory(ws, home=home, out=out, inp=inp, S=S)
         elif c == "3":
-            update_menu.update(ROOT, home=home, out=out, allow_unsigned=allow_unsigned)
+            out(S["update_menu"])
+            u = inp("> ").strip()
+            if u == "1":
+                update_menu.update(ROOT, home=home, out=out, allow_unsigned=allow_unsigned)
+            elif u == "2":
+                update_menu.update_installer(out, inp, home)
+            elif u != "0":
+                out(S["invalid"])
         elif c == "4":
             update_menu.repair(ROOT, home=home, out=out, allow_unsigned=allow_unsigned)
         elif c == "5":
@@ -56,8 +63,7 @@ def main(inp=input, out=print, home: Path | None = None, install_only: bool = Fa
 
 if __name__ == "__main__":
     try:
-        args = [a for a in sys.argv[1:] if a != "--install"]
-        sys.exit(main(install_only=len(args) != len(sys.argv) - 1))
+        sys.exit(main(install_only="--install" in sys.argv[1:]))
     except KeyboardInterrupt:
         print()
         sys.exit(130)

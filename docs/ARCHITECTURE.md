@@ -2,7 +2,7 @@
 
 ```
 Installer (main)                    Persistent Manager (~/.claude/agent-team/manager)
- install.sh -> setup.sh -> setup/    registry + ownership ledger + journal/lock
+ install.sh/install.ps1 (menu) -> setup/    registry + ownership ledger + journal/lock
    menu (vi/en/ja)  ───────────────► install / update / repair / rollback / uninstall / launch / broker
  bundles/dev-factory (generated)     verifies digest + structure BEFORE anything is copied
  bundle.lock.json (digest pin)

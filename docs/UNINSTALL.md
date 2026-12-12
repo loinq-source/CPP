@@ -4,7 +4,7 @@ Three independent operations:
 
 | Operation | Removes | Keeps |
 |---|---|---|
-| Remove Setup (`bash scripts/remove_setup.sh`) | the Setup bundle directory only | Manager, Factory, generated Teams |
+| Remove installer (menu: Uninstall > installer, or Manage shortcut for the Team) | the Setup bundle directory only | Manager, Factory, generated Teams |
 | Uninstall Factory (`agent-team uninstall dev-factory`) | releases, runtime, models, profiles, active pointer, owned shortcut (by ledger + hash) | `data/`, `backups/`, Manager, adapter skill, `~/.claude` config, generated Teams |
 | `--purge` | additionally `data/` and `backups/` of the Factory, after a second, separate confirmation | still keeps generated Teams and source you were handed |
 

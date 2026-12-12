@@ -59,3 +59,59 @@ def open_factory(workspace: str, **kw) -> int:
             return 1
         extra = ["--trial-unverified"]
     return call(["start", "dev-factory", "--workspace", workspace, *extra], kw.get("home"), out)
+
+
+def update_installer(out=print, inp=input, home: Path | None = None) -> int:
+    """Refresh the installed Manager (the persistent tool) from THIS package. Files the user modified are never overwritten."""
+    from manager.install import install_manager
+    from manager.security import check_install_target
+    from manager.utils import Journal, instance_lock, new_txid, recover_stale_journal
+    paths = check_install_target(home or Path.home())
+    if not manager_cli(home).is_file():
+        out("Manager is not installed. Install the DEV Team first.")
+        return 1
+    out("This refreshes the installed Manager (" + str(paths.manager) + ") with the version in this package.\n"
+        "Files you changed yourself are kept. The DEV Team itself is not touched.")
+    if inp("Type 'update-installer' to confirm: ").strip() != "update-installer":
+        out("Cancelled.")
+        return 1
+    recover_stale_journal(paths)
+    txid = new_txid()
+    with instance_lock(paths.lock_file, txid, "update-installer"):
+        journal = Journal(paths.journal_file, txid, "update-installer")
+        try:
+            res = install_manager(paths, journal)
+            journal.commit()
+        except BaseException:
+            journal.rollback(paths.root)
+            raise
+    out("Manager updated." + (f" Kept (modified/unowned): {res['conflicts']}" if res["conflicts"] else ""))
+    return 0
+
+
+def remove_installer(root: Path, out=print, inp=input, home: Path | None = None) -> int:
+    """Delete this Setup folder only. The Manager and the installed DEV Team are NOT touched."""
+    import shutil
+    import subprocess
+    root = root.resolve()
+    h = (home or Path.home()).resolve()
+    claude = h / ".claude"
+    if root in (h, claude) or claude in root.parents or len(root.parts) <= 2 or not (root / "install.sh").is_file() \
+            or not (root / "setup").is_dir():
+        out(f"Refusing to remove {root}")
+        return 1
+    out(f"This will delete the installer folder:\n  {root}\nThe Manager and the installed DEV Team are NOT touched.")
+    if inp("Type 'remove-setup' to confirm: ").strip() != "remove-setup":
+        out("Cancelled.")
+        return 1
+    if sys.platform == "win32":   # a running folder cannot be deleted on Windows: a detached helper does it after we exit
+        ps = f"Start-Sleep -Seconds 2; Remove-Item -LiteralPath '{str(root).replace(chr(39), chr(39) * 2)}' -Recurse -Force"
+        subprocess.Popen(["powershell.exe", "-NoProfile", "-Command", ps], creationflags=0x00000008 | 0x00000200,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        out("The installer folder will be removed in a moment. Close this window.")
+    else:
+        import os
+        os.chdir(h)
+        shutil.rmtree(root)
+        out("Installer folder removed.")
+    return 0

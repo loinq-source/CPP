@@ -53,7 +53,7 @@ PASSED(logic) = test chạy được trên Windows và đạt, **không** chứn
 | Sandbox deny-by-default | `strict_isolation` check luôn BLOCKED; `manager/security.py` (path policy) | SEC-01..10 OS-level | BLOCKED (B-02). Mức hook: SEC-01..06,08,10 PASSED(logic) |
 | 1 Lead + 7 teammate, không có agent leader | `team/dev-factory/*`, `manager/bundle.py`, `validate_team.py` | FAC-01, LEAD-01/02 | PASSED(logic) |
 | 11 Skill nền tảng | `.claude/agents`, `.claude/skills` | FAC-05 (tests/agents), cases.json | PASSED(static); chạy Skill NOT_RUN |
-| install.sh + setup.sh, không root | `install.sh`, `setup.sh`, `setup/` | SET-04, BOOT-01 (E2E temp HOME) | PASSED(logic, Windows+Git Bash, ubuntu CI) |
+| install.sh (menu, thay setup.sh), không root | `install.sh`, `install.ps1`, `setup/` | SET-04, BOOT-01 (E2E temp HOME) | PASSED(logic, Windows+Git Bash, ubuntu CI) |
 | Bundle digest/chữ ký | `packaging/*`, `bundle.lock.json` | SET-01/02/03 | digest PASSED; chữ ký BLOCKED (chưa có trust root) |
 | Manager, registry, ledger, journal | `manager/*`, `schemas/*` | SET-05..14, HOME-01..04, SEC-07 | PASSED(logic) |
 | Profile compiler + hook settings | `manager/install.py` | ACL-03 | inventory + settings.json PASSED(logic); `mapping_verified:false` → runtime BLOCKED |

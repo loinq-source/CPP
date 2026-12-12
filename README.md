@@ -92,4 +92,4 @@ python3 tests/test_installer.py          # test Installer/Manager
 python3 team/dev-factory/scripts/validate_team.py team/dev-factory
 ```
 
-Cấu trúc: `install.sh`/`setup.sh` (menu), `setup/`, `manager/` (Manager lâu dài), `packaging/` (dựng và xác minh bundle), `schemas/`, `team/dev-factory/` (source Factory), `bundles/` (sinh tự động, không sửa tay).
+Cấu trúc: `install.sh`/`install.ps1` (menu duy nhất), `setup/`, `manager/` (Manager lâu dài), `packaging/` (dựng và xác minh bundle), `schemas/`, `team/dev-factory/` (source Factory), `bundles/` (sinh tự động, không sửa tay).
