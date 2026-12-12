@@ -130,7 +130,7 @@ let L = T.en, lang = "en", lastKey = "", events = [], chat = [], picked = null;
 /* ---------- tiny 3D engine (no libraries): orbit camera, perspective, painter's algorithm ---------- */
 const cv = $("cv"), g = cv.getContext("2d");
 let W = 0, H = 0, dpr = 1;
-const cam = {yaw: .38, pitch: .5, dist: 21, tx: 0, ty: .9, tz: 1};
+const cam = {yaw: .38, pitch: .5, dist: 19.5, tx: 0, ty: .9, tz: .6};
 function resize(){ dpr = Math.min(devicePixelRatio || 1, 2); const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; }
 addEventListener("resize", resize);
 function project(p){
@@ -185,11 +185,12 @@ function shadow(cx, cz, sx, sz, a){ bgPoly([[cx - sx / 2, .01, cz - sz / 2], [cx
 
 /* ---------- the office: room, furniture, people ---------- */
 const RX = 8, ZB = 7.5, ZF = -6, WH = 4.4;
-const POS = {}, USER = {id: "user", c: "#38bdf8", x: 3.6, z: -3.5, n: {en: "Boss", vi: "Sếp tổng", ja: "社長"}};
-POS.lead = {x: -3.4, z: -3.5};
-POS.dispatcher = {x: 0, z: -3.5};
-POS["mcp-curator"] = {x: 5.1, z: 3.7};            // right next to the Lead
-[[-5.1, .7], [-1.7, .7], [1.7, .7], [5.1, .7], [-3.4, 3.7], [0, 3.7], [3.4, 3.7]].forEach((p, i) => { POS[ROLES[i + 1].id] = {x: p[0], z: p[1]}; });
+const POS = {}, USER = {id: "user", c: "#38bdf8", x: 5.1, z: -3.5, n: {en: "Boss", vi: "Sếp tổng", ja: "社長"}};
+// three rows, one department each, nobody overlaps: front = leadership (Lead, dispatcher, MCP curator, the Boss), middle = build, back = quality and release
+const ROWS = {front: -3.5, mid: .2, back: 3.9};
+POS.lead = {x: -5.1, z: ROWS.front}; POS.dispatcher = {x: -1.7, z: ROWS.front}; POS["mcp-curator"] = {x: 1.7, z: ROWS.front};
+[[-5.1, ROWS.mid], [-1.7, ROWS.mid], [1.7, ROWS.mid], [5.1, ROWS.mid], [-3.4, ROWS.back], [0, ROWS.back], [3.4, ROWS.back]].forEach((p, i) => { POS[ROLES[i + 1].id] = {x: p[0], z: p[1]}; });
+const ZONES = [[-4.75, -2.15, "#e9dcc3"], [-1.05, 1.55, "#cfdcc9"], [2.65, 5.25, "#d3d9ec"]];   // [z0, z1, tint] floor mats under each row
 const SKIN = ["#f1c9a5", "#e0ac84", "#c68b62", "#f5d5b8", "#d9a37a", "#b87a52", "#f0c8a0", "#e3b08a"], HAIR = ["#2b2118", "#5a3825", "#1c1c1f", "#8a5a2b", "#3a2a1f", "#6b4a2f", "#17120f", "#a56b3a"];
 const status = {}; let hidden = false, seen = 0;
 function derive(){
@@ -214,8 +215,9 @@ function room(s){
     let k = 0; for (let z0 = ZF - off; z0 < ZB; z0 += len, k++){ const a = Math.max(z0, ZF), b = Math.min(z0 + len, ZB); if (b <= a) continue;
       bgPoly([[ix, 0, a], [ix + 1, 0, a], [ix + 1, 0, b], [ix, 0, b]], (ix + k) & 1 ? "#cfa878" : "#c79f6e", 1 + (hs(ix * 7 + k) - .5) * .06); } }
   // rug under the working area
-  bgPoly([[-6.8, .006, -1.2], [6.8, .006, -1.2], [6.8, .006, 5.6], [-6.8, .006, 5.6]], "#a9b8d3", 1);
-  bgPoly([[-6.55, .007, -.95], [6.55, .007, -.95], [6.55, .007, 5.35], [-6.55, .007, 5.35]], "#d5deef", 1);
+  bgPoly([[-6.8, .006, -4.95], [6.8, .006, -4.95], [6.8, .006, 5.5], [-6.8, .006, 5.5]], "#a9b8d3", 1);
+  bgPoly([[-6.6, .007, -4.75], [6.6, .007, -4.75], [6.6, .007, 5.3], [-6.6, .007, 5.3]], "#e4e9f4", 1);
+  ZONES.forEach(z => bgPoly([[-6.4, .008, z[0]], [6.4, .008, z[0]], [6.4, .008, z[1]], [-6.4, .008, z[1]]], z[2], 1));
   const wallOK = {b: c.z < ZB, f: c.z > ZF, l: c.x > -RX, r: c.x < RX};
   if (wallOK.b){ wq("b", -RX, RX, 0, WH, "#f4efe5"); wq("b", -RX, RX, WH - .35, WH, "#dce5f2"); wq("b", -RX, RX, 0, .25, "#e4dccb");
     wq("b", -6.7, -2.1, 1.15, 3.55, "#c9ced8"); wq("b", -6.6, -2.2, 1.25, 3.45, "#fbfcfe");                       // whiteboard
@@ -298,7 +300,7 @@ function draw2d(t){
   g.save(); g.shadowColor = "rgba(15,23,42,.25)"; g.shadowBlur = 20; fillR(-RX - .3, ZF - .3, RX + .3, ZB + .3, "#e6dfd0"); g.restore();
   for (let ix = -RX; ix < RX; ix++) fillR(ix, ZF, ix + 1, ZB, (ix & 1) ? "#cfa878" : "#c79f6e");
   g.strokeStyle = "rgba(90,60,30,.18)"; g.lineWidth = 1; for (let ix = -RX; ix <= RX; ix++){ g.beginPath(); g.moveTo(X(ix), Y(ZB)); g.lineTo(X(ix), Y(ZF)); g.stroke(); }
-  fillR(-6.8, -1.2, 6.8, 5.6, "#a9b8d3", 6); fillR(-6.55, -.95, 6.55, 5.35, "#d5deef", 4);
+  fillR(-6.8, -4.95, 6.8, 5.5, "#a9b8d3", 6); fillR(-6.6, -4.75, 6.6, 5.3, "#e4e9f4", 4); ZONES.forEach(z => fillR(-6.4, z[0], 6.4, z[1], z[2], 3));
   // walls with windows, whiteboard, clock, bookshelf
   fillR(-RX - .3, ZB, RX + .3, ZB + .3, "#f4efe5"); fillR(-RX - .3, ZF - .3, RX + .3, ZF, "#f4efe5"); fillR(-RX - .3, ZF, -RX, ZB, "#ece6da"); fillR(RX, ZF, RX + .3, ZB, "#ece6da");
   for (const [a, b] of [[-1.3, 1.5], [2.4, 5.2]]) fillR(a, ZB + .02, b, ZB + .28, "#a9d6f5");
@@ -313,7 +315,7 @@ function draw2d(t){
   g.fillStyle = "#93c5fd"; g.beginPath(); g.arc(X(6.4), Y(6.6), .26 * k, 0, 6.2832); g.fill();
   // workstations
   const desks = ROLES.map((r, i) => ({r, i, p: POS[r.id], o: r.id === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : {wide: 1.7, chair: "#3b4a66"}}));
-  desks.push({r: {id: "user", c: USER.c, n: USER.n}, i: 7, p: USER, o: {wide: 1.5, chair: "#475569", laptop: true}});
+  desks.push({r: {id: "user", c: USER.c, n: USER.n}, i: 9, p: USER, o: {wide: 1.5, chair: "#475569", laptop: true}});
   const labels = [];
   for (const d of desks){
     const px = d.p.x, pz = d.p.z, st = status[d.r.id] || (status[d.r.id] = {n: 0, work: false, last: []}), work = st.work, wide = d.o.wide;
