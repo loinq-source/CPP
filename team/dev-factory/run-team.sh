@@ -117,12 +117,15 @@ cp ".claude/languages/${LANG_CODE}.md" .chat/language.md
 printf '%s' "$LANG_CODE" > .chat/lang.txt      # the web page can switch the language later (chat.py set_lang)
 case "$LANG_CODE" in vi) SPEAK="Vietnamese" ;; ja) SPEAK="Japanese" ;; *) SPEAK="English" ;; esac
 
-export AGENT_TEAM_WORKSPACE="$HERE"
+HERE_N="$HERE"
+if command -v cygpath >/dev/null 2>&1; then HERE_N="$(cygpath -m "$HERE")"; fi   # Git Bash: give Python/Claude C:/... paths, not /c/... (which Python reads as C:\c\...)
+export AGENT_TEAM_WORKSPACE="$HERE_N"
 export AGENT_TEAM_PYTHON="$PY"
-export AGENT_TEAM_LOG_DIR="$HERE/.chat/logs"
-export AGENT_TEAM_CHAT_DIR="$HERE/.chat"
+export AGENT_TEAM_LOG_DIR="$HERE_N/.chat/logs"
+export AGENT_TEAM_CHAT_DIR="$HERE_N/.chat"
 export AGENT_TEAM_LANG="$LANG_CODE"
 export CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
+export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"   # Git Bash on Windows would turn the "/run-team" prompt into "C:/Program Files/Git/run-team"
 mkdir -p "$AGENT_TEAM_LOG_DIR"
 
 # Team chat + live page on localhost (loopback only, per-run token). The lead waits for what you type there.

@@ -155,5 +155,19 @@ class TestWindowsCodepage(unittest.TestCase):
         self.assertEqual(chat.history(self.b)[0]["text"], text)
 
 
+class TestRunScriptOnWindows(unittest.TestCase):
+    """run-team.sh runs in Git Bash on Windows: its env values and the "/run-team" prompt must not be rewritten into POSIX-style paths.
+    (Found in a real run: the prompt became "C:/Program Files/Git/run-team" and the chat files went to C:\\c\\Users\\...)"""
+
+    def test_script_keeps_paths_native_and_prompt_intact(self):
+        for rel in ("run-team.sh", "templates/team/run-team.sh"):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("MSYS_NO_PATHCONV=1", text, rel)
+            self.assertIn('cygpath -m "$HERE"', text, rel)
+            self.assertIn('export AGENT_TEAM_CHAT_DIR="$HERE_N/.chat"', text, rel)
+            self.assertIn('args=("/run-team")', text, rel)
+        self.assertEqual((ROOT / "run-team.sh").read_text(encoding="utf-8"), (ROOT / "templates/team/run-team.sh").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

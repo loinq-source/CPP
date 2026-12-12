@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.7
+- Fix: run-team.sh under Git Bash no longer rewrites the /run-team prompt or the chat folder paths (the Lead now starts the skill and the chat files land in the team folder).
+
 ## 1.0.6
 - Voice on/off button (browser speech, new Lead replies only).
 - Fix: hooks and chat server read/write UTF-8 on Windows (non-ASCII chat no longer garbled; the Lead receives the user message).
