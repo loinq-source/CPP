@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.5
+- Settings window: clear message when the page cannot reach the team server (session closed).
+
 ## 1.0.4
 - 2D mode (floor plan) next to 3D; fixes: link dot position, bubble placement; note on preloaded Skills; verified against a real Claude Code session.
 
