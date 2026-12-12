@@ -1,4 +1,4 @@
-# 2026-12-12T13:04:24Z tests/test_installer.py
+# 2026-12-12T13:10:50Z tests/test_installer.py
 test_boot01_02_entrypoints (__main__.TestBundle.test_boot01_02_entrypoints) ... ok
 test_lead01_leader_dir_rejected (__main__.TestBundle.test_lead01_leader_dir_rejected) ... ok
 test_lead02_manifest_has_seven_no_leader (__main__.TestBundle.test_lead02_manifest_has_seven_no_leader) ... ok
@@ -30,6 +30,7 @@ test_trial_runs_when_not_ready_without_token_and_keeps_state (__main__.TestLaunc
 test_repair_restores_missing_keeps_modified (__main__.TestLifecycle.test_repair_restores_missing_keeps_modified) ... ok
 test_upd02_blocked_by_session_and_downgrade_refused (__main__.TestLifecycle.test_upd02_blocked_by_session_and_downgrade_refused) ... ok
 test_upd03_worse_gate_rolls_back (__main__.TestLifecycle.test_upd03_worse_gate_rolls_back) ... ok
+test_update_same_version_different_content_replaces_files_keeps_data (__main__.TestLifecycle.test_update_same_version_different_content_replaces_files_keeps_data) ... ok
 test_update_then_rollback (__main__.TestLifecycle.test_update_then_rollback) ... ok
 test_un01_keeps_data_manager_and_user_config (__main__.TestUninstall.test_un01_keeps_data_manager_and_user_config) ... ok
 test_un02_purge_needs_separate_confirmation (__main__.TestUninstall.test_un02_purge_needs_separate_confirmation) ... ok
@@ -54,23 +55,23 @@ test_version_command_reports_state_and_setup_folder (__main__.TestWindowsSupport
 test_workspace_and_installer_folder_are_found_without_typing_paths (__main__.TestWindowsSupport.test_workspace_and_installer_folder_are_found_without_typing_paths) ... ok
 
 ----------------------------------------------------------------------
-Ran 51 tests in 61.557s
+Ran 52 tests in 68.168s
 
 OK (skipped=2)
 Applying: action=update
 
-A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-6gpe6db5\pkg): version 9.9.9, installed 1.0.0.
+A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-cab8_yox\pkg): version 9.9.9, installed 1.0.0.
 Updating it now (no question asked).
 
-A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-6gpe6db5\pkg): version 9.9.9, installed 1.0.0.
+A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-cab8_yox\pkg): version 9.9.9, installed 1.0.0.
 Updating it now (no question asked).
 Cancelled.
 Choose where the team works (it only touches this folder):
-  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-6gpe6db5\home-j1_io857\DevFactory   (recommended, created if missing)
+  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-cab8_yox\home-3up7fabf\DevFactory   (recommended, created if missing)
   [2] Pick another folder in a window
   [0] Cancel
 Choose where the team works (it only touches this folder):
-  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-6gpe6db5\home-j1_io857\DevFactory
+  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-cab8_yox\home-3up7fabf\DevFactory
   [2] Pick another folder in a window
   [0] Cancel
   [1] a

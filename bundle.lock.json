@@ -3,10 +3,10 @@
   "bundles": [
     {
       "id": "dev-factory",
-      "version": "1.0.8",
+      "version": "1.0.0",
       "branch": "team/dev-factory",
       "commit": null,
-      "digest": "7af801738f5a3b7ca16ace6e5d89b5a1b975834cbdb2220b9fb4b314abdd6859",
+      "digest": "851dd8d59460596393b0d5f598963da9a2ec6e07568a62623dac3e51e4f3d9db",
       "signature": {
         "status": "unsigned"
       },

@@ -20,6 +20,23 @@ def _ver(v: str) -> tuple:
     return tuple(int(x) for x in v.split("."))
 
 
+def _refresh_same_version(bundle_root, lock_path, home, info, cur, confirm, allow_unsigned, checks, locale, allow_network, environ) -> dict:
+    """The package has the SAME version number but different content (the version is kept at 1.0.0 on purpose): replace the team
+    files by uninstall (keeps data/, backups/, generated Teams, user-modified files) + install with the data reused."""
+    from .install import install_factory
+    from .uninstall import uninstall_factory
+    preview = {"action": "update", "from": cur, "to": info["version"], "note": "same version, different content: files are replaced, data is kept",
+               "signature": info["signature"], "keeps": ["data/", "backups/", "generated Teams", "~/.claude config"]}
+    if confirm is None:
+        raise NeedConfirm("CONFIRM_REQUIRED", "explicit confirmation required")
+    if not confirm(preview):
+        return {"status": "CANCELLED", "preview": preview}
+    uninstall_factory(home, purge=False, confirm=lambda p: True, confirm_purge=None, environ=environ)
+    r = install_factory(bundle_root, lock_path, home, allow_unsigned=allow_unsigned, confirm=lambda p: True, data_policy="reuse",
+                        checks=checks, locale=locale, environ=environ, allow_network=allow_network)
+    return {"status": r.get("status"), "from": cur, "to": info["version"], "checks": r.get("checks", []), "refreshed": True}
+
+
 def evaluate_release(paths, version: str, entry: dict, locale: str, checks=None) -> tuple[str, list]:
     rel_dir = paths.releases / version
     key = entry["release_key"]
@@ -43,8 +60,12 @@ def update_factory(bundle_root, lock_path, home, *, confirm=None, allow_unsigned
         raise InstallError("SESSION_ACTIVE", f"stop or checkpoint running session(s) first: {busy}")
     info = verify_bundle(bundle_root, lock_path, allow_unsigned=allow_unsigned)
     cur = inst["version"]
-    if _ver(info["version"]) <= _ver(cur):
-        raise InstallError("NOT_NEWER", f"target {info['version']} is not newer than installed {cur} (no downgrade)")
+    if _ver(info["version"]) < _ver(cur):
+        raise InstallError("NOT_NEWER", f"target {info['version']} is older than installed {cur} (no downgrade)")
+    if _ver(info["version"]) == _ver(cur):
+        if (read_json(paths.active_json) or {}).get("digest") == info["digest"]:
+            raise InstallError("NOT_NEWER", f"target {info['version']} is identical to the installed team (already up to date)")
+        return _refresh_same_version(bundle_root, lock_path, home, info, cur, confirm, allow_unsigned, checks, locale, allow_network, environ)
     ledf = Ledger(paths.ledger)
     led = ledf.load()
     old_files = led["releases"][cur]["files"]

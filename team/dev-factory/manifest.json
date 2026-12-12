@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "dev-factory",
   "kind": "factory",
-  "version": "1.0.8",
+  "version": "1.0.0",
   "entrypoint": "run-team.sh",
   "team_lead": {
     "kind": "main-session",

@@ -382,6 +382,19 @@ class TestLifecycle(Base):
             update_factory(self.bundle, self.lock, self.home, confirm=lambda p: True, allow_unsigned=True, environ={})
         self.assertEqual(c.exception.code, "NOT_NEWER")
 
+    def test_update_same_version_different_content_replaces_files_keeps_data(self):
+        self.install()
+        (self.paths.data / "config" / "keep.txt").parent.mkdir(parents=True, exist_ok=True)
+        (self.paths.data / "config" / "keep.txt").write_text("mine", encoding="utf-8")
+        old = json.loads(self.paths.active_json.read_text(encoding="utf-8"))["digest"]
+        b3, l3 = make_bundle(self.tmp, "v1b", "1.0.0", mutate=lambda src: (src / "CHANGELOG.md").write_text("same version, new content\n", encoding="utf-8"))
+        r = update_factory(b3, l3, self.home, confirm=lambda p: True, allow_unsigned=True, environ={}, checks=chk("PASSED"))
+        self.assertTrue(r.get("refreshed"), r)
+        self.assertNotEqual(json.loads(self.paths.active_json.read_text(encoding="utf-8"))["digest"], old)
+        self.assertEqual(Registry(self.paths).get()["version"], "1.0.0")
+        self.assertEqual((self.paths.data / "config" / "keep.txt").read_text(encoding="utf-8"), "mine")
+        self.assertIn("same version", (self.paths.releases / "1.0.0" / "CHANGELOG.md").read_text(encoding="utf-8"))
+
     def test_repair_restores_missing_keeps_modified(self):
         self.install()
         rel = self.paths.releases / "1.0.0"

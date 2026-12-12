@@ -1,4 +1,4 @@
-# 2026-12-12T13:01:50Z tests/test_broker.py
+# 2026-12-12T13:11:59Z tests/test_broker.py
 test_audit_has_no_content_or_secret_names (__main__.TestApprovalAndExecution.test_audit_has_no_content_or_secret_names) ... ok
 test_cannot_execute_twice (__main__.TestApprovalAndExecution.test_cannot_execute_twice) ... ok
 test_del06_change_after_approval_cancels (__main__.TestApprovalAndExecution.test_del06_change_after_approval_cancels) ... ok
@@ -22,6 +22,6 @@ test_tracked_artifact_is_not_p2 (__main__.TestClassification.test_tracked_artifa
 test_unknown_git_state_fails_closed (__main__.TestClassification.test_unknown_git_state_fails_closed) ... ok
 
 ----------------------------------------------------------------------
-Ran 21 tests in 2.273s
+Ran 21 tests in 1.878s
 
 OK (skipped=1)
