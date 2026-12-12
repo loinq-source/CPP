@@ -493,31 +493,44 @@ class TestWindowsSupport(Base):
 
     def test_shortcut_spec_per_platform(self):
         from manager.install import shortcut_specs
-        self.assertEqual(shortcut_spec("darwin")[0], "DevFactory.command")
+        self.assertEqual(shortcut_spec("darwin")[0], "RunTeam.command")
         name, body = shortcut_spec("win32")
-        self.assertEqual(name, "DevFactory.cmd")
+        self.assertEqual(name, "RunTeam.cmd")
         self.assertIn("agent-team.cmd", body)
-        self.assertIn("menu dev-factory", body)
+        self.assertIn("run dev-factory", body)
+        self.assertNotIn("menu", body)
         self.assertTrue(body.rstrip().endswith("pause"))
         self.assertIsNone(shortcut_spec("linux"))
-        self.assertEqual(len(shortcut_specs("win32")), 1)      # ONE shortcut; the choice is made in the terminal menu
+        self.assertEqual(len(shortcut_specs("win32")), 1)      # ONE shortcut; it runs the team directly
         self.assertEqual(shortcut_specs("linux"), [])
 
     def test_one_shortcut_installed_old_three_cleaned_and_removed_with_ledger(self):
         desk = self.home / "Desktop"
         with mock.patch("manager.install.sys.platform", "win32"):
             self.install(shortcuts=True, desktop_dir=desk)
-            self.assertEqual(sorted(p.name for p in desk.iterdir()), ["DevFactory.cmd"])
+            self.assertEqual(sorted(p.name for p in desk.iterdir()), ["RunTeam.cmd"])
             led = Ledger(self.paths.ledger).load()          # simulate an older install that made three owned shortcuts
-            for n in ("RunTeamDevFactory", "ManageDevFactory"):
+            for n in ("DevFactory", "RunTeamDevFactory", "ManageDevFactory"):
                 p = desk / f"{n}.cmd"
                 p.write_text("old", encoding="utf-8")
                 led["shortcuts"][str(p)] = sha256_file(p)
             Ledger(self.paths.ledger).save(led)
             self.install(shortcuts=True, desktop_dir=desk)
-        self.assertEqual(sorted(p.name for p in desk.iterdir()), ["DevFactory.cmd"])
+        self.assertEqual(sorted(p.name for p in desk.iterdir()), ["RunTeam.cmd"])
         uninstall_factory(self.home, confirm=lambda p: True)
         self.assertEqual(list(desk.iterdir()), [])
+
+    def test_run_command_updates_quietly_then_starts_the_team(self):
+        from manager import cli
+        calls = []
+        real_main = cli.main
+        with mock.patch("manager.cli._home", return_value=self.home), mock.patch("manager.cli._offer_update", lambda h: calls.append("offer")), \
+                mock.patch("manager.launch.start_factory", lambda *a, **k: calls.append("start") or 0), \
+                mock.patch("manager.cli.choose_workspace", lambda h: str(self.home / "DevFactory")):
+            self.install(checks=chk("BLOCKED"))
+            self.assertEqual(real_main(["run", "dev-factory"]), 0)
+        self.assertEqual(calls[0], "offer")
+        self.assertIn("start", calls)
 
     def test_menu_command_routes_to_run_update_version(self):
         import io
@@ -539,13 +552,13 @@ class TestWindowsSupport(Base):
         desk = self.home / "Desktop"
         with mock.patch("manager.install.sys.platform", "win32"):
             self.install(shortcuts=True, desktop_dir=desk)
-            (desk / "DevFactory.cmd").unlink()
+            (desk / "RunTeam.cmd").unlink()
             r = self.install(shortcuts=True, desktop_dir=desk)
             self.assertEqual(r["status"], "ALREADY_INSTALLED")
-            self.assertTrue((desk / "DevFactory.cmd").is_file())
-            (desk / "DevFactory.cmd").write_text("mine", encoding="utf-8")            # edited by the user: not ours any more
+            self.assertTrue((desk / "RunTeam.cmd").is_file())
+            (desk / "RunTeam.cmd").write_text("mine", encoding="utf-8")            # edited by the user: not ours any more
             r = self.install(shortcuts=True, desktop_dir=desk)
-        self.assertEqual((desk / "DevFactory.cmd").read_text(encoding="utf-8"), "mine")
+        self.assertEqual((desk / "RunTeam.cmd").read_text(encoding="utf-8"), "mine")
         self.assertEqual(sum("not owned" in w for w in r["warnings"]), 1)
 
     def test_workspace_and_installer_folder_are_found_without_typing_paths(self):

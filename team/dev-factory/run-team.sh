@@ -114,7 +114,8 @@ if [ -z "${AGENT_TEAM_MANAGER_TOKEN:-}" ]; then
   case "$reply" in y|Y|yes|YES|c|C|co|có) ;; *) echo "Cancelled."; exit 1 ;; esac
 fi
 
-mkdir -p .chat results
+mkdir -p .chat results results/memory/inbox
+"$PY" scripts/team_memory.py index >/dev/null 2>&1 || true   # team memory: MEMORY.md must exist before the Lead starts
 cp ".claude/languages/${LANG_CODE}.md" .chat/language.md
 printf '%s' "$LANG_CODE" > .chat/lang.txt      # the web page can switch the language later (chat.py set_lang)
 case "$LANG_CODE" in vi) SPEAK="Vietnamese" ;; ja) SPEAK="Japanese" ;; *) SPEAK="English" ;; esac

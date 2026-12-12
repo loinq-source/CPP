@@ -151,18 +151,18 @@ WRAPPER_CMD = (
 )
 
 
-SHORTCUT_NAME = "DevFactory"
-LEGACY_SHORTCUTS = ("RunTeamDevFactory", "ManageDevFactory", "VersionDevFactory")   # older versions made three; they are cleaned up
+SHORTCUT_NAME = "RunTeam"
+LEGACY_SHORTCUTS = ("DevFactory", "RunTeamDevFactory", "ManageDevFactory", "VersionDevFactory")   # older versions made a menu shortcut or three; they are cleaned up
 
 
 def shortcut_specs(platform: str) -> list[tuple[str, str]]:
-    """The ONE Desktop launcher. It opens a terminal menu: [1] run the team, [2] update/uninstall, [3] version."""
+    """The ONE Desktop launcher, RunTeam: one click starts the team (no setup file, no menu). Update/uninstall stay in install.sh/.ps1."""
     if platform == "darwin":
         return [(SHORTCUT_NAME + ".command",
-                 '#!/bin/bash\n"$HOME/.claude/agent-team/manager/bin/agent-team" menu dev-factory\n')]
+                 '#!/bin/bash\n"$HOME/.claude/agent-team/manager/bin/agent-team" run dev-factory\n')]
     if platform == "win32":
         return [(SHORTCUT_NAME + ".cmd", '@echo off\r\n"%USERPROFILE%\\.claude\\agent-team\\manager\\bin\\agent-team.cmd" '
-                                         'menu dev-factory\r\npause\r\n')]
+                                         'run dev-factory\r\npause\r\n')]
     return []
 
 

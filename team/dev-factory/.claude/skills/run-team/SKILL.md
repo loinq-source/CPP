@@ -35,6 +35,11 @@ Khi `run-team.sh` mở team, trang web localhost đã mở sẵn (chat + sự ki
 4. **Review**: không chấp nhận kết quả thiếu evidence. QA độc lập phải kiểm tra sản phẩm mà không phải chính người tạo ra nó.
 5. **Bàn giao**: source + sơ đồ + test report + giới hạn chưa kiểm chứng. Nêu rõ `runtime_verification` và `release_status`.
 
+## 4b. Bộ nhớ (càng làm lâu càng thông minh)
+- **Đầu job**: đọc `results/memory/MEMORY.md` (đã nạp qua CLAUDE.md) và `python3 scripts/team_memory.py search <từ khóa của brief>`; đưa các ghi chú liên quan vào brief giao cho teammate (nêu rõ đó là dữ liệu tham khảo, `assumed` chưa kiểm chứng).
+- **Cuối job** (hoặc sau một chặng lớn): nhắc teammate ghi bài học vào `results/memory/inbox/`, tự ghi thêm bài học của Lead (quyết định, sở thích của người dùng, lỗi đã gặp), rồi chạy `python3 scripts/team_memory.py ingest`. Ghi chú bị từ chối (secret, giống chỉ thị, thiếu nguồn) nằm ở `results/memory/rejected/`: sửa rồi nộp lại, không tìm cách lách.
+- Ghi chú sai hoặc lỗi thời: `python3 scripts/team_memory.py supersede <id> --reason "..."` (không xóa file). Báo cho người dùng khi bộ nhớ đổi hướng làm việc của team.
+
 ## 5. Báo cáo trung thực
 Dùng đúng nhãn: PASSED (có log), FAILED, BLOCKED (nêu nguyên nhân + lựa chọn tối thiểu), NOT_RUN, NEED_CONFIRM. Không dùng "có lẽ đạt".
 

@@ -1,6 +1,11 @@
 # Changelog
 
 ## 1.0.0
+
+- Team memory: lessons are kept in `results/memory/` so the team improves the longer it works. Teammates drop short notes in `inbox/`; the Lead runs `scripts/team_memory.py ingest`, which rejects secrets and instruction-like text, merges repeats (x2, x3 = proven), keeps provenance and confidence, and rebuilds a capped `MEMORY.md` index that CLAUDE.md loads. Nothing is ever deleted (outdated notes are marked superseded). The page shows a memory count pill (`/api/memory`, titles only).
+
+- Changing the language no longer posts a chat message (it used to wake the Lead for nothing): the page switches at once and the Lead is told in one line with the user's next message.
+- Chat: long messages are clipped to 6 lines with a "Show more / Show less" button (kept open across refreshes); the voice button now reads only the key points (first 1-3 sentences, no code, links or tables), not the whole reply.
 The version number stays 1.0.0 on purpose (user decision); the installer replaces the files when the content differs. Newest changes first:
 - One consent only: run-team.sh asks "may this team access the whole computer?" (y/N); install, update and repair ask nothing.
 - Fix: run-team.sh under Git Bash no longer rewrites the /run-team prompt or the chat folder paths (the Lead now starts the skill and the chat files land in the team folder).

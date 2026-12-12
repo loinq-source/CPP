@@ -97,21 +97,26 @@ class TestLanguage(unittest.TestCase):
         finally:
             os.environ.pop("AGENT_TEAM_LANG", None)
 
-    def test_switch_writes_language_file_and_tells_the_lead_once(self):
+    def test_switch_writes_language_file_and_tells_the_lead_with_the_next_message(self):
         self.assertFalse(chat.set_lang("fr", self.b))
         self.assertFalse((self.b / "lang.txt").exists())
         self.assertTrue(chat.set_lang("vi", self.b))
         self.assertIn("Vietnamese", (self.b / "language.md").read_text(encoding="utf-8"))
-        got = chat.take(self.b)                                   # the Lead receives the notice like a user message
+        self.assertEqual(chat.take(self.b), [])                   # a switch alone wakes nobody and writes no message
+        self.assertEqual(chat.history(self.b), [])
+        chat.post("xin chao", "user", self.b)
+        got = chat.take(self.b)                                   # the notice rides on the next real message, once
         self.assertEqual(len(got), 1)
         self.assertTrue(got[0].startswith("[LANGUAGE]"))
         self.assertIn("Vietnamese", got[0])
-        self.assertTrue(chat.set_lang("vi", self.b))              # same language again: no second notice
-        self.assertEqual(chat.take(self.b), [])
+        self.assertTrue(got[0].endswith("xin chao"))
+        chat.set_lang("vi", self.b)
+        chat.post("tiep", "user", self.b)
+        self.assertEqual(chat.take(self.b), ["tiep"])             # same language: no second notice
         chat.set_lang("en", self.b)
-        self.assertIn("English", chat.take(self.b)[0])
-        notes = [m for m in chat.history(self.b) if m.get("system")]
-        self.assertEqual([m["lang"] for m in notes], ["vi", "en"])   # the page shows them as notices
+        chat.set_lang("vi", self.b)                               # switched back before any message: nothing to tell
+        chat.post("nua", "user", self.b)
+        self.assertEqual(chat.take(self.b), ["nua"])
 
 
 class TestWindowsCodepage(unittest.TestCase):

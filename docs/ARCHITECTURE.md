@@ -48,7 +48,7 @@ The web page has an "Agent settings" window: for the Lead and each of the 7 team
 - API: `GET /api/config`, `POST /api/config` (token + matching Origin, names validated against the inventory).
 
 ## Language switch
-The page header has VI / EN / 日本語. A switch (`POST /api/lang`) writes `.chat/lang.txt` and `.chat/language.md` (imported by CLAUDE.md) and puts a `[LANGUAGE]` notice in the chat that the Lead receives like a user message; the `run-team` skill tells the Lead to switch every reply and tell the teammates. The page itself (texts, role names in the 3D scene, placeholders) follows the same language. Limits: messages already written stay in the language they were written in (no machine translation), and the user's own typing is never rewritten.
+The page header has VI / EN / 日本語. A switch (`POST /api/lang`) writes `.chat/lang.txt` and `.chat/language.md` (imported by CLAUDE.md) and writes **no chat message** (a message would wake the Lead and cost tokens). The Lead gets one `[LANGUAGE]` line prepended to the user's next real message (`chat.take`, tracked in `.chat/lang_told.txt`); the `run-team` skill tells the Lead to switch every reply and tell the teammates. The page itself (texts, role names in the 3D scene, placeholders) follows the same language. Limits: messages already written stay in the language they were written in (no machine translation), and the user's own typing is never rewritten.
 
 ## Agent settings: verified in a real Claude Code 2.1.345 session (2026-12-12)
 Small `claude -p` runs in a temporary workspace with the team settings, `.chat/mcp.json` and a fake `.env` fixture:
@@ -73,3 +73,9 @@ Install, update, repair and rollback run without a question. Removing (deleting)
 
 ## Version stays 1.0.0 (user decision)
 The team version is not bumped any more. A package with the same version but different content is applied by Update/`start`: the Manager uninstalls the team files (keeping `data/`, `backups/`, generated Teams and files the user modified) and installs the new ones with the data reused, no question asked. An identical package answers "already up to date"; an older version number is still refused (no downgrade).
+
+## Team memory (the team learns while it works)
+
+`results/memory/` is the only writable place, so memory lives there and survives updates (data is kept). Flow: a teammate writes one short note into `inbox/` with the Write tool (format in `context/memory.md`); the Lead runs `python3 scripts/team_memory.py ingest` after a job. Ingest checks every note and either accepts it into `notes/`, merges it into an existing note with the same title (`uses` +1, so repeated lessons rank higher), or moves it to `rejected/` with the reason. Rejected: secret-like values (keys, tokens, passwords, credential URLs, long random strings; the value is never stored or echoed), text that tries to instruct the team (ignore rules, disable hooks, ...), a missing or bad agent/kind/confidence, a `verified` note without a `source`, an outside or secret-looking source path, and text over 1500 characters.
+
+`MEMORY.md` is the index (at most 40 lines / 5000 characters, most used and newest first) and is imported by `CLAUDE.md`, so the Lead starts every session with it; teammates read it before a task and open only the notes that fit. Memory is data: it cannot override `CLAUDE.md`, the security rules or the user. Nothing here deletes: `supersede` marks a note outdated and drops it from the index, the file stays (P1 policy). Honest limits: the secret scan is pattern based (a secret in an unusual shape can pass), notes are not translated between languages, and "smarter" means the team reuses recorded lessons; the model itself is not trained.

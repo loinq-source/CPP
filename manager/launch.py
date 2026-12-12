@@ -64,7 +64,7 @@ def start_factory(home, workspace, *, runner=None, environ=None, trial: bool = F
     for rel in CRITICAL:
         f = rdir / rel
         if not f.is_file() or sha256_file(f) != ent["files"][rel]:
-            raise InstallError("RELEASE_MODIFIED", f"critical file changed or missing: {rel}. The installed team is outdated or damaged: open the DevFactory shortcut, choose [2] Update (it runs without questions). (If it says up to date, choose Repair.)")
+            raise InstallError("RELEASE_MODIFIED", f"critical file changed or missing: {rel}. The installed team is outdated or damaged: click the RunTeam shortcut again (it updates itself without questions when the installer folder has a newer build), or run install.ps1 / install.sh and choose update; if it says up to date, choose repair.")
     sid = new_txid()
     spath = paths.data / "sessions" / f"{sid}.json"
     atomic_write_json(spath, {"id": sid, "state": "STARTING", "workspace": str(ws), "at": now_iso()})

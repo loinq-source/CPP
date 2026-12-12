@@ -56,7 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
         g.add_argument("--private", action="store_true", help="NOT supported for dev-factory")
 
     sub.add_parser("list")
-    for name in ("status", "start", "update", "repair", "rollback", "uninstall", "version", "manage", "menu"):
+    for name in ("status", "start", "run", "update", "repair", "rollback", "uninstall", "version", "manage", "menu"):
         sp = sub.add_parser(name)
         team(sp)
         if name == "start":
@@ -286,6 +286,9 @@ def main(argv=None) -> int:
         if args.cmd == "status":
             inst = Registry(check_install_target(home)).get()
             print(json.dumps(inst or {"state": "NOT_INSTALLED"}, ensure_ascii=False, indent=2))
+        elif args.cmd == "run":     # the Desktop shortcut: pick up a newer build (no question), then start the team
+            _offer_update(home)
+            return main(["start", args.team])
         elif args.cmd == "start":
             from .launch import start_factory
             ws, trial = args.workspace, args.trial_unverified

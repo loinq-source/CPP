@@ -104,9 +104,26 @@ def take(b: Path | None = None) -> list[str]:
     with locked(b):
         users = [m["text"] for m in _log(b) if m["from"] == "user"]
         done = _cursor(b)
-        if len(users) > done:
+        fresh = users[done:]
+        if fresh:
             (b / "read.txt").write_text(str(len(users)))
-        return users[done:]
+            note = _lang_note(b)
+            if note:
+                fresh[0] = note + "\n\n" + fresh[0]
+        return fresh
+
+
+def _lang_note(b: Path) -> str:
+    """The team language changed on the page since the Lead was last told: one line, riding on the user's NEXT real message.
+    A language switch never writes a chat message of its own, so it never wakes the Lead and costs no tokens by itself."""
+    cur = get_lang(b)
+    told = (b / "lang_told.txt").read_text(encoding="utf-8").strip() if (b / "lang_told.txt").is_file() else (os.environ.get("AGENT_TEAM_LANG") if os.environ.get("AGENT_TEAM_LANG") in LANGS else "en")
+    if cur == told:
+        return ""
+    (b / "lang_told.txt").write_text(cur, encoding="utf-8")
+    native, english = LANGS[cur]
+    return (f"[LANGUAGE] The user switched the team language to {native} ({english}). From now on write every reply, status line and message to the "
+            f"user and to your teammates in {english}; tell your teammates. Read .chat/language.md again for the names and lines. Files in results/ stay in English.")
 
 
 def get_lang(b: Path | None = None) -> str:
@@ -119,8 +136,8 @@ def get_lang(b: Path | None = None) -> str:
 
 
 def set_lang(lang: str, b: Path | None = None) -> bool:
-    """Switch the team language. Writes lang.txt and language.md (imported by CLAUDE.md) and puts a notice in the chat that the Lead
-    receives like a user message, so the Lead (and through it the teammates) change language from the next reply. False if unknown."""
+    """Switch the team language. Writes lang.txt and language.md (imported by CLAUDE.md) . No chat message is written (that would wake
+    the Lead and cost tokens): the page changes language at once, and the Lead is told in one line with the user's next message. False if unknown."""
     b = b or box()
     if lang not in LANGS:
         return False
@@ -131,12 +148,6 @@ def set_lang(lang: str, b: Path | None = None) -> bool:
     src = ROOT / ".claude" / "languages" / f"{lang}.md"
     if src.is_file():
         (b / "language.md").write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
-    native, english = LANGS[lang]
-    note = (f"[LANGUAGE] The user switched the team language to {native} ({english}). From now on write every reply, status line and message to the "
-            f"user and to your teammates in {english}; tell your teammates. Read .chat/language.md again for the names and lines. Files in results/ stay in English.")
-    with locked(b):
-        with (b / "chat.jsonl").open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"t": int(time.time() * 1000), "from": "user", "system": True, "text": note, "lang": lang}, ensure_ascii=False) + "\n")
     return True
 
 

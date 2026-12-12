@@ -16,7 +16,7 @@
   "uninstall_menu": "UNINSTALL\n[1] Remove the DEV Team\n[2] Remove the installer (this folder)\n[0] Back",
   "purge_prompt": "Type 'purge' to also DELETE Factory data/backups (Enter to keep them): ",
   "update_menu": "UPDATE\n[1] Update the DEV Team\n[2] Update the installer (Manager)\n[0] Back",
-  "shortcuts_made": "One Desktop shortcut created. Open it to choose: run the team, update/uninstall, check version:",
+  "shortcuts_made": "One Desktop shortcut created. Click it and the team starts right away (no setup file needed):",
   "already_installed": "Already installed (version {version}, state {state}); nothing reinstalled. Missing shortcuts were recreated. Use [2] to open, [3] to update, [5] to remove.",
   "claude_pick": "A folder window opens: go to your user folder ({path}) and select the folder named .claude. The installer only installs under it.",
   "claude_pick_title": "Select your .claude folder",

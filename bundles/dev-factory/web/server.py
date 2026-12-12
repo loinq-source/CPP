@@ -26,6 +26,20 @@ MAX_BODY = 16_384
 MAX_EVENTS = 500
 
 
+sys.path.insert(0, str(config.ROOT / "scripts"))
+import team_memory  # noqa: E402
+
+
+def memory_summary() -> dict:
+    """What the team remembers, for the page: titles and counters only (never the note text), read-only."""
+    root = config.ROOT
+    ns = team_memory.notes(root)
+    count = lambda d: len(list((team_memory.mem(root) / d).glob("*.md"))) if (team_memory.mem(root) / d).is_dir() else 0
+    return {"count": len(ns), "waiting": count("inbox"), "rejected": count("rejected"),
+            "notes": [{k: n.get(k) for k in ("id", "title", "agent", "kind", "confidence", "uses", "updated")}
+                      for n in sorted(ns, key=lambda n: (n["uses"], n.get("updated", "")), reverse=True)[:30]]}
+
+
 def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | None = None):
     chat_dir = chat_dir or chat.box()
     class H(BaseHTTPRequestHandler):
@@ -96,6 +110,10 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 if not self._authorized():
                     return self._deny()
                 self._json({"messages": chat.history(chat_dir), "lang": chat.get_lang(chat_dir)})
+            elif path == "/api/memory":
+                if not self._authorized():
+                    return self._deny()
+                self._json(memory_summary())
             elif path == "/api/config":
                 if not self._authorized():
                     return self._deny()

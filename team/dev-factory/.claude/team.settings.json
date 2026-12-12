@@ -9,6 +9,8 @@
       "Bash(python3 scripts/validate_team.py *)",
       "Bash(python3 scripts/generate_diagrams.py *)",
       "Bash(python3 scripts/generate_team.py *)",
+      "Bash(python3 scripts/team_memory.py *)",
+      "Bash(python scripts/team_memory.py *)",
       "Bash(git status)",
       "Bash(git diff *)",
       "Bash(git log *)",

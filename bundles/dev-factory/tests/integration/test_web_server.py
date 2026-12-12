@@ -120,7 +120,7 @@ class TestPageSource(unittest.TestCase):
         self.assertEqual(self.html.count("{{NONCE}}"), 2)
 
     def test_features_present_in_the_page(self):
-        for needle in ('id="cv"', 'id="vw"', 'id="lg"', 'id="cfgbtn"', 'id="vc"', "function voiceTick", "speechSynthesis", 'id="tg"', "function draw2d", "function drawView", "function drawLang", "function drawCfg",
+        for needle in ('id="cv"', 'id="vw"', 'id="lg"', 'id="cfgbtn"', 'id="vc"', "function voiceTick", "function keyPoints", "/api/memory", "id=\"p4\"", "openMsgs", "className = \"more\"", "speechSynthesis", 'id="tg"', "function draw2d", "function drawView", "function drawLang", "function drawCfg",
                        '"/api/chat"', '"/api/config"', '"/api/lang"', '"/api/events"'):
             self.assertIn(needle, self.html, needle)
         import re
@@ -141,11 +141,11 @@ class TestLanguageApi(unittest.TestCase):
             h["Origin"] = f"http://127.0.0.1:{self.port}"
         return self.req("POST", "/api/lang", h, json.dumps(body))
 
-    def test_switch_changes_page_language_and_adds_a_notice(self):
+    def test_switch_changes_page_language_without_a_chat_message(self):
         self.assertEqual(self.post({"lang": "ja"})[0], 200)
         d = json.loads(self.req("GET", "/api/chat", {"X-Token": self.tok})[1])
         self.assertEqual(d["lang"], "ja")
-        self.assertEqual([m["lang"] for m in d["messages"] if m.get("system")], ["ja"])
+        self.assertEqual(d["messages"], [])                      # no message of its own: nothing wakes the Lead
         self.assertEqual(self.post({"lang": "vi"})[0], 200)
         self.assertEqual(json.loads(self.req("GET", "/api/chat", {"X-Token": self.tok})[1])["lang"], "vi")
 
@@ -206,6 +206,16 @@ class TestAgentSettings(unittest.TestCase):
                      {"kind": "other"}):
             self.assertEqual(self.post(body)[0], 400, body)
         self.assertFalse((self.chat_dir / "config.json").exists())
+
+    def test_memory_summary_needs_token_and_never_returns_note_text(self):
+        self.assertEqual(self.req("GET", "/api/memory", {})[0], 403)
+        st, body = self.req("GET", "/api/memory", {"X-Token": self.tok})
+        self.assertEqual(st, 200)
+        d = json.loads(body)
+        self.assertEqual(sorted(d), ["count", "notes", "rejected", "waiting"])
+        for n in d["notes"]:
+            self.assertNotIn("text", n)
+        self.assertEqual(self.req("POST", "/api/memory", {"X-Token": self.tok, "Content-Type": "application/json"}, "{}")[0], 405)  # read-only
 
     def test_config_write_needs_token_and_matching_origin(self):
         body = {"kind": "skill", "agent": "lead", "skill": "team-brief", "enabled": False}
