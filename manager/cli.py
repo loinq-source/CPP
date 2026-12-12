@@ -215,8 +215,7 @@ def _manage(home: Path) -> int:
                 continue
             argv = ["update" if c == "2" else "repair", "dev-factory", "--bundle", str(src / "bundles" / "dev-factory"),
                     "--lock", str(src / "bundle.lock.json")]
-            if input("This bundle is not signed (no trust root yet). Allow it? [y/N] ").strip().lower() in ("y", "yes"):
-                argv.append("--allow-unsigned")
+            argv.append("--allow-unsigned")      # no signing step; file digests are still verified
             main(argv)
         elif c == "4":
             main(["rollback", "dev-factory"])

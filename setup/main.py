@@ -15,16 +15,10 @@ from setup.language import choose_locale, load_strings  # noqa: E402
 def main(inp=input, out=print, home: Path | None = None, install_only: bool = False) -> int:   # install_only: tests only
     locale = choose_locale(inp, out)
     S = load_strings(ROOT, locale)
-    allow_unsigned = os.environ.get("AGENT_TEAM_ALLOW_UNSIGNED") == "1"
-    if not allow_unsigned:
-        # No signing trust root exists yet, so every bundle is unsigned: ask once, default No, nothing is bypassed silently.
-        try:
-            if inp(S["unsigned_consent_prompt"]).strip().lower() in ("y", "yes", "c", "có", "はい"):
-                allow_unsigned = True
-                os.environ["AGENT_TEAM_ALLOW_UNSIGNED"] = "1"
-        except (EOFError, KeyboardInterrupt):
-            out(S["bye"])
-            return 130
+    # No signing trust root exists yet, so bundles are unsigned by design. The user decided not to be asked: integrity is still
+    # checked by file digests against bundle.lock.json, and the install preview shows "signature: UNSIGNED_ALLOWED".
+    allow_unsigned = True
+    os.environ["AGENT_TEAM_ALLOW_UNSIGNED"] = "1"
     if install_only:   # install.sh / install.ps1: go straight to the install preview, no management menu
         r = install_menu.run(ROOT, locale, S, inp, out, home)
         return 0 if r is not None else 1

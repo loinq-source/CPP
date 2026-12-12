@@ -11,9 +11,7 @@ from manager.utils import ManagerError
 
 def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | None = None) -> dict | None:
     home = home or Path.home()
-    allow_unsigned = os.environ.get("AGENT_TEAM_ALLOW_UNSIGNED") == "1"
-    if allow_unsigned:
-        out(S["unsigned_warning"])
+    allow_unsigned = True      # no signing step (decided by the user); digests are still verified
 
     def confirm(preview: dict) -> bool:
         out(S["setup_title"])
