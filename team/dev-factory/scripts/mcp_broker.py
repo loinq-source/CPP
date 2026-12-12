@@ -20,7 +20,7 @@ Commands:
   connect --server I                     print the steps the USER runs to connect an approved server (nothing is executed here)
   connected --server I                   Lead only: the user confirmed it is connected
   status | report                        grants and proposals
-State: <chat dir>/mcp.json (+ mcp.log.jsonl). Standard library only. Exit 0 ok, 1 refused, 2 bad usage."""
+State: <chat dir>/mcp-grants.json (+ mcp-grants.log.jsonl); never mcp.json, which holds the session's own server config. Standard library only. Exit 0 ok, 1 refused, 2 bad usage."""
 import argparse
 import json
 import os
@@ -57,7 +57,7 @@ def box(b: Path | None = None) -> Path:
 
 def _load(b: Path) -> dict:
     try:
-        d = json.loads((b / "mcp.json").read_text(encoding="utf-8"))
+        d = json.loads((b / "mcp-grants.json").read_text(encoding="utf-8"))
         if isinstance(d, dict):
             return {"candidates": d.get("candidates") or {}, "grants": d.get("grants") or []}
     except (OSError, ValueError):
@@ -67,13 +67,13 @@ def _load(b: Path) -> dict:
 
 def _save(b: Path, st: dict) -> None:
     b.mkdir(parents=True, exist_ok=True)
-    tmp = b / "mcp.json.tmp"
+    tmp = b / "mcp-grants.json.tmp"
     tmp.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(b / "mcp.json")
+    tmp.replace(b / "mcp-grants.json")
 
 
 def _log(b: Path, **ev) -> None:
-    with (b / "mcp.log.jsonl").open("a", encoding="utf-8") as f:
+    with (b / "mcp-grants.log.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps({"t": int(time.time()), **ev}, ensure_ascii=False) + "\n")
 
 

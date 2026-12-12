@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import validate_team as vt  # noqa: E402
 
 TEAMMATES = ["research-agent", "skill-engineer", "team-architect", "backend-engineer",
-             "frontend-engineer", "qa-validator", "release-engineer", "dispatcher"]
+             "frontend-engineer", "qa-validator", "release-engineer", "dispatcher", "mcp-curator"]
 
 
 def skills_of(agent: str) -> list[str]:
@@ -56,13 +56,13 @@ class TestAgents(unittest.TestCase):
                 if o != a:
                     self.assertNotIn(f"`{s}`", body, f"{a} mentions {s}")
 
-    def test_eleven_skills_unique_ids_lead_has_two(self):
+    def test_twelve_skills_unique_ids_lead_has_two(self):
         owned = {s for a in TEAMMATES for s in skills_of(a)}
         lead = sorted(d.name for d in (ROOT / ".claude" / "skills").iterdir() if d.is_dir() and d.name not in owned and d.name != "run-team")
         self.assertEqual(lead, ["team-brief", "team-orchestration"])
         all_ids = lead + [s for a in TEAMMATES for s in skills_of(a)]
-        self.assertEqual(len(all_ids), 13)          # 11 + the dispatcher's two
-        self.assertEqual(len(set(all_ids)), 13)
+        self.assertEqual(len(all_ids), 14)          # 11 + the dispatcher's two + the curator's one
+        self.assertEqual(len(set(all_ids)), 14)
 
     def test_fac05_skills_are_not_renamed_copies(self):
         paths = [p for p in (ROOT / ".claude" / "skills").glob("*/SKILL.md") if p.parent.name != "run-team"]

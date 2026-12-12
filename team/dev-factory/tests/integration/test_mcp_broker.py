@@ -119,6 +119,16 @@ class TestFlow(unittest.TestCase):
         mb.revoke(FRONT, "playwright", self.b)
         self.assertFalse(mb.is_granted(FRONT, "playwright", self.b)[0])
 
+    def test_state_never_touches_the_session_server_config(self):
+        cfg = json.dumps({"mcpServers": {"chat": {"command": "x"}}})
+        (self.b / "mcp.json").write_text(cfg, encoding="utf-8")                  # the generated config the web page and guard_config read
+        mb.propose(FRONT, "playwright", "login page", self.b)
+        mb.approve(FRONT, "playwright", self.b)
+        mb.add_candidate({"id": "extra-docs", "name": "d", "summary": "docs", "domains": ["docs-lookup"], "source": "https://example.com/x",
+                          "command": "npx extra-docs"}, self.b)
+        self.assertEqual((self.b / "mcp.json").read_text(encoding="utf-8"), cfg)
+        self.assertTrue((self.b / "mcp-grants.json").is_file())
+
     def test_name_forms_match(self):
         mb.propose(BACK, "postgres", "schema", self.b)
         mb.approve(BACK, "postgres", self.b)

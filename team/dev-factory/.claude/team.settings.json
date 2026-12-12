@@ -11,6 +11,8 @@
       "Bash(python3 scripts/generate_team.py *)",
       "Bash(python3 scripts/team_memory.py *)",
       "Bash(python scripts/team_memory.py *)",
+      "Bash(python3 scripts/mcp_broker.py *)",
+      "Bash(python scripts/mcp_broker.py *)",
       "Bash(git status)",
       "Bash(git diff *)",
       "Bash(git log *)",
@@ -74,6 +76,15 @@
           {
             "type": "command",
             "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_grants.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_mcp.py\""
           }
         ]
       },

@@ -222,9 +222,9 @@ def validate(root: Path) -> Report:
             rep.check(len(set(ids)) == len(ids), "MANIFEST_DUP", "duplicate agent id")
         if manifest.get("kind") == "factory":
             expected = {"research-agent", "skill-engineer", "team-architect", "backend-engineer",
-                        "frontend-engineer", "qa-validator", "release-engineer", "dispatcher"}
-            rep.check(manifest.get("id") == "dev-factory" and set(ids) == expected and len(ids) == 8,
-                      "FACTORY_ROLES", "factory must have exactly the 8 defined teammates (7 specialists + the dispatcher, added by the user's decision)")
+                        "frontend-engineer", "qa-validator", "release-engineer", "dispatcher", "mcp-curator"}
+            rep.check(manifest.get("id") == "dev-factory" and set(ids) == expected and len(ids) == 9,
+                      "FACTORY_ROLES", "factory must have exactly the 9 defined teammates (7 specialists + the dispatcher + the mcp-curator, added by the user's decision)")
         diff = sorted(set(ids) ^ {f.stem for f in agent_files})
         rep.check(not diff, "MANIFEST_DIRS", f"manifest agents and .claude/agents differ: {diff}")
         v = manifest.get("validation") or {}

@@ -12,6 +12,8 @@ flowchart LR
   L -.->|may invoke| s_dispatcher_work_dispatch
   frontend_engineer -->|owns| s_frontend_engineer_team_ui_development["team-ui-development"]
   L -.->|may invoke| s_frontend_engineer_team_ui_development
+  mcp_curator -->|owns| s_mcp_curator_mcp_curation["mcp-curation"]
+  L -.->|may invoke| s_mcp_curator_mcp_curation
   qa_validator -->|owns| s_qa_validator_agent_skill_validation["agent-skill-validation"]
   L -.->|may invoke| s_qa_validator_agent_skill_validation
   release_engineer -->|owns| s_release_engineer_team_packaging["team-packaging"]
