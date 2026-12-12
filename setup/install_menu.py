@@ -55,13 +55,16 @@ def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | Non
         remember_setup_source(check_install_target(home), root)
     except Exception:
         pass
+    if r["status"] == "ALREADY_INSTALLED":
+        out(S["already_installed"].format(version=r["version"], state=r["state"]))
     out(f"{S['result']}: {r['status']}")
     for c in r.get("checks", []):
         if c["status"] != "PASSED":
             out(f"  - {c['id']}: {c['status']} ({c['evidence']})")
     for w in r.get("warnings", []):
         out(f"  ! {w}")
-    desk = (home or Path.home()) / "Desktop"
+    from manager.install import desktop_folder
+    desk = desktop_folder(home or Path.home())
     made = [p for p in (r.get("preview", {}) or {}).get("shortcuts", []) if Path(p).is_file()] or \
         [str(p) for n in ("RunTeamDevFactory", "ManageDevFactory", "VersionDevFactory")
          for p in desk.glob(n + ".*") if p.is_file()]

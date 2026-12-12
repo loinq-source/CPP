@@ -176,6 +176,54 @@ def shortcut_spec(platform: str) -> tuple[str, str] | None:
     return specs[0] if specs else None
 
 
+def desktop_folder(home: Path, override=None) -> Path:
+    """The Desktop the user really sees. On Windows it may be redirected (OneDrive), so ask the shell, but only for the
+    real profile (a different home, e.g. in tests, uses <home>/Desktop)."""
+    if override:
+        return Path(override)
+    if sys.platform == "win32" and Path(home).resolve() == Path.home().resolve():
+        try:
+            import ctypes
+            buf = ctypes.create_unicode_buffer(1024)
+            if ctypes.windll.shell32.SHGetFolderPathW(None, 0x10, None, 0, buf) == 0 and buf.value:
+                d = Path(buf.value)
+                if d.is_dir():
+                    return d
+        except Exception:
+            pass
+    return Path(home) / "Desktop"
+
+
+def ensure_shortcuts(paths: Paths, desktop_dir=None, enabled=None) -> list[str]:
+    """Create the Desktop shortcuts that are missing and refresh the ones this installer owns (by ledger hash).
+    A file with the same name that we do not own is never touched."""
+    specs = shortcut_specs(sys.platform)
+    if not (bool(specs) if enabled is None else enabled):
+        return []
+    specs = specs or shortcut_specs("darwin")
+    desktop = desktop_folder(paths.home, desktop_dir)
+    warns: list[str] = []
+    with instance_lock(paths.lock_file, new_txid(), "shortcuts"):
+        led = Ledger(paths.ledger).load()
+        for old, h in list(led["shortcuts"].items()):    # shortcut we created in another folder earlier (wrong Desktop): remove if untouched
+            op = Path(old)
+            if op.name in {n for n, _ in specs} and op.parent != desktop:
+                if op.exists() and sha256_file(op) == h:
+                    op.unlink()
+                if not op.exists():
+                    del led["shortcuts"][old]
+        for name, content in specs:
+            p = desktop / name
+            if p.exists() and led["shortcuts"].get(str(p)) != sha256_file(p):
+                warns.append(f"shortcut {name} exists and is not owned; left untouched")
+                continue
+            desktop.mkdir(parents=True, exist_ok=True)
+            atomic_write_text(p, content, 0o755)
+            led["shortcuts"][str(p)] = sha256_file(p)
+        Ledger(paths.ledger).save(led)
+    return warns
+
+
 SETUP_SOURCE = "config/setup-source.json"
 
 
@@ -390,7 +438,8 @@ def install_factory(bundle_root, lock_path, home, *, allow_unsigned=False, confi
             raise InstallError("BUSY", f"instance is {st}")
         if st in ("READY", "CONFIG_REQUIRED"):
             if inst.get("version") == info["version"]:
-                return {"status": "ALREADY_INSTALLED", "state": st, "version": info["version"]}
+                warns = ensure_shortcuts(paths, desktop_dir, shortcuts)
+                return {"status": "ALREADY_INSTALLED", "state": st, "version": info["version"], "warnings": warns}
             raise InstallError("INSTANCE_EXISTS", "Factory already installed with another version; use update")
     data_present = paths.data.exists() and any(p.is_file() for p in paths.data.rglob("*"))
     fresh = inst is None or inst.get("state") == "NOT_INSTALLED"
@@ -399,7 +448,7 @@ def install_factory(bundle_root, lock_path, home, *, allow_unsigned=False, confi
     specs = shortcut_specs(sys.platform)
     do_shortcuts = bool(specs) if shortcuts is None else shortcuts
     specs = specs or shortcut_specs("darwin")
-    desktop = Path(desktop_dir) if desktop_dir else Path(paths.home) / "Desktop"
+    desktop = desktop_folder(paths.home, desktop_dir)
     shortcut_paths = [(desktop / n, c) for n, c in specs] if do_shortcuts else []
     shortcut_path = shortcut_paths[0][0] if shortcut_paths else None
     preview = build_preview(paths, info, locale, shortcut_path)

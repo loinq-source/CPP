@@ -503,6 +503,20 @@ class TestWindowsSupport(Base):
         uninstall_factory(self.home, confirm=lambda p: True)
         self.assertEqual(list(desk.iterdir()), [])
 
+    def test_reinstall_recreates_missing_shortcuts_without_touching_unowned(self):
+        desk = self.home / "Desktop"
+        with mock.patch("manager.install.sys.platform", "win32"):
+            self.install(shortcuts=True, desktop_dir=desk)
+            (desk / "ManageDevFactory.cmd").unlink()
+            (desk / "VersionDevFactory.cmd").write_text("mine", encoding="utf-8")     # same name, not ours
+            old = desk / "RunTeamDevFactory.cmd"
+            old.write_text("@echo old\r\n", encoding="utf-8")                          # ours but outdated? hash differs -> not owned
+            r = self.install(shortcuts=True, desktop_dir=desk)
+        self.assertEqual(r["status"], "ALREADY_INSTALLED")
+        self.assertTrue((desk / "ManageDevFactory.cmd").is_file())
+        self.assertEqual((desk / "VersionDevFactory.cmd").read_text(encoding="utf-8"), "mine")
+        self.assertEqual(sum("not owned" in w for w in r["warnings"]), 2)
+
     def test_installer_menu_update_and_remove_installer(self):
         from setup import update_menu
         self.install()
