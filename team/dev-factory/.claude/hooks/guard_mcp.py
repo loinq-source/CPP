@@ -19,7 +19,7 @@ from pathlib import Path
 CURATOR = "mcp-curator"
 ALWAYS = {"chat"}
 READ_ONLY = {"roles", "catalog", "recommend", "status", "report", "connect"}
-LEAD_ONLY = {"approve", "reject", "revoke", "connected"}
+LEAD_ONLY = {"approve", "reject", "revoke", "connected", "merge-config"}
 CURATOR_ONLY = {"candidate", "propose"}
 BROKER = re.compile(r"^\s*(?:python3?|py(?:\s+-3)?)\s+scripts[\\/]mcp_broker\.py\b(.*)$", re.S)
 OTHER_OK = re.compile(r"^\s*(?:python3?|py(?:\s+-3)?)\s+scripts[\\/]team_memory\.py\b")

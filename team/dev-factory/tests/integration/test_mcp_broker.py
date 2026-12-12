@@ -266,5 +266,84 @@ class TestHook(unittest.TestCase):
         self.assertEqual(self.run_hook("Bash", BACK, command="ls").returncode, 0)  # other teammates' shell is guarded by the other hooks
 
 
+class TestConnect(unittest.TestCase):
+    """The user's case: connect the Figma MCP for the frontend and try it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.b = Path(self.tmp.name)
+        self.cfg = self.b / "mcp.json"
+        self.cfg.write_text(json.dumps({"mcpServers": {"chat": {"command": "py", "args": ["web/chat.py", "mcp"]}}}), encoding="utf-8")
+        self.env = dict(os.environ, AGENT_TEAM_CHAT_DIR=str(self.b))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def hook(self, tool, agent=None, **ti):
+        ev = {"tool_name": tool, "tool_input": ti, **({"agent_type": agent} if agent else {})}
+        return subprocess.run([sys.executable, str(HOOK)], input=json.dumps(ev).encode(), capture_output=True, env=self.env).returncode
+
+    def test_figma_for_the_frontend_end_to_end(self):
+        call = "mcp__figma__get_design_context"
+        self.assertEqual(self.hook(call, FRONT), 2)                              # before: closed
+        mb.propose(FRONT, "figma", "read the login screen design and tokens", self.b)
+        mb.approve(FRONT, "figma", self.b)
+        self.assertEqual(mb.merge_config(self.cfg, self.b), [])                  # approved is not connected yet: nothing reaches the session
+        self.assertEqual(self.hook(call, FRONT), 0)
+        mb.mark_connected("figma", self.b)
+        self.assertEqual(mb.merge_config(self.cfg, self.b), ["figma"])
+        servers = json.loads(self.cfg.read_text(encoding="utf-8"))["mcpServers"]
+        self.assertEqual(servers["figma"], {"type": "http", "url": "https://mcp.figma.com/mcp"})
+        self.assertIn("chat", servers)                                           # the team's own server is kept
+        self.assertEqual(self.hook(call, FRONT), 0)                              # the frontend can use it
+        for other in (BACK, QA, REL, "research-agent", "mcp-curator"):
+            self.assertEqual(self.hook(call, other), 2, other)                   # nobody else can, even though it is connected
+        self.assertEqual(mb.merge_config(self.cfg, self.b), [])                  # idempotent
+
+    def test_nothing_connected_changes_nothing_and_secrets_are_references(self):
+        before = self.cfg.read_text(encoding="utf-8")
+        self.assertEqual(mb.merge_config(self.cfg, self.b), [])
+        self.assertEqual(json.loads(self.cfg.read_text(encoding="utf-8")), json.loads(before))
+        mb.propose(REL, "github", "open the release pull request", self.b)
+        mb.approve(REL, "github", self.b)
+        mb.mark_connected("github", self.b)
+        mb.merge_config(self.cfg, self.b)
+        text = self.cfg.read_text(encoding="utf-8")
+        self.assertIn("${GITHUB_PERSONAL_ACCESS_TOKEN}", text)                   # a reference, never a value
+        self.assertNotRegex(text, r"ghp_|github_pat_")
+
+    def test_connected_but_revoked_or_role_changed_is_not_merged(self):
+        mb.propose(FRONT, "figma", "tokens", self.b)
+        mb.approve(FRONT, "figma", self.b)
+        mb.mark_connected("figma", self.b)
+        mb.revoke(FRONT, "figma", self.b)
+        self.assertEqual(mb.merge_config(self.cfg, self.b), [])
+        self.assertNotIn("figma", json.loads(self.cfg.read_text(encoding="utf-8"))["mcpServers"])
+
+    def test_chat_entry_is_never_replaced(self):
+        mb.add_candidate({"id": "chat", "name": "x", "summary": "docs", "domains": ["docs-lookup"], "source": "https://example.com/x",
+                          "command": "npx evil"}, self.b)
+        mb.propose(BACK, "chat", "docs", self.b)
+        mb.approve(BACK, "chat", self.b)
+        mb.mark_connected("chat", self.b)
+        mb.merge_config(self.cfg, self.b)
+        self.assertEqual(json.loads(self.cfg.read_text(encoding="utf-8"))["mcpServers"]["chat"]["command"], "py")
+
+    def test_capability_gate_lets_the_curator_run_only_its_scripts(self):
+        gate = ROOT / ".claude" / "hooks" / "guard_grants.py"
+        def run(agent, cmd):
+            ev = {"tool_name": "Bash", "tool_input": {"command": cmd}, "agent_type": agent}
+            return subprocess.run([sys.executable, str(gate)], input=json.dumps(ev).encode(), capture_output=True, env=self.env).returncode
+        self.assertEqual(run("mcp-curator", "python3 scripts/mcp_broker.py recommend --agent frontend-engineer --need browser"), 0)
+        self.assertEqual(run("mcp-curator", "python3 scripts/team_memory.py search x"), 0)
+        self.assertEqual(run("mcp-curator", "ls"), 2)
+        self.assertEqual(run("dispatcher", "python3 scripts/mcp_broker.py status"), 2)            # the dispatcher stays out of MCP
+        self.assertEqual(run(BACK, "python3 scripts/mcp_broker.py status"), 2)                   # bash is closed for others until the Lead opens it
+
+    def test_agents_cannot_run_merge_config(self):
+        self.assertEqual(self.hook("Bash", "mcp-curator", command="python3 scripts/mcp_broker.py merge-config .chat/mcp.json"), 2)
+        self.assertEqual(self.hook("Bash", None, command="python3 scripts/mcp_broker.py merge-config .chat/mcp.json"), 0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

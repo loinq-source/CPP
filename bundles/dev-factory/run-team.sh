@@ -134,6 +134,7 @@ mkdir -p "$AGENT_TEAM_LOG_DIR"
 # Team chat + live page on localhost (loopback only, per-run token). The lead waits for what you type there.
 "$PY" web/chat.py reset
 CHAT_PY="$PY" "$PY" -c 'import json, os; print(json.dumps({"mcpServers": {"chat": {"command": os.environ["CHAT_PY"], "args": ["web/chat.py", "mcp"]}}}))' > .chat/mcp.json
+[ -f scripts/mcp_broker.py ] && "$PY" scripts/mcp_broker.py merge-config .chat/mcp.json > /dev/null 2>&1 || true   # MCP servers the Lead approved and the user connected (role-scoped by guard_mcp.py)
 "$PY" web/server.py --open > .chat/web.log 2>&1 &
 WEB_PID=$!
 trap 'kill "$WEB_PID" 2>/dev/null || true' EXIT

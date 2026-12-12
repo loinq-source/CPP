@@ -105,16 +105,16 @@
     },
     {
       "id": "figma",
-      "name": "Figma Dev Mode",
-      "summary": "Read design files from the Figma desktop app: layout, components, variables and tokens",
+      "name": "Figma (remote server)",
+      "summary": "Read design files from Figma: layout, components, variables and tokens (the remote server can also write to the canvas)",
       "tags": ["design", "figma", "component", "tokens", "ui", "layout"],
       "domains": ["ui-design"],
       "transport": "http",
-      "url": "http://127.0.0.1:3845/mcp",
+      "url": "https://mcp.figma.com/mcp",
       "secrets": [],
       "source": "https://help.figma.com/hc/en-us/articles/32132100833559",
       "status": "candidate",
-      "verify": ["official source", "needs the Figma desktop app running on this computer", "tool list"]
+      "verify": ["the user signs in to Figma (OAuth) when the server is first used; no token is pasted anywhere", "the remote server can write to the canvas: ask for read-only use and an account with the fewest rights", "plan limits apply (Starter and View/Collab seats: 20 tool calls a month)", "the desktop server (local port) is a separate setup that Figma's guide does not describe; do not use both for one client", "tool list"]
     },
     {
       "id": "postgres",

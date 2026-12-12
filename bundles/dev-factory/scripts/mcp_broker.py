@@ -19,12 +19,14 @@ Commands:
   revoke  --agent A --server I           Lead only
   connect --server I                     print the steps the USER runs to connect an approved server (nothing is executed here)
   connected --server I                   Lead only: the user confirmed it is connected
+  merge-config FILE                      add the CONNECTED servers to the session's MCP config FILE (run-team.sh does it at start; never replaces `chat`)
   status | report                        grants and proposals
 State: <chat dir>/mcp-grants.json (+ mcp-grants.log.jsonl); never mcp.json, which holds the session's own server config. Standard library only. Exit 0 ok, 1 refused, 2 bad usage."""
 import argparse
 import json
 import os
 import re
+import shlex
 import sys
 import time
 from pathlib import Path
@@ -279,6 +281,40 @@ def connect_steps(server: str, b: Path | None = None, root: Path = ROOT) -> list
     return steps
 
 
+def session_servers(b: Path | None = None, root: Path = ROOT) -> dict:
+    """name -> MCP config of every server the Lead approved and the user connected. Credentials appear only as ${NAME} references."""
+    b = box(b)
+    live = {g["server"] for g in _load(b)["grants"] if g["status"] == "connected"}
+    out = {}
+    for sid, e in servers(b, root).items():
+        if sid not in live or not any(role_fit(g["agent"], e, root)[0] for g in _load(b)["grants"] if g["server"] == sid and g["status"] == "connected"):
+            continue
+        if e.get("command"):
+            parts = shlex.split(e["command"])
+            cfg = {"command": parts[0], "args": parts[1:]}
+            if e.get("secrets"):
+                cfg["env"] = {k: "${" + k + "}" for k in e["secrets"]}
+        else:
+            cfg = {"type": "http", "url": e["url"]}
+            if e.get("secrets"):
+                cfg["headers"] = {"Authorization": "Bearer ${" + e["secrets"][0] + "}"}
+        out[sid] = cfg
+    return out
+
+
+def merge_config(path: Path, b: Path | None = None, root: Path = ROOT) -> list[str]:
+    """Add the connected servers to the session config file; the team's own `chat` server and any other entry already there are kept."""
+    cur = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    cur.setdefault("mcpServers", {})
+    added = [k for k in session_servers(b, root) if k not in cur["mcpServers"]]
+    for k, v in session_servers(b, root).items():
+        cur["mcpServers"].setdefault(k, v)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(cur, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+    return added
+
+
 def status(b: Path | None = None) -> dict:
     st = _load(box(b))
     return {"grants": st["grants"], "candidates": sorted(st["candidates"])}
@@ -324,6 +360,7 @@ def main(argv=None) -> int:
             p.add_argument("--why", required=name == "propose", default="")
     for name in ("connect", "connected"):
         sub.add_parser(name).add_argument("--server", required=True)
+    sub.add_parser("merge-config").add_argument("file")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "roles":
@@ -352,6 +389,8 @@ def main(argv=None) -> int:
         elif a.cmd == "connect":
             print("\n".join(connect_steps(a.server)))
             return 0
+        elif a.cmd == "merge-config":
+            out = {"added": merge_config(Path(a.file))}
         elif a.cmd == "connected":
             out = {"connected_for": mark_connected(a.server)}
         elif a.cmd == "report":
