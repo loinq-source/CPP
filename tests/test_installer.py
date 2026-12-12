@@ -526,7 +526,8 @@ class TestWindowsSupport(Base):
         real_main = cli.main
         with mock.patch("manager.cli._home", return_value=self.home), mock.patch("manager.cli._offer_update", lambda h: calls.append("offer")), \
                 mock.patch("manager.launch.start_factory", lambda *a, **k: calls.append("start") or 0), \
-                mock.patch("manager.cli.choose_workspace", lambda h: str(self.home / "DevFactory")):
+                mock.patch("manager.cli.choose_workspace", lambda h: str(self.home / "DevFactory")), \
+                mock.patch("builtins.input", lambda p="": "y"):          # the one access question, answered yes (only asked on a terminal)
             self.install(checks=chk("BLOCKED"))
             self.assertEqual(real_main(["run", "dev-factory"]), 0)
         self.assertEqual(calls[0], "offer")
