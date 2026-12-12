@@ -315,6 +315,72 @@ def merge_config(path: Path, b: Path | None = None, root: Path = ROOT) -> list[s
     return added
 
 
+def ui_state(b: Path | None = None, started: set | None = None, off: list | None = None, root: Path = ROOT) -> list[dict]:
+    """What the web page shows: every server that fits at least one role, connected or not. `started` = servers the running session
+    loaded at its start; `off` = servers the user switched off (config.json mcp_off)."""
+    b = box(b)
+    grants = _load(b)["grants"]
+    out = []
+    for sid, e in servers(b, root).items():
+        fit = roles_that_fit(e, root)
+        if not fit:
+            continue
+        conn = any(g["server"] == sid and g["status"] == "connected" for g in grants)
+        out.append({"id": sid, "name": e.get("name", sid), "summary": e.get("summary", ""), "domains": e.get("domains", []), "roles": fit,
+                    "transport": e.get("transport", "stdio"), "secrets": e.get("secrets", []), "source": e.get("source", ""),
+                    "status": "connected" if conn else "available", "enabled": sid not in (off or []),
+                    "loaded": sid in (started or ()), "vetted": e.get("status") == "vetted", "verify": e.get("verify", [])})
+    return out
+
+
+def ui_connect(server: str, b: Path | None = None, root: Path = ROOT) -> list[str]:
+    """The user pressed Connect on the page: grant the server to every role it fits (and only those) and add it to the session's MCP config
+    (the running Claude Code session loads it at its next start). The user's click is the approval; credentials are never asked here."""
+    b = box(b)
+    e = servers(b, root).get(server)
+    if not e:
+        raise ValueError(f"unknown server '{server}'")
+    fit = roles_that_fit(e, root)
+    if not fit:
+        raise PermissionError(f"refused: {server} fits no role")
+    with chat.locked(b):
+        st = _load(b)
+        st["grants"] = [g for g in st["grants"] if g["server"] != server] + [
+            {"agent": r, "server": server, "status": "connected", "why": "connected by the user on the page", "by": "user", "t": int(time.time())} for r in fit]
+        _save(b, st)
+        _log(b, ev="ui-connect", server=server, agents=fit)
+    cfg = b / "mcp.json"
+    if cfg.is_file():
+        merge_config(cfg, b, root)
+    return fit
+
+
+def ui_disconnect(server: str, b: Path | None = None) -> int:
+    """The user pressed Disconnect: every grant of the server is revoked (calls are blocked at once) and it leaves the session's MCP config
+    (the running session drops it at its next start). The team's own `chat` server is never touched."""
+    b = box(b)
+    if norm_server(server) == "chat":
+        raise PermissionError("the team's own server cannot be disconnected")
+    n = 0
+    with chat.locked(b):
+        st = _load(b)
+        for g in st["grants"]:
+            if g["server"] == server and g["status"] in LIVE + ("pending",):
+                g["status"], g["note"], g["t"] = "revoked", "disconnected by the user on the page", int(time.time())
+                n += 1
+        _save(b, st)
+        _log(b, ev="ui-disconnect", server=server, revoked=n)
+    cfg = b / "mcp.json"
+    if cfg.is_file():
+        d = json.loads(cfg.read_text(encoding="utf-8"))
+        if server in (d.get("mcpServers") or {}) and norm_server(server) != "chat":
+            del d["mcpServers"][server]
+            tmp = cfg.with_name("mcp.json.tmp")
+            tmp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(cfg)
+    return n
+
+
 def status(b: Path | None = None) -> dict:
     st = _load(box(b))
     return {"grants": st["grants"], "candidates": sorted(st["candidates"])}

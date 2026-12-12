@@ -3,7 +3,9 @@
 Security: binds 127.0.0.1 only, per-run random token (header or ?t=), Host check, Origin check (POST requires a matching Origin),
 GET everywhere except two writes: POST /api/chat {"text"} puts a message in the team chat (<= 4000 chars), and
 POST /api/config switches one Skill / MCP server of one agent on or off (names must exist; see config.py), and
-POST /api/lang {"lang": "vi"|"en"|"ja"} switches the team language. Nothing else is writable.
+POST /api/lang {"lang": "vi"|"en"|"ja"} switches the team language, and
+POST /api/mcp {"action": "connect"|"toggle"|"disconnect", "server"} connects, switches or removes one MCP server of the vetted catalog
+(only for the roles it fits; no value or credential is ever read or written). Nothing else is writable.
 Reads only $AGENT_TEAM_LOG_DIR/tool-audit.jsonl (already redacted: no content, no arguments) and the chat log.
 Shows REAL events only; with no events it shows none. It never executes anything and has no file or command endpoint."""
 from __future__ import annotations
@@ -28,6 +30,7 @@ MAX_EVENTS = 500
 
 sys.path.insert(0, str(config.ROOT / "scripts"))
 import team_memory  # noqa: E402
+import mcp_broker  # noqa: E402
 import team_dispatch  # noqa: E402
 
 
@@ -43,6 +46,31 @@ def memory_summary() -> dict:
 
 def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | None = None):
     chat_dir = chat_dir or chat.box()
+    started = set(config.mcp_servers(chat_dir))     # what this session's Claude Code loaded at its start (a new connection needs a restart)
+
+    def mcp_state() -> dict:
+        return {"servers": mcp_broker.ui_state(chat_dir, started, config.load(chat_dir)["mcp_off"], config.ROOT)}
+
+    def mcp_apply(req: dict) -> dict:
+        action, server = req.get("action"), req.get("server")
+        if not isinstance(server, str) or server not in {s["id"] for s in mcp_state()["servers"]}:
+            raise ValueError("unknown MCP server")
+        connected = any(s["id"] == server and s["status"] == "connected" for s in mcp_state()["servers"])
+        off = server in config.load(chat_dir)["mcp_off"]
+        if action == "connect":
+            mcp_broker.ui_connect(server, chat_dir, config.ROOT)
+        elif action == "toggle":
+            if not connected or not isinstance(req.get("enabled"), bool):
+                raise ValueError("connect the server first")
+            config.apply(config.ROOT, chat_dir, {"kind": "mcp_global", "server": server, "enabled": req["enabled"]})
+        elif action == "disconnect":
+            if connected and off:                    # leave no stale switch behind
+                config.apply(config.ROOT, chat_dir, {"kind": "mcp_global", "server": server, "enabled": True})
+            mcp_broker.ui_disconnect(server, chat_dir)
+        else:
+            raise ValueError("unknown action")
+        return mcp_state()
+
     class H(BaseHTTPRequestHandler):
         server_version = "factory-monitor"
 
@@ -123,6 +151,10 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 if not self._authorized():
                     return self._deny()
                 self._json(config.inventory(config.ROOT, chat_dir or chat.box()))
+            elif path == "/api/mcp":
+                if not self._authorized():
+                    return self._deny()
+                self._json(mcp_state())
             else:
                 self._deny(404, "not found")
 
@@ -133,7 +165,7 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 n = 0
             raw = self.rfile.read(min(n, 1 << 20)) if n else b""
             route = urlparse(self.path).path
-            if route not in ("/api/chat", "/api/config", "/api/lang"):
+            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp"):
                 return self._deny(405, "read-only")
             if not self._authorized(need_origin=True):
                 return self._deny()
@@ -145,6 +177,11 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 except (ValueError, AttributeError, TypeError):
                     ok = False
                 return self._json({"ok": True, "lang": chat.get_lang(chat_dir)}) if ok else self._deny(400, "unknown language")
+            if route == "/api/mcp":
+                try:
+                    return self._json(mcp_apply(json.loads(raw)))
+                except (ValueError, TypeError, AttributeError, LookupError, PermissionError, config.ConfigError) as e:
+                    return self._deny(400, str(e)[:120])
             if route == "/api/config":
                 try:
                     return self._json(config.apply(config.ROOT, chat_dir or chat.box(), json.loads(raw)))
