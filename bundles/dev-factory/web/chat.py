@@ -149,7 +149,7 @@ def reset(b: Path | None = None) -> None:
 
 def hook() -> None:
     try:
-        event = json.load(sys.stdin)
+        event = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
     except ValueError:
         return
     if event.get("agent_id") or event.get("hook_event_name") not in ("Stop", "PostToolUse"):
@@ -161,9 +161,9 @@ def hook() -> None:
         return
     note = "The user wrote in the team chat (web page). Please respond:\n" + "\n".join(texts)
     if event["hook_event_name"] == "Stop":
-        print(json.dumps({"decision": "block", "reason": note}, ensure_ascii=False))
+        print(json.dumps({"decision": "block", "reason": note}))
     else:
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}, ensure_ascii=False))
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}))
 
 
 TOOL = {"name": "wait_for_message",
@@ -179,8 +179,8 @@ def serve() -> None:
 
     def send(obj):
         with out:
-            sys.stdout.write(json.dumps({"jsonrpc": "2.0", **obj}, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
+            sys.stdout.buffer.write((json.dumps({"jsonrpc": "2.0", **obj}, ensure_ascii=False) + "\n").encode("utf-8"))
+            sys.stdout.buffer.flush()
 
     def wait(rid, token, say):
         if say:
@@ -197,7 +197,7 @@ def serve() -> None:
                                                                      "message": "waiting for the user"}})
             time.sleep(0.3)
 
-    for raw in sys.stdin:
+    for raw in (line.decode("utf-8", "replace") for line in sys.stdin.buffer):
         try:
             msg = json.loads(raw)
         except ValueError:

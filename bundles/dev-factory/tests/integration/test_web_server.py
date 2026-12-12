@@ -120,7 +120,7 @@ class TestPageSource(unittest.TestCase):
         self.assertEqual(self.html.count("{{NONCE}}"), 2)
 
     def test_features_present_in_the_page(self):
-        for needle in ('id="cv"', 'id="vw"', 'id="lg"', 'id="cfgbtn"', 'id="tg"', "function draw2d", "function drawView", "function drawLang", "function drawCfg",
+        for needle in ('id="cv"', 'id="vw"', 'id="lg"', 'id="cfgbtn"', 'id="vc"', "function voiceTick", "speechSynthesis", 'id="tg"', "function draw2d", "function drawView", "function drawLang", "function drawCfg",
                        '"/api/chat"', '"/api/config"', '"/api/lang"', '"/api/events"'):
             self.assertIn(needle, self.html, needle)
         import re

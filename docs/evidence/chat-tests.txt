@@ -1,4 +1,4 @@
-# 2026-12-12T12:01:58Z team/dev-factory/tests/integration/test_chat.py
+# 2026-12-12T12:20:21Z chat tests
 test_hook_hands_over_on_stop_and_posttool_but_not_for_teammates (__main__.TestChat.test_hook_hands_over_on_stop_and_posttool_but_not_for_teammates) ... ok
 test_mcp_wait_for_message (__main__.TestChat.test_mcp_wait_for_message) ... C:\Users\Quocl\AppData\Local\Programs\Python\Python312\Lib\unittest\case.py:589: ResourceWarning: unclosed file <_io.TextIOWrapper name=3 encoding='utf-8'>
   if method() is not None:
@@ -10,8 +10,10 @@ ok
 test_store_take_once_and_reset (__main__.TestChat.test_store_take_once_and_reset) ... ok
 test_default_comes_from_run_language_then_page_choice_wins (__main__.TestLanguage.test_default_comes_from_run_language_then_page_choice_wins) ... ok
 test_switch_writes_language_file_and_tells_the_lead_once (__main__.TestLanguage.test_switch_writes_language_file_and_tells_the_lead_once) ... ok
+test_mcp_returns_user_text_exact (__main__.TestWindowsCodepage.test_mcp_returns_user_text_exact) ... ok
+test_stop_hook_keeps_text_exact (__main__.TestWindowsCodepage.test_stop_hook_keeps_text_exact) ... ok
 
 ----------------------------------------------------------------------
-Ran 5 tests in 2.527s
+Ran 7 tests in 2.756s
 
 OK

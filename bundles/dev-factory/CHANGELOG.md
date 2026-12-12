@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+- Voice on/off button (browser speech, new Lead replies only).
+- Fix: hooks and chat server read/write UTF-8 on Windows (non-ASCII chat no longer garbled; the Lead receives the user message).
+
 ## 1.0.5
 - Settings window: clear message when the page cannot reach the team server (session closed).
 

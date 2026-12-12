@@ -46,7 +46,7 @@ def block(why: str) -> None:
 
 def main():
     try:
-        ev = json.load(sys.stdin)
+        ev = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
         tool = ev.get("tool_name", "") if isinstance(ev, dict) else ""
         ti = (ev.get("tool_input") or {}) if isinstance(ev, dict) else {}
         agent = ((ev.get("agent_type") or "").strip() if isinstance(ev, dict) else "") or "lead"

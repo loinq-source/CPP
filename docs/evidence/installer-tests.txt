@@ -1,4 +1,4 @@
-# 2026-12-12T12:04:51Z tests/test_installer.py
+# 2026-12-12T12:17:42Z tests/test_installer.py
 test_boot01_02_entrypoints (__main__.TestBundle.test_boot01_02_entrypoints) ... ok
 test_lead01_leader_dir_rejected (__main__.TestBundle.test_lead01_leader_dir_rejected) ... ok
 test_lead02_manifest_has_seven_no_leader (__main__.TestBundle.test_lead02_manifest_has_seven_no_leader) ... ok
@@ -52,19 +52,19 @@ test_version_command_reports_state_and_setup_folder (__main__.TestWindowsSupport
 test_workspace_and_installer_folder_are_found_without_typing_paths (__main__.TestWindowsSupport.test_workspace_and_installer_folder_are_found_without_typing_paths) ... ok
 
 ----------------------------------------------------------------------
-Ran 49 tests in 72.504s
+Ran 49 tests in 99.220s
 
 OK (skipped=2)
 
-A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-lb4t5rde\pkg): version 9.9.9, installed 1.0.0.
+A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-njdxmxa3\pkg): version 9.9.9, installed 1.0.0.
 
-A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-lb4t5rde\pkg): version 9.9.9, installed 1.0.0.
+A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-njdxmxa3\pkg): version 9.9.9, installed 1.0.0.
 Choose where the team works (it only touches this folder):
-  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-lb4t5rde\home-qmemoo6v\DevFactory   (recommended, created if missing)
+  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-njdxmxa3\home-gef8ljut\DevFactory   (recommended, created if missing)
   [2] Pick another folder in a window
   [0] Cancel
 Choose where the team works (it only touches this folder):
-  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-lb4t5rde\home-qmemoo6v\DevFactory
+  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-njdxmxa3\home-gef8ljut\DevFactory
   [2] Pick another folder in a window
   [0] Cancel
   [1] a

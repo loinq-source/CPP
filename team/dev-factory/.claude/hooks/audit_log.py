@@ -14,7 +14,7 @@ def main():
         d = os.environ.get("AGENT_TEAM_LOG_DIR")
         if not d:
             return
-        ev = json.load(sys.stdin)
+        ev = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
         ti = ev.get("tool_input") or {}
         target = None
         for k in ("file_path", "notebook_path", "path"):

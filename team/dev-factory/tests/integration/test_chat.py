@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -111,6 +112,47 @@ class TestLanguage(unittest.TestCase):
         self.assertIn("English", chat.take(self.b)[0])
         notes = [m for m in chat.history(self.b) if m.get("system")]
         self.assertEqual([m["lang"] for m in notes], ["vi", "en"])   # the page shows them as notices
+
+
+class TestWindowsCodepage(unittest.TestCase):
+    """Claude Code talks UTF-8 to hooks and MCP servers; Windows Python defaults to a legacy codepage (cp1252).
+    Vietnamese / Japanese text must survive both ways (this broke the chat: the lead never got the user's message)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.b = Path(self.tmp.name)
+        self.env = dict(os.environ, AGENT_TEAM_CHAT_DIR=str(self.b), PYTHONUTF8="0", PYTHONIOENCODING="cp1252")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_stop_hook_keeps_text_exact(self):
+        text = "Xin chào, đội đã sẵn sàng ạ. チーム"
+        ev = json.dumps({"hook_event_name": "Stop", "last_assistant_message": text}).encode("utf-8")
+        r = subprocess.run([sys.executable, str(CHAT), "hook"], input=ev, capture_output=True, env=self.env, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(chat.history(self.b)[-1]["text"], text)
+
+    def test_mcp_returns_user_text_exact(self):
+        text = "Tạo team QA cho website bán hàng ạ"
+        chat.post(text, "user", self.b)
+        reqs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "wait_for_message", "arguments": {"message": "Đội đã sẵn sàng"}}}]
+        p = subprocess.Popen([sys.executable, str(CHAT), "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=self.env)
+        try:
+            threading.Timer(30, p.kill).start()                             # never hang the suite if the server misbehaves
+            p.stdin.write("".join(json.dumps(q) + "\n" for q in reqs).encode("utf-8"))
+            p.stdin.flush()
+            answer = {}
+            while answer.get("id") != 2:                                    # a daemon thread answers: keep stdin open until it does
+                line = p.stdout.readline()
+                self.assertTrue(line, "the MCP server ended without answering")
+                answer = json.loads(line.decode("utf-8"))
+        finally:
+            p.kill()
+            p.wait()
+        self.assertIn(text, answer["result"]["content"][0]["text"])
+        self.assertEqual(chat.history(self.b)[0]["text"], text)
 
 
 if __name__ == "__main__":

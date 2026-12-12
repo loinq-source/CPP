@@ -22,7 +22,7 @@ def deny(reason: str) -> None:
 
 def read_event() -> dict:
     try:
-        ev = json.load(sys.stdin)
+        ev = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
     except Exception:
         deny("hook could not parse the tool event (fail closed)")
     if not isinstance(ev, dict):

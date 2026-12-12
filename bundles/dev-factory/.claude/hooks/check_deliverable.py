@@ -20,7 +20,7 @@ MAX_RETURNS = 3
 
 def main() -> None:
     try:
-        ev = json.load(sys.stdin)
+        ev = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
         name = next((ev[k] for k in ("teammate_name", "agent_type", "agent_id") if isinstance(ev.get(k), str) and ev[k] in ROLES), None)
         if not name:
             return
