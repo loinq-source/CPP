@@ -130,6 +130,39 @@ class TestPanel(Base):
         self.assertIn("${DATABASE_URL}", (self.chat_dir / "mcp.json").read_text(encoding="utf-8"))
 
 
+class TestPerAgent(Base):
+    """Agent settings: a connected server shows up only for the roles it fits, and each one can be switched on/off alone."""
+
+    def inv(self):
+        st, body = self.req("GET", "/api/config", {"X-Token": self.tok})
+        self.assertEqual(st, 200)
+        return {a["id"]: {m["server"]: m["enabled"] for m in a["mcp"]} for a in json.loads(body)["agents"]}
+
+    def cfg(self, body):
+        h = {"X-Token": self.tok, "Content-Type": "application/json", "Origin": f"http://127.0.0.1:{self.port}"}
+        return self.req("POST", "/api/config", h, json.dumps(body).encode())[0]
+
+    def test_connected_server_is_listed_only_for_its_roles_and_switches_per_agent(self):
+        self.post({"action": "connect", "server": "figma"})
+        inv = self.inv()
+        self.assertEqual(inv[FRONT].get("figma"), True)
+        for other in (BACK, "qa-validator", "release-engineer", "research-agent", "mcp-curator", "dispatcher"):
+            self.assertNotIn("figma", inv[other], other)           # not even offered
+        self.assertIn("figma", inv["lead"])
+        call = "mcp__figma__get_design_context"
+        self.assertEqual(self.cfg({"kind": "mcp", "agent": FRONT, "server": "figma", "enabled": False}), 200)
+        self.assertFalse(self.inv()[FRONT]["figma"])
+        self.assertEqual(self.hook("guard_config.py", call, FRONT), 2)             # off for the frontend only
+        self.assertEqual(self.cfg({"kind": "mcp", "agent": FRONT, "server": "figma", "enabled": True}), 200)
+        self.assertEqual(self.hook("guard_config.py", call, FRONT), 0)
+        self.assertEqual(self.cfg({"kind": "mcp", "agent": BACK, "server": "figma", "enabled": True}), 400)   # cannot be added to a wrong role
+
+    def test_disconnect_removes_it_from_every_agent(self):
+        self.post({"action": "connect", "server": "figma"})
+        self.post({"action": "disconnect", "server": "figma"})
+        self.assertNotIn("figma", self.inv()[FRONT])
+
+
 class TestAlreadyLoaded(Base):
     PRE = {"figma": {"type": "http", "url": "https://mcp.figma.com/mcp"}}
 

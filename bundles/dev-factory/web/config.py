@@ -85,6 +85,18 @@ def _save(chat_dir: Path, cfg: dict) -> None:
             os.unlink(tmp)
 
 
+def servers_of_agent(root: Path, chat_dir: Path, agent: str, servers: list[str]) -> list[str]:
+    """The MCP servers one agent can switch: the Lead sees all; a teammate only `chat` and the servers the broker granted to its role
+    (a design server never shows up for the backend, a database server never for the frontend)."""
+    if agent == LEAD:
+        return servers
+    try:
+        import mcp_broker
+        return [m for m in servers if m in LOCKED_MCP or mcp_broker.is_granted(agent, m, chat_dir, root)[0]]
+    except Exception:
+        return [m for m in servers if m in LOCKED_MCP]       # cannot tell: show nothing extra
+
+
 def inventory(root: Path, chat_dir: Path) -> dict:
     cfg = load(chat_dir)
     servers = mcp_servers(chat_dir)
@@ -96,7 +108,7 @@ def inventory(root: Path, chat_dir: Path) -> dict:
             "id": a, "kind": "lead" if a == LEAD else "teammate",
             "skills": [{"name": s, "enabled": s not in off_s, "locked": a == LEAD and s in LOCKED_SKILLS} for s in own],
             "mcp": [{"server": m, "enabled": m not in off_m and m not in cfg["mcp_off"],
-                     "locked": a == LEAD and m in LOCKED_MCP} for m in servers]})
+                     "locked": a == LEAD and m in LOCKED_MCP} for m in servers_of_agent(root, chat_dir, a, servers)]})
     return {"agents": agents,
             "mcp": [{"server": m, "configured": True, "enabled": m not in cfg["mcp_off"], "locked": m in LOCKED_MCP} for m in servers],
             "enforced_by": "hook guard_config.py (next tool call)"}
