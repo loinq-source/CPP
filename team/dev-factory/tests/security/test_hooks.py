@@ -234,7 +234,7 @@ class TestTemplate(unittest.TestCase):
     def test_template_references_existing_scripts(self):
         t = json.loads(SETTINGS.read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in t["hooks"].values() for m in ev for h in m["hooks"]]
-        self.assertEqual(len(cmds), 9)
+        self.assertEqual(len(cmds), 10)
         for c in cmds:
             if "web/chat.py" in c:
                 self.assertTrue((HOOKS.parents[1] / "web" / "chat.py").is_file())

@@ -22,7 +22,8 @@ CAST = {
     "frontend-engineer": "Đoan Trang",
     "qa-validator": "Adam",
     "release-engineer": "Quốc Tuấn",
-    "dispatcher": "Quốc Tuấn",          # shares a preset voice; the local engine is not wired into the page yet
+    "dispatcher": "Quốc Tuấn",
+    "mcp-curator": "Minh Triết",          # shares a preset voice; the local engine is not wired into the page yet
 }
 
 

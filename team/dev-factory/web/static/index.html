@@ -103,7 +103,8 @@ const ROLES = [
   {id:"frontend-engineer", c:"#f472b6", n:{en:"Linh · Frontend", vi:"Linh · Frontend", ja:"リン · フロント"}},
   {id:"qa-validator", c:"#f87171", n:{en:"Thao · QA", vi:"Thảo · Kiểm tra", ja:"タオ · 品質"}},
   {id:"release-engineer", c:"#22d3ee", n:{en:"Dat · Release", vi:"Đạt · Phát hành", ja:"ダット · リリース"}},
-  {id:"dispatcher", c:"#a3e635", n:{en:"Quan · Dispatcher", vi:"Quân · Điều phối", ja:"クアン · 進行管理"}}
+  {id:"dispatcher", c:"#a3e635", n:{en:"Quan · Dispatcher", vi:"Quân · Điều phối", ja:"クアン · 進行管理"}},
+  {id:"mcp-curator", c:"#fb923c", n:{en:"Phong · MCP", vi:"Phong · Công cụ MCP", ja:"フォン · MCP"}}
 ];
 const tok = new URLSearchParams(location.search).get("t") || "";
 const $ = id => document.getElementById(id);
@@ -169,7 +170,8 @@ function shadow(cx, cz, sx, sz, a){ bgPoly([[cx - sx / 2, .01, cz - sz / 2], [cx
 const RX = 8, ZB = 7.5, ZF = -6, WH = 4.4;
 const POS = {}, USER = {id: "user", c: "#38bdf8", x: 3.6, z: -3.5, n: {en: "Boss", vi: "Sếp tổng", ja: "社長"}};
 POS.lead = {x: -3.4, z: -3.5};
-POS.dispatcher = {x: 0, z: -3.5};            // right next to the Lead
+POS.dispatcher = {x: 0, z: -3.5};
+POS["mcp-curator"] = {x: 5.1, z: 3.7};            // right next to the Lead
 [[-5.1, .7], [-1.7, .7], [1.7, .7], [5.1, .7], [-3.4, 3.7], [0, 3.7], [3.4, 3.7]].forEach((p, i) => { POS[ROLES[i + 1].id] = {x: p[0], z: p[1]}; });
 const SKIN = ["#f1c9a5", "#e0ac84", "#c68b62", "#f5d5b8", "#d9a37a", "#b87a52", "#f0c8a0", "#e3b08a"], HAIR = ["#2b2118", "#5a3825", "#1c1c1f", "#8a5a2b", "#3a2a1f", "#6b4a2f", "#17120f", "#a56b3a"];
 const status = {}; let hidden = false, seen = 0;

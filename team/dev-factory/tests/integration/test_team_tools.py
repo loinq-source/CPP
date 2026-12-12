@@ -63,7 +63,7 @@ class TestFactorySource(unittest.TestCase):
         self.assertTrue((FACTORY / "CLAUDE.md").is_file())
         self.assertFalse((FACTORY / ".claude" / "agents" / "leader.md").exists())
         m = json.loads((FACTORY / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(m["agents"]), 8)
+        self.assertEqual(len(m["agents"]), 9)
         self.assertEqual(m["team_lead"]["kind"], "main-session")
 
     def test_factory_diagrams_up_to_date(self):  # GIT-01 (run generate_diagrams.py to refresh)

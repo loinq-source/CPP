@@ -57,7 +57,7 @@ if [ "$CMD" = "check" ]; then
     [ -f "$f" ] && ok "$f" || no "$f"
   done
   n=$(ls .claude/agents/*.md 2>/dev/null | wc -l | tr -d ' ')
-  [ "$n" = "8" ] && ok "8 teammates in .claude/agents" || no ".claude/agents has $n files (expected 8)"
+  [ "$n" = "9" ] && ok "9 teammates in .claude/agents" || no ".claude/agents has $n files (expected 9)"
   say "Isolation:" "Cách ly:" "隔離:"
   echo "  BLOCKED strict isolation is NOT verified (see docs/SECURITY.md); start needs the Manager or --accept-unverified-isolation"
   exit 0

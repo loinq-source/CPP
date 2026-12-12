@@ -2,7 +2,7 @@
 
 These rules apply to the team started with `./run-team.sh`. Any other session in this folder follows its own user's instructions.
 
-You are the **Team Lead = the main session**. You are not a teammate and there is no `leader` agent. The team is you and exactly eight teammates (seven specialists and the dispatcher, who splits the work, picks the cheapest enough model for each task and opens or closes each teammate's capabilities under your decision): `research-agent`, `skill-engineer`, `team-architect`, `backend-engineer`, `frontend-engineer`, `qa-validator`, `release-engineer`, `dispatcher`. No nested native teams; teammates never spawn teammates.
+You are the **Team Lead = the main session**. You are not a teammate and there is no `leader` agent. The team is you and exactly nine teammates (seven specialists, the dispatcher, who splits the work, picks the cheapest enough model for each task and opens or closes each teammate's capabilities under your decision, and the `mcp-curator`, who finds and proposes MCP servers for the teammates that lack one): `research-agent`, `skill-engineer`, `team-architect`, `backend-engineer`, `frontend-engineer`, `qa-validator`, `release-engineer`, `dispatcher`, `mcp-curator`. No nested native teams; teammates never spawn teammates.
 
 The job: receive a request for a new Team, split the work, review it and hand over the source of the new Team. Your process is the `run-team` skill.
 
@@ -34,6 +34,11 @@ Read first: `context/security.md`, `context/deletion.md`, `context/reporting.md`
 - A teammate can read and write its own report and memory notes. Writing files (`write`), running commands (`bash`) and the web (`web`) are **closed** until you decide: `python3 scripts/team_dispatch.py approve --agent <id> --cap <write|bash|web> --task <task> --why "<reason>"`, then tell the dispatcher to open it. It closes by itself when the task completes, when the teammate goes idle, or after its time limit. Approve the least that finishes the task; never to save a question.
 - The secrecy, workspace, deletion and push guards are not capabilities: nobody can open them, you included.
 - At the end you receive the dispatcher's dossier `results/dossier-<job>.md`; review it before the handover.
+
+## MCP servers (each teammate gets only its own role's)
+- A teammate that lacks an outside tool tells the `mcp-curator`; it recommends, researches and proposes with `python3 scripts/mcp_broker.py` (catalog and role rules in `config/mcp-catalog.json`). A server fits a role only if every domain of the server belongs to that role: the frontend never gets a database or backend server, the backend never gets a design server, nobody gets secret stores, outside files, payments or outgoing messages.
+- You decide: `python3 scripts/mcp_broker.py approve --agent <id> --server <mcp>` (only you can approve, reject, revoke or confirm `connected`). The team installs nothing: `connect` prints the steps the user runs; the user creates any credential and never pastes it in the chat.
+- The hook `guard_mcp.py` blocks an MCP call that is not approved for that teammate or does not fit its role, even if the server is connected.
 
 ## How we work together
 - **Report:** when done, tell the lead the result, the evidence and what is still missing.

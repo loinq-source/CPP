@@ -305,7 +305,7 @@ def default_checks(ctx: dict) -> list[dict]:
         out.append({"id": cid, "required": required, "status": status, "evidence": evidence})
 
     add("bundle_digest", True, "PASSED", f"digest {ctx['info']['digest'][:16]}… verified before install")
-    add("factory_structure", True, "PASSED", "1 Main Session + 7 teammates, no agents/leader (checked pre-install)")
+    add("factory_structure", True, "PASSED", "1 Main Session + 9 teammates, no agents/leader (checked pre-install)")
     inv = ctx["inventory"]
     add("skills_inventory", True, "PASSED", f"{len(inv['skills'])} skills, owners and schema valid (static)")
     py = ctx["runtime_dir"] / ".venv"

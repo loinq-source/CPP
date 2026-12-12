@@ -146,6 +146,12 @@ class TestHooks(unittest.TestCase):
         self.assertEqual(self.gate("Bash", "dispatcher", command="ls")[0], 2)                         # the dispatcher runs only the two scripts
         self.assertEqual(self.gate("Write", "dispatcher", file_path="results/dossier-j.md")[0], 0)
 
+    def test_mcp_curator_runs_only_its_own_scripts(self):
+        self.assertEqual(self.gate("Bash", "mcp-curator", command="python3 scripts/mcp_broker.py recommend --agent qa-validator")[0], 0)
+        self.assertEqual(self.gate("Bash", "mcp-curator", command="python3 scripts/team_memory.py search x")[0], 0)
+        self.assertEqual(self.gate("Bash", "mcp-curator", command="ls")[0], 2)
+        self.assertEqual(self.gate("Bash", "mcp-curator", command="python3 scripts/team_dispatch.py open --agent a --cap bash --task t")[0], 2)
+
     def test_a_broken_event_never_blocks(self):
         r = subprocess.run([sys.executable, "-X", "utf8", str(HOOK)], input=b"not json", capture_output=True, env=self.env, timeout=60)
         self.assertEqual(r.returncode, 0)
@@ -177,7 +183,7 @@ class TestWiring(unittest.TestCase):
         for k in p["strict_lowest"]:
             self.assertEqual(p["kinds"][k], "haiku", k)
         c = self.read("CLAUDE.md")
-        self.assertIn("exactly eight teammates", c)
+        self.assertIn("exactly nine teammates", c)
         self.assertIn("team_dispatch.py approve", c)
         self.assertIn("lowest model", c)
 

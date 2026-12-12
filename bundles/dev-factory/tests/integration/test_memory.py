@@ -214,7 +214,7 @@ class TestWiring(unittest.TestCase):
         self.assertIn("context/memory.md", claude)
         self.assertIn("team_memory.py ingest", self.read(".claude/skills/run-team/SKILL.md"))
         agents = sorted((ROOT / ".claude" / "agents").glob("*.md"))
-        self.assertEqual(len(agents), 8)
+        self.assertEqual(len(agents), 9)
         for a in agents:
             t = a.read_text(encoding="utf-8")
             self.assertIn("results/memory/inbox/" + a.stem, t, a.name)

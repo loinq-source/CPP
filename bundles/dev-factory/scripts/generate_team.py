@@ -130,7 +130,8 @@ def generate(brief_path: Path, job: Path, workspace: Path, out: Path) -> dict:
         write(build / ".claude" / "skills" / "run-team" / "SKILL.md", tmpl("team-lead.md.tmpl", **ctx))
         # A generated team has no dispatcher to open capabilities, so the capability gate (guard_grants.py) is not part of it.
         st = json.loads((FACTORY_ROOT / ".claude" / "team.settings.json").read_text(encoding="utf-8"))
-        st["hooks"]["PreToolUse"] = [m for m in st["hooks"]["PreToolUse"] if "guard_grants.py" not in json.dumps(m)]
+        st["hooks"]["PreToolUse"] = [m for m in st["hooks"]["PreToolUse"] if "guard_grants.py" not in json.dumps(m) and "guard_mcp.py" not in json.dumps(m)]
+        st["permissions"]["allow"] = [x for x in st["permissions"]["allow"] if "mcp_broker" not in x]   # the MCP role gate knows only the factory's roles
         write(build / ".claude" / "team.settings.json", json.dumps(st, ensure_ascii=False, indent=2) + "\n")
         for sc in ("team_memory.py", "team_dispatch.py"):                      # the copied chat page imports them
             write(build / "scripts" / sc, (FACTORY_ROOT / "scripts" / sc).read_text(encoding="utf-8"))

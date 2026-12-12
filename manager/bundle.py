@@ -10,7 +10,7 @@ from .utils import ManagerError, UnsafeTree, digest_of, tree_manifest
 
 FACTORY_TEAMMATES = {
     "research-agent", "skill-engineer", "team-architect", "backend-engineer",
-    "frontend-engineer", "qa-validator", "release-engineer", "dispatcher",
+    "frontend-engineer", "qa-validator", "release-engineer", "dispatcher", "mcp-curator",
 }
 
 
@@ -67,8 +67,8 @@ def check_factory_structure(root: Path, manifest: dict) -> None:
     if len(set(ids)) != len(ids) or set(ids) != names:
         raise BundleError("MANIFEST_MISMATCH", f"manifest agents differ from .claude/agents: {sorted(set(ids) ^ names)}")
     if manifest["kind"] == "factory":
-        if manifest["id"] != "dev-factory" or set(ids) != FACTORY_TEAMMATES or len(ids) != 8:
-            raise BundleError("FACTORY_ROLES", "factory must have exactly the 8 defined teammates")
+        if manifest["id"] != "dev-factory" or set(ids) != FACTORY_TEAMMATES or len(ids) != 9:
+            raise BundleError("FACTORY_ROLES", "factory must have exactly the 9 defined teammates")
     for i in ids:
         fm = parse_frontmatter((agents_dir / f"{i}.md").read_text(encoding="utf-8"))
         if not fm or fm.get("name") != i or not fm.get("description"):

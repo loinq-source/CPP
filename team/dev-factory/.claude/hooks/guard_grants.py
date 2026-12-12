@@ -21,7 +21,7 @@ CAP_OF = {"Write": "write", "Edit": "write", "MultiEdit": "write", "NotebookEdit
           "Bash": "bash", "PowerShell": "bash", "WebSearch": "web", "WebFetch": "web"}
 READ_ONLY_CMDS = {"models", "suggest", "status", "report"}
 LEAD_ONLY_CMDS = {"approve"}
-SCRIPTS = re.compile(r"^\s*(?:python3?|py(?:\s+-3)?)\s+scripts[\\/](team_dispatch|team_memory)\.py\b(.*)$", re.S)
+SCRIPTS = re.compile(r"^\s*(?:python3?|py(?:\s+-3)?)\s+scripts[\\/](team_dispatch|team_memory|mcp_broker)\.py\b(.*)$", re.S)
 
 
 def team_root() -> Path:
@@ -90,6 +90,10 @@ def main() -> None:
             if cap == "bash" and not (m and (m.group(1) == "team_dispatch" or m.group(1) == "team_memory")):
                 block("the dispatcher may run only scripts/team_dispatch.py and scripts/team_memory.py")
             return
+        if agent == "mcp-curator" and cap == "bash":
+            if m and m.group(1) in ("mcp_broker", "team_memory"):
+                return                                  # its own tools; guard_mcp.py decides which broker subcommands
+            block("the mcp-curator may run only scripts/mcp_broker.py and scripts/team_memory.py")
         if cap == "write" and isinstance(ti, dict):
             for k in ("file_path", "notebook_path", "path"):
                 if isinstance(ti.get(k), str) and own_paths_ok(agent, ti[k]):

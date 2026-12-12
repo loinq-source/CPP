@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "note": "Which MCP servers a teammate may be given. Rule: a server fits a role only if EVERY domain of the server is in the role's allow list and NONE is in its deny list (so a server that mixes browser and database never reaches the frontend). Servers are CANDIDATES until the mcp-curator attaches evidence (official source, pinned version, license, tool list) and the Lead approves; the team never installs anything: the user connects an approved server.",
+  "never": ["secrets-vault", "filesystem-outside", "payments", "messaging-out"],
+  "domains": {
+    "ui-design": "design files, components, tokens",
+    "browser-test": "drive or inspect a browser page (UI tests, screenshots)",
+    "accessibility": "accessibility checks of a UI",
+    "docs-lookup": "up-to-date library and framework documentation",
+    "web-search": "search or fetch public web pages",
+    "knowledge": "notes and knowledge bases the team keeps",
+    "diagrams": "draw or render diagrams",
+    "database": "query or inspect a database",
+    "backend-api": "call, mock or describe backend APIs",
+    "api-testing": "exercise APIs for tests",
+    "observability": "logs, traces, errors, metrics",
+    "cloud-infra": "cloud resources and infrastructure",
+    "source-control": "repositories, issues, pull requests",
+    "ci-release": "build pipelines, releases, deployments",
+    "package-registry": "package registries and versions",
+    "test-runner": "run test suites and read results",
+    "security-scan": "static and dependency security scanning",
+    "secrets-vault": "secret stores and credentials",
+    "filesystem-outside": "files outside the team workspace",
+    "payments": "payment providers",
+    "messaging-out": "send email, chat or social messages"
+  },
+  "roles": {
+    "research-agent": {
+      "allow": ["web-search", "docs-lookup", "knowledge"],
+      "deny": ["database", "backend-api", "cloud-infra", "ci-release", "source-control", "ui-design"]
+    },
+    "skill-engineer": {
+      "allow": ["docs-lookup", "knowledge"],
+      "deny": ["database", "backend-api", "cloud-infra", "ci-release", "ui-design", "browser-test"]
+    },
+    "team-architect": {
+      "allow": ["docs-lookup", "knowledge", "diagrams"],
+      "deny": ["database", "cloud-infra", "ci-release", "browser-test"]
+    },
+    "backend-engineer": {
+      "allow": ["database", "backend-api", "api-testing", "observability", "docs-lookup", "package-registry"],
+      "deny": ["ui-design", "browser-test", "accessibility"]
+    },
+    "frontend-engineer": {
+      "allow": ["ui-design", "browser-test", "accessibility", "docs-lookup", "package-registry"],
+      "deny": ["database", "backend-api", "api-testing", "observability", "cloud-infra", "ci-release", "source-control"]
+    },
+    "qa-validator": {
+      "allow": ["test-runner", "browser-test", "api-testing", "accessibility", "security-scan", "docs-lookup"],
+      "deny": ["database", "cloud-infra", "ci-release", "ui-design"]
+    },
+    "release-engineer": {
+      "allow": ["source-control", "ci-release", "package-registry", "docs-lookup"],
+      "deny": ["database", "ui-design", "browser-test"]
+    },
+    "dispatcher": {
+      "allow": [],
+      "deny": []
+    },
+    "mcp-curator": {
+      "allow": ["web-search", "docs-lookup"],
+      "deny": ["database", "backend-api", "cloud-infra", "ci-release", "source-control", "ui-design", "browser-test"]
+    }
+  },
+  "servers": [
+    {
+      "id": "playwright",
+      "name": "Playwright MCP",
+      "summary": "Drive a real browser: open pages, click, type, take screenshots and read the page structure",
+      "tags": ["browser", "ui", "screenshot", "end-to-end", "e2e", "playwright", "test"],
+      "domains": ["browser-test"],
+      "transport": "stdio",
+      "command": "npx @playwright/mcp@latest",
+      "secrets": [],
+      "source": "https://github.com/microsoft/playwright-mcp",
+      "status": "candidate",
+      "verify": ["official source", "pin a version instead of @latest", "license", "tool list"]
+    },
+    {
+      "id": "context7",
+      "name": "Context7",
+      "summary": "Look up current documentation and code examples for libraries and frameworks",
+      "tags": ["docs", "documentation", "library", "framework", "api reference", "examples"],
+      "domains": ["docs-lookup"],
+      "transport": "stdio",
+      "command": "npx -y @upstash/context7-mcp",
+      "secrets": [],
+      "source": "https://github.com/upstash/context7",
+      "status": "candidate",
+      "verify": ["official source", "pin a version", "license", "tool list"]
+    },
+    {
+      "id": "fetch",
+      "name": "Fetch",
+      "summary": "Fetch a public web page and return it as clean text",
+      "tags": ["web", "fetch", "page", "download text", "research"],
+      "domains": ["web-search"],
+      "transport": "stdio",
+      "command": "uvx mcp-server-fetch",
+      "secrets": [],
+      "source": "https://github.com/modelcontextprotocol/servers",
+      "status": "candidate",
+      "verify": ["official source", "pin a version", "license", "tool list"]
+    },
+    {
+      "id": "figma",
+      "name": "Figma Dev Mode",
+      "summary": "Read design files from the Figma desktop app: layout, components, variables and tokens",
+      "tags": ["design", "figma", "component", "tokens", "ui", "layout"],
+      "domains": ["ui-design"],
+      "transport": "http",
+      "url": "http://127.0.0.1:3845/mcp",
+      "secrets": [],
+      "source": "https://help.figma.com/hc/en-us/articles/32132100833559",
+      "status": "candidate",
+      "verify": ["official source", "needs the Figma desktop app running on this computer", "tool list"]
+    },
+    {
+      "id": "postgres",
+      "name": "Database explorer (read only)",
+      "summary": "Inspect a database schema and run read-only queries for the backend",
+      "tags": ["database", "sql", "postgres", "schema", "query", "migration"],
+      "domains": ["database"],
+      "transport": "stdio",
+      "command": "npx -y @bytebase/dbhub",
+      "secrets": ["DATABASE_URL"],
+      "source": "https://github.com/bytebase/dbhub",
+      "status": "candidate",
+      "verify": ["official source", "pin a version", "force read-only mode", "use a test database, never production", "license", "tool list"]
+    },
+    {
+      "id": "sentry",
+      "name": "Sentry",
+      "summary": "Read errors, traces and releases from the error tracker",
+      "tags": ["errors", "observability", "logs", "traces", "monitoring", "crash"],
+      "domains": ["observability"],
+      "transport": "http",
+      "url": "https://mcp.sentry.dev/mcp",
+      "secrets": [],
+      "source": "https://docs.sentry.io/product/sentry-mcp/",
+      "status": "candidate",
+      "verify": ["official source", "read-only scope", "tool list"]
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "summary": "Repositories, issues, pull requests and workflow runs",
+      "tags": ["git", "github", "pull request", "issue", "release", "actions", "workflow"],
+      "domains": ["source-control", "ci-release"],
+      "transport": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "secrets": ["GITHUB_PERSONAL_ACCESS_TOKEN"],
+      "source": "https://github.com/github/github-mcp-server",
+      "status": "candidate",
+      "verify": ["official source", "token with the fewest scopes, read-only first", "tool list"]
+    }
+  ]
+}
