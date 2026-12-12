@@ -5,7 +5,7 @@
 :root{--bg:#eef2f8;--panel:#ffffff;--line:#dbe2ee;--ink:#1f2937;--soft:#64748b;--acc:#2563eb;--ok:#059669}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 body{background:linear-gradient(#f4f7fb,#e6ecf5);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
-header{display:flex;align-items:center;gap:14px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 8px rgba(30,41,59,.05)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 8px rgba(30,41,59,.05)}
 #sub{color:var(--soft)}
 header b{font-size:16px;letter-spacing:.05em;color:#0f172a}
 .pill{display:flex;gap:8px;flex-wrap:wrap}
@@ -28,15 +28,20 @@ aside{display:grid;grid-template-rows:minmax(0,1fr) 190px;gap:14px;min-height:0}
 form{display:flex;gap:8px;margin-top:10px}
 textarea{flex:1;height:58px;resize:none;border-radius:12px;border:1px solid var(--line);background:#f8fafc;color:var(--ink);padding:8px 10px;font:inherit}
 textarea:focus{outline:2px solid var(--acc);border-color:transparent;background:#fff}
-button{border:0;border-radius:12px;background:var(--acc);color:#fff;padding:0 18px;font:inherit;font-weight:600;cursor:pointer}button:hover{filter:brightness(1.08)}
+button{white-space:nowrap;border:0;border-radius:12px;background:var(--acc);color:#fff;padding:0 18px;font:inherit;font-weight:600;cursor:pointer}button:hover{filter:brightness(1.08)}
 #ev{overflow:auto;font-size:12px}table{width:100%;border-collapse:collapse}td,th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
 th{color:var(--soft);font-weight:500;position:sticky;top:0;background:#fff}
 main.nochat{grid-template-columns:minmax(0,1fr)}main.nochat aside{display:none}
 #tg{display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:5px 14px;color:var(--ink);font-weight:500}
 #tg:hover{background:#e2e8f0}#tg .dot{display:none;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 5px}#tg .dot.on{display:inline-block}
+@media(max-width:1180px){#sub{display:none}}
 @media(max-width:900px){body{overflow:auto}main{grid-template-columns:1fr}#stage{height:55vh}aside{grid-template-rows:420px 190px}}
 
 header b{margin-right:4px}.pill{margin-right:auto}
+#lg{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:#f1f5f9}
+#lg button{background:transparent;color:var(--soft);border-radius:0;padding:5px 11px;font-weight:600;font-size:12px}#lg button:hover{background:#e2e8f0}
+#lg button[aria-pressed="true"]{background:var(--acc);color:#fff}
+.m.sys{align-self:center;max-width:96%;background:#eef2ff;border:1px dashed #c7d2fe;color:#4338ca;font-size:12px;text-align:center;border-radius:99px;padding:3px 12px}
 #cfgbtn{display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:5px 14px;color:var(--ink);font-weight:500}#cfgbtn:hover{background:#e2e8f0}
 #cfg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}#cfg.open{display:flex}
 #cfgp{background:#fff;border-radius:18px;width:min(900px,100%);height:min(640px,100%);display:grid;grid-template-columns:210px 1fr;grid-template-rows:auto 1fr;box-shadow:0 24px 70px rgba(15,23,42,.35);overflow:hidden}
@@ -58,6 +63,7 @@ header b{margin-right:4px}.pill{margin-right:auto}
 </style></head><body>
 <header><b>DEV&nbsp;FACTORY</b><span id="sub"></span>
 <div class="pill"><span id="p1"></span><span id="p2"></span><span id="p3"></span></div>
+<div id="lg" role="group" aria-label="Language"></div>
 <button id="cfgbtn" type="button" aria-haspopup="dialog"></button>
 <button id="tg" type="button" aria-pressed="true"><span id="tgt"></span><span class="dot" id="tgd"></span></button></header>
 <main>
@@ -75,13 +81,14 @@ header b{margin-right:4px}.pill{margin-right:auto}
 <script nonce="{{NONCE}}">
 "use strict";
 const T = {
-  en: {cfg:"Agent settings", cfg_t:"Agent settings: Skills and MCP", cfg_x:"Close", cfg_sk:"Skills", cfg_mcp:"MCP servers for this agent", cfg_gl:"MCP connections (all agents)", cfg_lock:"required", cfg_note:"Switches apply from the agent's next tool call (a hook blocks the call). They are stored in your workspace (.chat/config.json), never in the team release. A Skill outside an agent's own role cannot be added.", cfg_err:"Could not save", cfg_lead:"The Lead can use every Skill.", show:"Show chat", hide:"Hide chat", chat:"Team chat", send:"Send", ev:"Live events", you:"You", lead:"Lead", ph:"Write your order for the team…", hint:"Drag to rotate · wheel to zoom · click a person",
+  en: {cfg_load:"Loading…", cfg_fail:"Could not load the settings. Reload the page; if it persists, update the team to the latest version.", cfg_empty:"No agents found in this team folder.", lang_note:"Language switched", lang_t:"Language", cfg:"Agent settings", cfg_t:"Agent settings: Skills and MCP", cfg_x:"Close", cfg_sk:"Skills", cfg_mcp:"MCP servers for this agent", cfg_gl:"MCP connections (all agents)", cfg_lock:"required", cfg_note:"Switches apply from the agent's next tool call (a hook blocks the call). They are stored in your workspace (.chat/config.json), never in the team release. A Skill outside an agent's own role cannot be added.", cfg_err:"Could not save", cfg_lead:"The Lead can use every Skill.", show:"Show chat", hide:"Hide chat", chat:"Team chat", send:"Send", ev:"Live events", you:"You", lead:"Lead", ph:"Write your order for the team…", hint:"Drag to rotate · wheel to zoom · click a person",
        sub:"Team Builder", idle:"Idle (no real event in the last 20 s)", work:"Working (real events)", none:"No events yet", ev_n:"events", real:"Animation follows real tool events only", msgs:"messages"},
-  vi: {cfg:"Cài đặt agent", cfg_t:"Cài đặt agent: Skill và MCP", cfg_x:"Đóng", cfg_sk:"Skill", cfg_mcp:"MCP của agent này", cfg_gl:"Kết nối MCP (mọi agent)", cfg_lock:"bắt buộc", cfg_note:"Nút bật/tắt có hiệu lực từ lần gọi tool tiếp theo của agent (hook sẽ chặn). Lưu trong workspace (.chat/config.json), không sửa bản team. Không thể thêm Skill ngoài vai trò của agent.", cfg_err:"Không lưu được", cfg_lead:"Lead được dùng mọi Skill.", show:"Hiện chat", hide:"Ẩn chat", chat:"Chat với team", send:"Gửi", ev:"Sự kiện thật", you:"Bạn", lead:"Trưởng nhóm", ph:"Viết yêu cầu giao cho team…", hint:"Kéo để xoay · cuộn để phóng to · bấm vào một người",
+  vi: {cfg_load:"Đang tải…", cfg_fail:"Không tải được cài đặt. Hãy tải lại trang; nếu vẫn lỗi, cập nhật team lên bản mới nhất.", cfg_empty:"Không tìm thấy agent nào trong thư mục team.", lang_note:"Đã đổi ngôn ngữ", lang_t:"Ngôn ngữ", cfg:"Cài đặt agent", cfg_t:"Cài đặt agent: Skill và MCP", cfg_x:"Đóng", cfg_sk:"Skill", cfg_mcp:"MCP của agent này", cfg_gl:"Kết nối MCP (mọi agent)", cfg_lock:"bắt buộc", cfg_note:"Nút bật/tắt có hiệu lực từ lần gọi tool tiếp theo của agent (hook sẽ chặn). Lưu trong workspace (.chat/config.json), không sửa bản team. Không thể thêm Skill ngoài vai trò của agent.", cfg_err:"Không lưu được", cfg_lead:"Lead được dùng mọi Skill.", show:"Hiện chat", hide:"Ẩn chat", chat:"Chat với team", send:"Gửi", ev:"Sự kiện thật", you:"Bạn", lead:"Trưởng nhóm", ph:"Viết yêu cầu giao cho team…", hint:"Kéo để xoay · cuộn để phóng to · bấm vào một người",
        sub:"Team Builder", idle:"Đang rảnh (không có sự kiện thật trong 20 giây)", work:"Đang làm việc (theo sự kiện thật)", none:"Chưa có sự kiện", ev_n:"sự kiện", real:"Hoạt ảnh chỉ theo sự kiện thật", msgs:"tin nhắn"},
-  ja: {cfg:"エージェント設定", cfg_t:"エージェント設定: Skill と MCP", cfg_x:"閉じる", cfg_sk:"Skill", cfg_mcp:"このエージェントの MCP", cfg_gl:"MCP 接続（全エージェント）", cfg_lock:"必須", cfg_note:"切り替えは次のツール呼び出しから有効です（フックがブロック）。設定はワークスペース(.chat/config.json)に保存され、チーム本体は変更しません。役割外の Skill は追加できません。", cfg_err:"保存できません", cfg_lead:"リーダーはすべての Skill を使えます。", show:"チャットを表示", hide:"チャットを隠す", chat:"チームチャット", send:"送信", ev:"実際のイベント", you:"あなた", lead:"リーダー", ph:"チームへの依頼を書いてください…", hint:"ドラッグで回転・ホイールで拡大・人をクリック",
+  ja: {cfg_load:"読み込み中…", cfg_fail:"設定を読み込めません。ページを再読み込みし、直らなければチームを最新版に更新してください。", cfg_empty:"このチームフォルダにエージェントが見つかりません。", lang_note:"言語を切り替えました", lang_t:"言語", cfg:"エージェント設定", cfg_t:"エージェント設定: Skill と MCP", cfg_x:"閉じる", cfg_sk:"Skill", cfg_mcp:"このエージェントの MCP", cfg_gl:"MCP 接続（全エージェント）", cfg_lock:"必須", cfg_note:"切り替えは次のツール呼び出しから有効です（フックがブロック）。設定はワークスペース(.chat/config.json)に保存され、チーム本体は変更しません。役割外の Skill は追加できません。", cfg_err:"保存できません", cfg_lead:"リーダーはすべての Skill を使えます。", show:"チャットを表示", hide:"チャットを隠す", chat:"チームチャット", send:"送信", ev:"実際のイベント", you:"あなた", lead:"リーダー", ph:"チームへの依頼を書いてください…", hint:"ドラッグで回転・ホイールで拡大・人をクリック",
        sub:"Team Builder", idle:"待機中（直近20秒に実イベントなし）", work:"作業中（実イベント）", none:"イベントなし", ev_n:"件", real:"アニメーションは実イベントのみに連動", msgs:"件"}
 };
+const LN = {vi: "Tiếng Việt", en: "English", ja: "日本語"};
 const ROLES = [
   {id:"lead", c:"#ffd166", n:{en:"Lead", vi:"Trưởng nhóm", ja:"リーダー"}},
   {id:"research-agent", c:"#60a5fa", n:{en:"Research", vi:"Nghiên cứu", ja:"調査"}},
@@ -249,7 +256,7 @@ function frame(t){
   for (const r of ROLES) workstation(r, ROLES.indexOf(r), POS[r.id], s, r.id === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : null);
   workstation({id: "user", c: USER.c, n: USER.n}, 7, USER, s, {laptop: true, wide: 1.5, chair: "#475569"});
   { const st = status.user = status.user || {n: 0, work: false, last: []}; st.pick = project([USER.x, 1.0, USER.z]); st.pickR = .8 * st.pick.k;
-    const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user");
+    const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
     if (lm) bubble(lm.text.replace(/\s+/g, " "), POS.lead.x, 2.55, POS.lead.z); if (um) bubble(um.text.replace(/\s+/g, " "), USER.x, 2.55, USER.z); }
   for (const r of ROLES.slice(1)){ const st = status[r.id]; if (!st.work) continue; const b = POS[r.id], u = (s * .8 + b.x) % 1;
     const pa = project([POS.lead.x, 1.5, POS.lead.z]), pb = project([b.x, 1.5, b.z]); items.push({z: -50, draw(){ g.strokeStyle = "rgba(16,185,129,.45)"; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke(); g.setLineDash([]);
@@ -276,7 +283,7 @@ function card(){ const c = $("card"); if (!picked){ c.style.display = "none"; re
   for (const e of st.last.slice(-8).reverse()){ const li = document.createElement("li"); li.textContent = (e.at || "").slice(11, 19) + " " + (e.tool || "") + " " + (e.target || ""); ul.appendChild(li); } }
 
 /* ---------- data + chat ---------- */
-function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = L.hint; $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); }
+function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = L.hint; $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("lg")) drawLang(); }
 function pills(){ const n = Object.values(status).filter(s => s.work).length; $("p1").textContent = L.real; $("p2").textContent = events.length + " " + L.ev_n; $("p3").textContent = chat.length + " " + L.msgs; $("p3").className = chat.length ? "on" : ""; $("p2").className = n ? "on" : ""; }
 async function loadChat(){
   const r = await fetch("/api/chat", {headers: {"X-Token": tok}}); if (!r.ok) return;
@@ -284,6 +291,7 @@ async function loadChat(){
   const key = JSON.stringify(d.messages) + lang; if (key === lastKey) return; lastKey = key;
   const log = $("log"), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40; log.textContent = "";
   for (const m of d.messages){ const e = document.createElement("div"); e.className = "m " + m.from + (m.from === "user" && !m.read ? " unread" : "");
+    if (m.system){ e.className = "m sys"; e.textContent = L.lang_note + ": " + ((m.lang && LN[m.lang]) || ""); log.appendChild(e); continue; }
     const s = document.createElement("small"); s.textContent = m.from === "user" ? L.you : L.lead; e.appendChild(s); e.appendChild(document.createTextNode(m.text)); log.appendChild(e); }
   if (stick) log.scrollTop = log.scrollHeight; pills(); badge();
 }
@@ -309,11 +317,13 @@ let cfg = null, cfgAgent = "lead", cfgErr = "";
 function sw(on, locked, fn){ const l = document.createElement("label"), i = document.createElement("input"), s = document.createElement("span"); l.className = "sw" + (locked ? " lock" : "");
   i.type = "checkbox"; i.checked = on; i.disabled = locked; i.addEventListener("change", () => fn(i.checked)); l.append(i, s); return l; }
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-async function loadCfg(){ const r = await fetch("/api/config", {headers: {"X-Token": tok}}); if (!r.ok) return; cfg = await r.json(); drawCfg(); }
+async function loadCfg(){ try { const r = await fetch("/api/config", {headers: {"X-Token": tok}}); if (!r.ok){ cfg = null; cfgErr = L.cfg_fail + " (HTTP " + r.status + ")"; } else { cfg = await r.json(); cfgErr = ""; } }
+  catch (e){ cfg = null; cfgErr = L.cfg_fail; } drawCfg(); }
 async function setCfg(body){ const r = await fetch("/api/config", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify(body)});
   if (r.ok){ cfg = await r.json(); cfgErr = ""; } else cfgErr = L.cfg_err; drawCfg(); }
 function drawCfg(){
-  $("cfgt").textContent = L.cfg_t; $("cfgx").textContent = L.cfg_x; $("cfgbtn").textContent = L.cfg; if (!cfg) return;
+  $("cfgt").textContent = L.cfg_t; $("cfgx").textContent = L.cfg_x; $("cfgbtn").textContent = L.cfg;
+  if (!cfg || !cfg.agents || !cfg.agents.length){ $("cfgl").textContent = ""; $("cfgr").textContent = cfgErr || (cfg ? L.cfg_empty : L.cfg_load); return; }
   const nameOf = id => (ROLES.find(r => r.id === id).n[lang] || id), colOf = id => ROLES.find(r => r.id === id).c;
   const list = $("cfgl"); list.textContent = "";
   for (const a of cfg.agents.slice().sort((x, y) => ROLES.findIndex(r => r.id === x.id) - ROLES.findIndex(r => r.id === y.id))){ const b = el("button"); b.type = "button"; b.className = a.id === cfgAgent ? "on" : ""; const d = el("i"); d.style.background = colOf(a.id); b.append(d, document.createTextNode(nameOf(a.id)));
@@ -331,10 +341,14 @@ function drawCfg(){
     sw(m.enabled, m.locked, on => setCfg({kind: "mcp_global", server: m.server, enabled: on}))); box.appendChild(r); }
   box.appendChild(el("div", "err", cfgErr)); box.appendChild(el("div", "note", L.cfg_note));
 }
-$("cfgbtn").addEventListener("click", () => { $("cfg").classList.add("open"); loadCfg(); });
+$("cfgbtn").addEventListener("click", () => { $("cfg").classList.add("open"); drawCfg(); loadCfg(); });
 $("cfgx").addEventListener("click", () => $("cfg").classList.remove("open"));
 $("cfg").addEventListener("click", e => { if (e.target === $("cfg")) $("cfg").classList.remove("open"); });
 addEventListener("keydown", e => { if (e.key === "Escape") $("cfg").classList.remove("open"); });
+function drawLang(){ const box = $("lg"); box.textContent = ""; box.setAttribute("aria-label", L.lang_t);
+  for (const k of ["vi", "en", "ja"]){ const b = document.createElement("button"); b.type = "button"; b.textContent = k === "ja" ? "日本語" : k.toUpperCase(); b.title = LN[k]; b.setAttribute("aria-pressed", String(k === lang));
+    b.addEventListener("click", async () => { if (k === lang) return; const r = await fetch("/api/lang", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({lang: k})}); if (r.ok){ lastKey = ""; await loadChat(); } });
+    box.appendChild(b); } }
 new ResizeObserver(resize).observe($("stage"));
 words("en"); chatToggle(); resize(); derive(); loadChat(); loadEvents(); setInterval(loadChat, 1500); setInterval(loadEvents, 2500); requestAnimationFrame(frame);
 </script></body></html>

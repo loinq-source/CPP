@@ -1,4 +1,4 @@
-# 2026-12-12T11:41:18Z tests/test_installer.py
+# 2026-12-12T11:49:01Z tests/test_installer.py
 test_boot01_02_entrypoints (__main__.TestBundle.test_boot01_02_entrypoints) ... ok
 test_lead01_leader_dir_rejected (__main__.TestBundle.test_lead01_leader_dir_rejected) ... ok
 test_lead02_manifest_has_seven_no_leader (__main__.TestBundle.test_lead02_manifest_has_seven_no_leader) ... ok
@@ -46,20 +46,25 @@ test_manager_installs_cmd_wrapper_that_uses_venv_python (__main__.TestWindowsSup
 test_menu_command_routes_to_run_update_version (__main__.TestWindowsSupport.test_menu_command_routes_to_run_update_version) ... ok
 test_one_shortcut_installed_old_three_cleaned_and_removed_with_ledger (__main__.TestWindowsSupport.test_one_shortcut_installed_old_three_cleaned_and_removed_with_ledger) ... ok
 test_reinstall_recreates_missing_shortcuts_without_touching_unowned (__main__.TestWindowsSupport.test_reinstall_recreates_missing_shortcuts_without_touching_unowned) ... ok
+test_running_the_team_offers_update_when_installer_folder_has_another_build (__main__.TestWindowsSupport.test_running_the_team_offers_update_when_installer_folder_has_another_build) ... ok
 test_shortcut_spec_per_platform (__main__.TestWindowsSupport.test_shortcut_spec_per_platform) ... ok
 test_version_command_reports_state_and_setup_folder (__main__.TestWindowsSupport.test_version_command_reports_state_and_setup_folder) ... ok
 test_workspace_and_installer_folder_are_found_without_typing_paths (__main__.TestWindowsSupport.test_workspace_and_installer_folder_are_found_without_typing_paths) ... ok
 
 ----------------------------------------------------------------------
-Ran 48 tests in 47.514s
+Ran 49 tests in 101.198s
 
 OK (skipped=2)
+
+A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-466fe7ld\pkg): version 9.9.9, installed 1.0.0.
+
+A newer build of the team is in your installer folder (C:\Users\Quocl\AppData\Local\Temp\atsetup-466fe7ld\pkg): version 9.9.9, installed 1.0.0.
 Choose where the team works (it only touches this folder):
-  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-bho0yztz\home-ngmg1byb\DevFactory   (recommended, created if missing)
+  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-466fe7ld\home-p0kwrwlr\DevFactory   (recommended, created if missing)
   [2] Pick another folder in a window
   [0] Cancel
 Choose where the team works (it only touches this folder):
-  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-bho0yztz\home-ngmg1byb\DevFactory
+  [1] C:\Users\Quocl\AppData\Local\Temp\atsetup-466fe7ld\home-p0kwrwlr\DevFactory
   [2] Pick another folder in a window
   [0] Cancel
   [1] a

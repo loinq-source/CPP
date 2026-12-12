@@ -114,6 +114,7 @@ fi
 
 mkdir -p .chat results
 cp ".claude/languages/${LANG_CODE}.md" .chat/language.md
+printf '%s' "$LANG_CODE" > .chat/lang.txt      # the web page can switch the language later (chat.py set_lang)
 case "$LANG_CODE" in vi) SPEAK="Vietnamese" ;; ja) SPEAK="Japanese" ;; *) SPEAK="English" ;; esac
 
 export AGENT_TEAM_WORKSPACE="$HERE"
@@ -126,10 +127,7 @@ mkdir -p "$AGENT_TEAM_LOG_DIR"
 
 # Team chat + live page on localhost (loopback only, per-run token). The lead waits for what you type there.
 "$PY" web/chat.py reset
-"$PY" - > .chat/mcp.json <<PYEOF
-import json
-print(json.dumps({"mcpServers": {"chat": {"command": "$PY", "args": ["web/chat.py", "mcp"]}}}))
-PYEOF
+CHAT_PY="$PY" "$PY" -c 'import json, os; print(json.dumps({"mcpServers": {"chat": {"command": os.environ["CHAT_PY"], "args": ["web/chat.py", "mcp"]}}}))' > .chat/mcp.json
 "$PY" web/server.py --open > .chat/web.log 2>&1 &
 WEB_PID=$!
 trap 'kill "$WEB_PID" 2>/dev/null || true' EXIT

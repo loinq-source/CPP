@@ -2,7 +2,8 @@
 """Localhost page for a running Factory session: live events + the team chat. Stdlib only.
 Security: binds 127.0.0.1 only, per-run random token (header or ?t=), Host check, Origin check (POST requires a matching Origin),
 GET everywhere except two writes: POST /api/chat {"text"} puts a message in the team chat (<= 4000 chars), and
-POST /api/config switches one Skill / MCP server of one agent on or off (names must exist; see config.py). Nothing else is writable.
+POST /api/config switches one Skill / MCP server of one agent on or off (names must exist; see config.py), and
+POST /api/lang {"lang": "vi"|"en"|"ja"} switches the team language. Nothing else is writable.
 Reads only $AGENT_TEAM_LOG_DIR/tool-audit.jsonl (already redacted: no content, no arguments) and the chat log.
 Shows REAL events only; with no events it shows none. It never executes anything and has no file or command endpoint."""
 from __future__ import annotations
@@ -94,7 +95,7 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
             elif path == "/api/chat":
                 if not self._authorized():
                     return self._deny()
-                self._json({"messages": chat.history(chat_dir), "lang": os.environ.get("AGENT_TEAM_LANG", "en")})
+                self._json({"messages": chat.history(chat_dir), "lang": chat.get_lang(chat_dir)})
             elif path == "/api/config":
                 if not self._authorized():
                     return self._deny()
@@ -109,12 +110,18 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 n = 0
             raw = self.rfile.read(min(n, 1 << 20)) if n else b""
             route = urlparse(self.path).path
-            if route not in ("/api/chat", "/api/config"):
+            if route not in ("/api/chat", "/api/config", "/api/lang"):
                 return self._deny(405, "read-only")
             if not self._authorized(need_origin=True):
                 return self._deny()
             if not 0 < n <= MAX_BODY:
                 return self._deny(413, "bad size")
+            if route == "/api/lang":
+                try:
+                    ok = chat.set_lang(json.loads(raw).get("lang"), chat_dir)
+                except (ValueError, AttributeError, TypeError):
+                    ok = False
+                return self._json({"ok": True, "lang": chat.get_lang(chat_dir)}) if ok else self._deny(400, "unknown language")
             if route == "/api/config":
                 try:
                     return self._json(config.apply(config.ROOT, chat_dir or chat.box(), json.loads(raw)))

@@ -5,9 +5,10 @@
   chat.py hook    Claude Code hook (Stop / PostToolUse): hands over messages written while the lead works,
                   and shows the lead's last reply on the page
   chat.py reset   empty the chat before a new run
+  chat.py lang    print the team language (vi, en or ja); the web page switches it with set_lang()
 
 Messages stay in <team folder>/.chat (or $AGENT_TEAM_CHAT_DIR). Nothing leaves this computer.
-The log is one JSON object per line: {"t": ms, "from": "user"|"lead", "text": ...}.
+The log is one JSON object per line: {"t": ms, "from": "user"|"lead", "text": ..., "system": true (only for notices)}.
 """
 from __future__ import annotations
 
@@ -20,6 +21,8 @@ import time
 from pathlib import Path
 
 MAX_TEXT = 4000
+LANGS = {"vi": ("Tiếng Việt", "Vietnamese"), "en": ("English", "English"), "ja": ("日本語", "Japanese")}
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def box() -> Path:
@@ -104,6 +107,37 @@ def take(b: Path | None = None) -> list[str]:
         if len(users) > done:
             (b / "read.txt").write_text(str(len(users)))
         return users[done:]
+
+
+def get_lang(b: Path | None = None) -> str:
+    """The team language: what the user chose on the page (lang.txt), else the language the run started with."""
+    b = b or box()
+    for v in ((b / "lang.txt").read_text(encoding="utf-8").strip() if (b / "lang.txt").is_file() else "", os.environ.get("AGENT_TEAM_LANG", "")):
+        if v in LANGS:
+            return v
+    return "en"
+
+
+def set_lang(lang: str, b: Path | None = None) -> bool:
+    """Switch the team language. Writes lang.txt and language.md (imported by CLAUDE.md) and puts a notice in the chat that the Lead
+    receives like a user message, so the Lead (and through it the teammates) change language from the next reply. False if unknown."""
+    b = b or box()
+    if lang not in LANGS:
+        return False
+    if get_lang(b) == lang and (b / "lang.txt").is_file():
+        return True
+    b.mkdir(parents=True, exist_ok=True)
+    (b / "lang.txt").write_text(lang, encoding="utf-8")
+    src = ROOT / ".claude" / "languages" / f"{lang}.md"
+    if src.is_file():
+        (b / "language.md").write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    native, english = LANGS[lang]
+    note = (f"[LANGUAGE] The user switched the team language to {native} ({english}). From now on write every reply, status line and message to the "
+            f"user and to your teammates in {english}; tell your teammates. Read .chat/language.md again for the names and lines. Files in results/ stay in English.")
+    with locked(b):
+        with (b / "chat.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": int(time.time() * 1000), "from": "user", "system": True, "text": note, "lang": lang}, ensure_ascii=False) + "\n")
+    return True
 
 
 def reset(b: Path | None = None) -> None:

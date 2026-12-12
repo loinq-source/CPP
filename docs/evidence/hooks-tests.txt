@@ -1,4 +1,4 @@
-# 2026-12-12T11:42:08Z team/dev-factory/tests/security/test_hooks.py
+# 2026-12-12T11:50:48Z team/dev-factory/tests/security/test_hooks.py
 test_logs_without_content_or_args (__main__.TestAudit.test_logs_without_content_or_args) ... ok
 test_no_log_dir_or_bad_input_never_blocks (__main__.TestAudit.test_no_log_dir_or_bad_input_never_blocks) ... ok
 test_allows_normal_dev_commands (__main__.TestGuardBash.test_allows_normal_dev_commands) ... ok
@@ -30,6 +30,6 @@ test_run_team_refuses_without_manager_or_flag (__main__.TestQualityGateAndEntryp
 test_template_references_existing_scripts (__main__.TestTemplate.test_template_references_existing_scripts) ... ok
 
 ----------------------------------------------------------------------
-Ran 29 tests in 11.303s
+Ran 29 tests in 28.755s
 
 OK

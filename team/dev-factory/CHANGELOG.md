@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.3
+- Language switch on the web page (vi/en/ja): page, role names and the team (Lead and teammates, via a [LANGUAGE] notice) follow the chosen language; settings window shows loading/error states.
+
 ## 1.0.2
 - Office-style web page (light theme, 3D office), per-agent settings: Skills and MCP can be switched on/off (guard_config.py hook enforces; role Skill rule enforced).
 

@@ -77,5 +77,41 @@ class TestChat(unittest.TestCase):
             p.wait()
 
 
+class TestLanguage(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.b = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_default_comes_from_run_language_then_page_choice_wins(self):
+        os.environ.pop("AGENT_TEAM_LANG", None)
+        self.assertEqual(chat.get_lang(self.b), "en")
+        os.environ["AGENT_TEAM_LANG"] = "vi"
+        try:
+            self.assertEqual(chat.get_lang(self.b), "vi")
+            self.assertTrue(chat.set_lang("ja", self.b))
+            self.assertEqual(chat.get_lang(self.b), "ja")
+        finally:
+            os.environ.pop("AGENT_TEAM_LANG", None)
+
+    def test_switch_writes_language_file_and_tells_the_lead_once(self):
+        self.assertFalse(chat.set_lang("fr", self.b))
+        self.assertFalse((self.b / "lang.txt").exists())
+        self.assertTrue(chat.set_lang("vi", self.b))
+        self.assertIn("Vietnamese", (self.b / "language.md").read_text(encoding="utf-8"))
+        got = chat.take(self.b)                                   # the Lead receives the notice like a user message
+        self.assertEqual(len(got), 1)
+        self.assertTrue(got[0].startswith("[LANGUAGE]"))
+        self.assertIn("Vietnamese", got[0])
+        self.assertTrue(chat.set_lang("vi", self.b))              # same language again: no second notice
+        self.assertEqual(chat.take(self.b), [])
+        chat.set_lang("en", self.b)
+        self.assertIn("English", chat.take(self.b)[0])
+        notes = [m for m in chat.history(self.b) if m.get("system")]
+        self.assertEqual([m["lang"] for m in notes], ["vi", "en"])   # the page shows them as notices
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

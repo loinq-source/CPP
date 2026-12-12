@@ -175,6 +175,33 @@ def _version(home: Path) -> int:
     return 0
 
 
+def newer_build_available(home: Path):
+    """(installer folder, its version, installed version) when the remembered installer folder holds a different team build, else None."""
+    from .install import load_setup_source
+    paths = check_install_target(home)
+    src = load_setup_source(paths)
+    active = read_json(paths.active_json, {})
+    if not src or not active.get("digest"):
+        return None
+    try:
+        lock = json.loads((src / "bundle.lock.json").read_text(encoding="utf-8"))
+        newest = next(b for b in lock["bundles"] if b["id"] == "dev-factory")
+    except (OSError, ValueError, StopIteration, KeyError):
+        return None
+    return (src, newest["version"], active.get("version")) if newest["digest"] != active["digest"] else None
+
+
+def _offer_update(home: Path) -> None:
+    """Called before running the team: an out-of-date installed team lacks newer features (and may refuse to start), so offer the update first."""
+    found = newer_build_available(Path(home))
+    if not found:
+        return
+    src, new, old = found
+    print(f"\nA newer build of the team is in your installer folder ({src}): version {new}, installed {old}.")
+    if input("Update the team now before running it? [Y/n] ").strip().lower() in ("", "y", "yes"):
+        main(["update", "dev-factory", "--bundle", str(src / "bundles" / "dev-factory"), "--lock", str(src / "bundle.lock.json"), "--allow-unsigned"])
+
+
 def _menu(home: Path) -> int:
     """Menu opened by the single Desktop shortcut: run the team, update/remove, version."""
     while True:
@@ -186,6 +213,7 @@ def _menu(home: Path) -> int:
         if c == "0":
             return 0
         if c == "1":
+            _offer_update(home)
             main(["start", "dev-factory"])
         elif c == "2":
             _manage(home)

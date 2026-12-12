@@ -114,6 +114,7 @@ fi
 
 mkdir -p .chat results
 cp ".claude/languages/${LANG_CODE}.md" .chat/language.md
+printf '%s' "$LANG_CODE" > .chat/lang.txt      # the web page can switch the language later (chat.py set_lang)
 case "$LANG_CODE" in vi) SPEAK="Vietnamese" ;; ja) SPEAK="Japanese" ;; *) SPEAK="English" ;; esac
 
 export AGENT_TEAM_WORKSPACE="$HERE"

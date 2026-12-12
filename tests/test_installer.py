@@ -567,6 +567,32 @@ class TestWindowsSupport(Base):
         self.assertTrue(update_menu.confirm_claude_folder(S, lambda p: "", out.append, self.home, picker=lambda t, i: None))  # no GUI: Enter accepts
         self.assertFalse(update_menu.confirm_claude_folder(S, lambda p: "0", out.append, self.home, picker=lambda t, i: None))
 
+    def test_running_the_team_offers_update_when_installer_folder_has_another_build(self):
+        from manager import cli
+        from manager.install import remember_setup_source
+        self.install()
+        self.assertIsNone(cli.newer_build_available(self.home))             # no installer folder remembered
+        remember_setup_source(self.paths, self.tmp)
+        self.assertIsNone(cli.newer_build_available(self.home))             # remembered folder is not a Setup package
+        pkg = self.tmp / "pkg"
+        (pkg / "bundles" / "dev-factory").mkdir(parents=True)
+        digest = json.loads(self.paths.active_json.read_text(encoding="utf-8"))["digest"]
+        (pkg / "bundle.lock.json").write_text(json.dumps({"bundles": [{"id": "dev-factory", "version": "9.9.9", "digest": digest}]}), encoding="utf-8")
+        remember_setup_source(self.paths, pkg)
+        self.assertIsNone(cli.newer_build_available(self.home))             # same build: nothing to offer
+        (pkg / "bundle.lock.json").write_text(json.dumps({"bundles": [{"id": "dev-factory", "version": "9.9.9", "digest": "x" * 64}]}), encoding="utf-8")
+        src, new, old = cli.newer_build_available(self.home)
+        self.assertEqual((src.name, new), ("pkg", "9.9.9"))
+        calls = []
+        with mock.patch("builtins.input", lambda p="": "y"), mock.patch("manager.cli.main", lambda argv: calls.append(argv) or 0):
+            cli._offer_update(self.home)
+        self.assertEqual(calls[0][:2], ["update", "dev-factory"])
+        self.assertIn("--allow-unsigned", calls[0])
+        calls.clear()
+        with mock.patch("builtins.input", lambda p="": "n"), mock.patch("manager.cli.main", lambda argv: calls.append(argv) or 0):
+            cli._offer_update(self.home)
+        self.assertEqual(calls, [])
+
     def test_installer_menu_update_and_remove_installer(self):
         from setup import update_menu
         self.install()

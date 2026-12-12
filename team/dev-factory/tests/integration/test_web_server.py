@@ -105,6 +105,32 @@ class TestWeb(unittest.TestCase):
         self.assertEqual(self.req("GET", f"/static/index.html?t={self.tok}")[0], 404)
 
 
+class TestLanguageApi(unittest.TestCase):
+    setUp = TestWeb.setUp
+    tearDown = TestWeb.tearDown
+    req = TestWeb.req
+
+    def post(self, body, origin=True):
+        h = {"X-Token": self.tok, "Content-Type": "application/json"}
+        if origin:
+            h["Origin"] = f"http://127.0.0.1:{self.port}"
+        return self.req("POST", "/api/lang", h, json.dumps(body))
+
+    def test_switch_changes_page_language_and_adds_a_notice(self):
+        self.assertEqual(self.post({"lang": "ja"})[0], 200)
+        d = json.loads(self.req("GET", "/api/chat", {"X-Token": self.tok})[1])
+        self.assertEqual(d["lang"], "ja")
+        self.assertEqual([m["lang"] for m in d["messages"] if m.get("system")], ["ja"])
+        self.assertEqual(self.post({"lang": "vi"})[0], 200)
+        self.assertEqual(json.loads(self.req("GET", "/api/chat", {"X-Token": self.tok})[1])["lang"], "vi")
+
+    def test_bad_language_origin_and_token_refused(self):
+        for body in ({"lang": "fr"}, {"lang": 5}, {}, {"lang": None}):
+            self.assertEqual(self.post(body)[0], 400, body)
+        self.assertEqual(self.post({"lang": "vi"}, origin=False)[0], 403)
+        self.assertEqual(self.req("POST", "/api/lang", {"Content-Type": "application/json"}, json.dumps({"lang": "vi"}))[0], 403)
+
+
 class TestAgentSettings(unittest.TestCase):
     setUp = TestWeb.setUp
     tearDown = TestWeb.tearDown
