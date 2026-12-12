@@ -17,5 +17,9 @@
   "purge_prompt": "Gõ 'purge' để XÓA luôn data/backup của Factory (Enter để giữ lại): ",
   "update_menu": "CẬP NHẬT\n[1] Cập nhật DEV Team\n[2] Cập nhật bộ cài đặt (Manager)\n[0] Quay lại",
   "shortcuts_made": "Đã đặt 1 shortcut ra màn hình (Desktop). Bấm vào để chọn: chạy team, cập nhật/gỡ, kiểm tra phiên bản:",
-  "already_installed": "Đã cài sẵn (phiên bản {version}, trạng thái {state}); không cài lại. Shortcut thiếu đã được tạo lại. Dùng [2] để mở, [3] để cập nhật, [5] để gỡ."
+  "already_installed": "Đã cài sẵn (phiên bản {version}, trạng thái {state}); không cài lại. Shortcut thiếu đã được tạo lại. Dùng [2] để mở, [3] để cập nhật, [5] để gỡ.",
+  "claude_pick": "Mở cửa sổ chọn thư mục: vào thư mục người dùng của bạn ({path}) rồi chọn thư mục có tên .claude. Bộ cài chỉ cài vào đó.",
+  "claude_pick_title": "Chọn thư mục .claude của bạn",
+  "claude_pick_nodialog": "Không mở được cửa sổ chọn thư mục. Dùng thư mục tìm thấy tự động: {path}. Enter để đồng ý, 0 để hủy.",
+  "claude_pick_wrong": "Thư mục đã chọn không phải .claude của tài khoản này. Thử lại."
 }

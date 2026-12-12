@@ -49,6 +49,7 @@ jobs:
         shell: powershell
         env:
           AGENT_TEAM_ALLOW_UNSIGNED: "1"
+          AGENT_TEAM_NO_DIALOG: "1"                # no folder window on CI
           AGENT_TEAM_ALLOW_ADMIN_FOR_TESTS: "1"   # hosted runners are elevated; Setup refuses that otherwise
         run: |
           $ErrorActionPreference = 'Continue'

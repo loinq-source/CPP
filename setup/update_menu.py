@@ -47,7 +47,7 @@ def factory_state(home: Path | None = None) -> str | None:
         return None
 
 
-def open_factory(workspace: str, **kw) -> int:
+def open_factory(workspace: str | None, **kw) -> int:
     out, inp, S = kw.get("out", print), kw.get("inp", input), kw.get("S")
     extra: list[str] = []
     state = factory_state(kw.get("home"))
@@ -58,7 +58,7 @@ def open_factory(workspace: str, **kw) -> int:
             out(S["cancelled"])
             return 1
         extra = ["--trial-unverified"]
-    return call(["start", "dev-factory", "--workspace", workspace, *extra], kw.get("home"), out)
+    return call(["start", "dev-factory", *(["--workspace", workspace] if workspace else []), *extra], kw.get("home"), out)
 
 
 def update_installer(out=print, inp=input, home: Path | None = None) -> int:
@@ -115,3 +115,22 @@ def remove_installer(root: Path, out=print, inp=input, home: Path | None = None)
         shutil.rmtree(root)
         out("Installer folder removed.")
     return 0
+
+
+def confirm_claude_folder(S: dict, inp=input, out=print, home: Path | None = None, picker=None) -> bool:
+    """The user opens a folder window and selects the folder named .claude (the window starts in their home folder).
+    It must be the .claude of THIS user, because the Manager and the team are installed under it. Nothing is written here."""
+    from manager.cli import pick_folder
+    mine = (home or Path.home()).resolve()
+    pick = picker or pick_folder
+    for _ in range(3):
+        out(S["claude_pick"].format(path=str(mine)))
+        got = pick(S["claude_pick_title"], str(mine))
+        if got is None:
+            out(S["claude_pick_nodialog"].format(path=str(mine / ".claude")))
+            return inp("> ").strip().lower() in ("", "y", "yes", "c", "có")
+        g = Path(got)
+        if g.name == ".claude" and g.resolve().parent == mine:
+            return True
+        out(S["claude_pick_wrong"])
+    return False

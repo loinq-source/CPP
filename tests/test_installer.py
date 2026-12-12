@@ -535,6 +535,38 @@ class TestWindowsSupport(Base):
         self.assertEqual((desk / "DevFactory.cmd").read_text(encoding="utf-8"), "mine")
         self.assertEqual(sum("not owned" in w for w in r["warnings"]), 1)
 
+    def test_workspace_and_installer_folder_are_found_without_typing_paths(self):
+        from manager import cli
+        seq = iter(["", "0"])
+        with mock.patch("builtins.input", lambda p="": next(seq)):
+            ws = cli.choose_workspace(self.home)               # Enter = recommended default in the user's home
+        self.assertEqual(Path(ws), self.home / "DevFactory")
+        self.assertTrue(Path(ws).is_dir())
+        with mock.patch("builtins.input", lambda p="": "0"):
+            self.assertIsNone(cli.choose_workspace(self.home))
+        (self.home / "Downloads" / "pkg" / "bundles" / "dev-factory").mkdir(parents=True)
+        (self.home / "Downloads" / "pkg" / "bundle.lock.json").write_text("{}", encoding="utf-8")
+        found = cli.find_setup_packages(self.home)
+        self.assertIn((self.home / "Downloads" / "pkg").resolve(), found)
+        with mock.patch("builtins.input", lambda p="": "x" if False else "1"), \
+                mock.patch("manager.cli.find_setup_packages", return_value=[Path("a"), Path("b")]):
+            self.assertEqual(cli.choose_setup_package(self.home), Path("a"))
+        with mock.patch("manager.cli.pick_folder", return_value=None), \
+                mock.patch("builtins.input", lambda p="": "0"):
+            self.assertIsNone(cli.choose_workspace.__globals__["pick_folder"]("x"))
+
+    def test_claude_folder_dialog_accepts_only_own_dot_claude(self):
+        from setup import update_menu
+        S = json.loads((ROOT / "locales" / "en.json").read_text(encoding="utf-8"))
+        out = []
+        ok = lambda picks: update_menu.confirm_claude_folder(S, lambda p: "0", out.append, self.home, picker=lambda t, i: next(picks))
+        (self.home / ".claude").mkdir(exist_ok=True)
+        self.assertTrue(ok(iter([str(self.home / ".claude")])))
+        self.assertFalse(ok(iter([str(self.tmp)] * 3)))                       # wrong folder three times: refuse
+        self.assertFalse(ok(iter([str(self.home / "Documents")] * 3)))
+        self.assertTrue(update_menu.confirm_claude_folder(S, lambda p: "", out.append, self.home, picker=lambda t, i: None))  # no GUI: Enter accepts
+        self.assertFalse(update_menu.confirm_claude_folder(S, lambda p: "0", out.append, self.home, picker=lambda t, i: None))
+
     def test_installer_menu_update_and_remove_installer(self):
         from setup import update_menu
         self.install()

@@ -28,6 +28,10 @@ def main(inp=input, out=print, home: Path | None = None, install_only: bool = Fa
     if install_only:   # install.sh / install.ps1: go straight to the install preview, no management menu
         r = install_menu.run(ROOT, locale, S, inp, out, home)
         return 0 if r is not None else 1
+    if home is None and not install_only and os.environ.get("AGENT_TEAM_NO_DIALOG") != "1":
+        if not update_menu.confirm_claude_folder(S, inp, out):
+            out(S["cancelled"])
+            return 1
     while True:
         out(S["menu"])
         try:
@@ -41,9 +45,7 @@ def main(inp=input, out=print, home: Path | None = None, install_only: bool = Fa
         if c == "1":
             install_menu.run(ROOT, locale, S, inp, out, home)
         elif c == "2":
-            ws = inp(S["workspace_prompt"]).strip()
-            if ws:
-                update_menu.open_factory(ws, home=home, out=out, inp=inp, S=S)
+            update_menu.open_factory(None, home=home, out=out, inp=inp, S=S)
         elif c == "3":
             out(S["update_menu"])
             u = inp("> ").strip()

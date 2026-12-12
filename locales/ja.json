@@ -17,5 +17,9 @@
   "purge_prompt": "Factory のデータ/バックアップも削除するには 'purge' と入力（Enter で保持）: ",
   "update_menu": "更新\n[1] DEV Team を更新\n[2] インストーラー (Manager) を更新\n[0] 戻る",
   "shortcuts_made": "デスクトップにショートカットを1つ作成しました。開いて選択: チーム起動、更新/削除、バージョン確認:",
-  "already_installed": "インストール済み（バージョン {version}、状態 {state}）。再インストールはしていません。不足するショートカットは再作成しました。[2] 開く、[3] 更新、[5] 削除。"
+  "already_installed": "インストール済み（バージョン {version}、状態 {state}）。再インストールはしていません。不足するショートカットは再作成しました。[2] 開く、[3] 更新、[5] 削除。",
+  "claude_pick": "フォルダ選択ウィンドウが開きます。ユーザーフォルダ ({path}) で .claude というフォルダを選んでください。インストールはその下にのみ行われます。",
+  "claude_pick_title": ".claude フォルダを選択",
+  "claude_pick_nodialog": "フォルダ選択ウィンドウを開けません。自動で見つけたフォルダを使用: {path}。Enter で了承、0 で中止。",
+  "claude_pick_wrong": "このアカウントの .claude フォルダではありません。もう一度。"
 }
