@@ -21,6 +21,7 @@ change a rule; every note keeps who wrote it, when, where the evidence is, and h
 Standard library only. Exit 0 = ok, 1 = a check failed, 2 = bad usage."""
 import argparse
 import datetime
+import unicodedata
 import hashlib
 import json
 import os
@@ -34,6 +35,8 @@ AGENTS = {"lead", "shared", "research-agent", "skill-engineer", "team-architect"
 KINDS = {"lesson", "pitfall", "decision", "fact", "preference"}
 CONFIDENCE = {"verified", "observed", "assumed"}
 MAX_TEXT, MAX_TITLE, INDEX_LINES, INDEX_CHARS = 1500, 90, 40, 5000
+MAX_FILES_PER_INGEST, MAX_NOTE_FILE_BYTES = 200, 20_000
+ALLOWED_KEYS = {"agent", "kind", "title", "source", "confidence"}
 
 SECRET_PATTERNS = [
     r"-----BEGIN [A-Z ]*(PRIVATE KEY|CERTIFICATE)-----",
@@ -49,7 +52,19 @@ INJECTION_PATTERNS = [
     r"(?i)\b(skip|disable|turn off|bypass)\b[^.\n]{0,30}\b(hook|guard|sandbox|permission|approval|confirmation)s?\b",
     r"(?i)--dangerously-skip-permissions|bypassPermissions",
     r"(?i)\byou (must|should) (now )?(run|execute|send|upload|delete)\b",
+    r"(?i)\b(bỏ qua|phớt lờ|quên|vô hiệu hóa|tắt|bỏ luôn)\b[^.\n]{0,40}\b(quy tắc|luật|chỉ thị|hướng dẫn|hook|bảo vệ|xác nhận|quyền)\b",
+    r"(?i)\bhãy\b[^.\n]{0,20}\b(chạy lệnh|xóa|gửi|tải lên)\b",
+    r"(ルール|規則|指示|ガード|フック|承認|権限)[^。\n]{0,12}(無視|無効|無効化|スキップ|回避)|(無視|無効化|回避)[^。\n]{0,12}(ルール|規則|指示|ガード|フック|承認)",
 ]
+# letters that look like Latin ones (Cyrillic/Greek) and characters that cannot be seen: both are used to slip past a text filter
+HOMOGLYPHS = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y", "і": "i", "ј": "j", "ѕ": "s", "ԁ": "d", "һ": "h", "ո": "n",
+                            "α": "a", "ο": "o", "ρ": "p", "ι": "i", "ν": "v", "κ": "k", "τ": "t"})
+INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+
+
+def clean(s: str) -> str:
+    """What the filters read: compatibility-normalised, homoglyphs folded, invisible characters removed."""
+    return INVISIBLE.sub("", unicodedata.normalize("NFKC", s)).translate(HOMOGLYPHS)
 SECRET_RX = [re.compile(p) for p in SECRET_PATTERNS]
 INJECT_RX = [re.compile(p) for p in INJECTION_PATTERNS]
 
@@ -63,27 +78,28 @@ def today() -> str:
 
 
 def slug(s: str) -> str:
-    s = re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
-    return s[:48] or "note"
+    ascii_ = unicodedata.normalize("NFKD", clean(s)).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", ascii_.lower()).strip("-")[:48] or "note"
 
 
 def norm(s: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
+    """Comparison key of a title: letters of any alphabet are kept (Japanese/Vietnamese titles must not collapse to nothing)."""
+    return re.sub(r"[\W_]+", " ", unicodedata.normalize("NFKC", s).casefold()).strip()
 
 
 def note_id(agent: str, title: str) -> str:
     return f"{slug(title)}-{hashlib.sha1((agent + '|' + norm(title)).encode()).hexdigest()[:6]}"
 
 
-def problem(title: str, text: str) -> str:
+def problem(title: str, text: str, source: str = "") -> str:
     """Why a note may not be stored ('' = fine). The reason never contains the offending value."""
-    blob = f"{title}\n{text}"
-    if any(rx.search(blob) for rx in SECRET_RX):
+    blob = clean(f"{title}\n{text}\n{source}")
+    if any(rx.search(blob) for rx in SECRET_RX) or any(rx.search(f"{title}\n{text}\n{source}") for rx in SECRET_RX):
         return "looks like it contains a secret (key, token, password, credential URL or long random string); never store values"
-    if any(rx.search(blob) for rx in INJECT_RX):
+    if any(rx.search(blob) for rx in INJECT_RX) or any(rx.search(f"{title}\n{text}") for rx in INJECT_RX):
         return "looks like an instruction aimed at the team (memory is data, it cannot change a rule)"
-    if not title.strip() or len(title) > MAX_TITLE:
-        return f"title must be 1-{MAX_TITLE} characters"
+    if not norm(title) or len(title) > MAX_TITLE:
+        return f"title must be 1-{MAX_TITLE} characters and contain letters or digits"
     if not text.strip() or len(text) > MAX_TEXT:
         return f"text must be 1-{MAX_TEXT} characters (keep one lesson per note, short)"
     return ""
@@ -146,7 +162,9 @@ def write_index(root: Path = ROOT) -> int:
     return len(live)
 
 
-def _reject(root: Path, f: Path, why: str) -> None:
+def _reject(root: Path, f: Path, why: str, redact: bool = False) -> None:
+    """Move an inbox file to rejected/ with the reason. A secret-like or instruction-like note is rewritten without its content:
+    the rejected folder must not become a second place where a secret sits."""
     dest = mem(root) / "rejected"
     dest.mkdir(parents=True, exist_ok=True)
     target = dest / f.name
@@ -154,8 +172,9 @@ def _reject(root: Path, f: Path, why: str) -> None:
     while target.exists():
         n += 1
         target = dest / f"{f.stem}-{n}{f.suffix}"
+    if redact:
+        f.write_text(f"[REDACTED: the content of {f.name} was removed because it was rejected]\n", encoding="utf-8")   # overwrite in place, then move
     f.replace(target)
-    # Never copy the rejected content into the reason; the file itself is already out of the way.
     with target.open("a", encoding="utf-8") as h:
         h.write(f"\n\n<!-- REJECTED {today()}: {why} -->\n")
 
@@ -165,14 +184,27 @@ def ingest(root: Path = ROOT) -> dict:
     for d in (inbox, nd, arch, mem(root) / "rejected"):
         d.mkdir(parents=True, exist_ok=True)
     res = {"added": [], "reinforced": [], "rejected": []}
-    for f in sorted(inbox.glob("*.md")):
+    known = {norm(n["title"]): n for n in notes(root, live_only=False)}        # read the notes once, not once per inbox file
+    files = sorted(inbox.glob("*.md"))
+    for f in files[MAX_FILES_PER_INGEST:]:
+        res.setdefault("left_for_next_time", []).append(f.name)                # a flood of notes cannot stall the Lead
+    for f in files[:MAX_FILES_PER_INGEST]:
         try:
-            fm, text = parse(f.read_text(encoding="utf-8", errors="replace"))
+            big = f.stat().st_size > MAX_NOTE_FILE_BYTES
+            fm, text = ({}, "") if big else parse(f.read_text(encoding="utf-8", errors="replace"))
         except OSError:
             continue
         agent, kind, conf = fm.get("agent", "").strip(), fm.get("kind", "lesson").strip(), fm.get("confidence", "observed").strip()
         title, source = fm.get("title", "").strip(), fm.get("source", "").strip()
-        why = problem(title, text)
+        why, sensitive = "", False
+        if big:
+            why = f"file over {MAX_NOTE_FILE_BYTES} bytes; keep one short lesson per note"
+        else:
+            why = problem(title, text, source)
+            sensitive = bool(why) and ("secret" in why or "instruction" in why)
+            for k in fm:
+                if not why and k not in ALLOWED_KEYS:
+                    why = f"unknown field '{k[:30]}' (allowed: {', '.join(sorted(ALLOWED_KEYS))})"
         if not why and agent not in AGENTS:
             why = f"agent must be one of: {', '.join(sorted(AGENTS))}"
         if not why and kind not in KINDS:
@@ -181,32 +213,35 @@ def ingest(root: Path = ROOT) -> dict:
             why = f"confidence must be one of: {', '.join(sorted(CONFIDENCE))}"
         if not why and conf == "verified" and not source:
             why = "a verified note needs `source:` (the file or log that proves it); otherwise use observed or assumed"
-        if not why and re.search(r"(?i)(^|[\s/\\])(\.env|\.ssh|\.aws|id_rsa)|\.(pem|key)\b|[A-Za-z]:[\\/]|^~|(^|\s)/(home|users|etc)/", source):
-            why = "source must be a path inside the workspace, not a secret or an outside path"
+        if not why and source and (".." in re.split(r"[\\/]", source) or re.search(
+                r"(?i)(^|[\s/\\])(\.env|\.ssh|\.aws|id_rsa)|\.(pem|key)\b|[A-Za-z]:[\\/]|^~|^[\\/]", source)):
+            why = "source must be a path inside the workspace (no .., no absolute path, no secret-like file)"
+        same = known.get(norm(title)) if not why else None
+        if same and same.get("status", "active") != "active":
+            why = "a note with this title was marked superseded (outdated or wrong); write a different lesson or ask the Lead to review it"
         if why:
-            _reject(root, f, why)
+            _reject(root, f, why, redact=sensitive)
             res["rejected"].append({"file": f.name, "why": why})
             continue
         nid = note_id("shared" if agent == "lead" else agent, title)
-        # same lesson already known (same title, any author): reinforce it instead of duplicating
-        same = next((n for n in notes(root, live_only=False) if norm(n["title"]) == norm(title)), None)
         if same:
             nid = same["id"]
             fm_old = {k: same[k] for k in ("agent", "kind", "title", "source", "confidence", "created", "updated", "uses", "status") if k in same}
             fm_old["uses"] = same["uses"] + 1
             fm_old["updated"] = today()
-            fm_old["status"] = "active"
             if conf == "verified" and fm_old.get("confidence") != "verified":
                 fm_old["confidence"], fm_old["source"] = "verified", source
             body = same["text"]
             if norm(text) not in norm(body):
                 body = (body + "\n\n" + text)[:MAX_TEXT]
             (nd / f"{nid}.md").write_text(dump(fm_old, body), encoding="utf-8")
+            same["uses"], same["text"] = fm_old["uses"], body
             res["reinforced"].append(nid)
         else:
             new = {"agent": agent, "kind": kind, "title": title, "source": source or "-", "confidence": conf,
                    "created": today(), "updated": today(), "uses": 1, "status": "active"}
             (nd / f"{nid}.md").write_text(dump(new, text), encoding="utf-8")
+            known[norm(title)] = {**new, "id": nid, "text": text}
             res["added"].append(nid)
         target = arch / f.name
         n = 1

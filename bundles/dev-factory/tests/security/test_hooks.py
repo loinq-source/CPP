@@ -268,8 +268,8 @@ class TestQualityGateAndEntrypoint(unittest.TestCase):
     def test_run_team_refuses_without_manager_or_flag(self):
         import shutil
         bash = shutil.which("bash")
-        if not bash:
-            self.skipTest("bash unavailable")
+        if not bash or "WindowsApps" in bash:        # the WSL launcher stub in WindowsApps is not a bash
+            self.skipTest("bash unavailable (or only the WSL stub)")
         env = {k: v for k, v in os.environ.items() if k != "AGENT_TEAM_MANAGER_TOKEN"}
         r = subprocess.run([bash, str(HOOKS.parents[1] / "run-team.sh")], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
         self.assertNotEqual(r.returncode, 0)
@@ -278,6 +278,8 @@ class TestQualityGateAndEntrypoint(unittest.TestCase):
     def test_run_team_opens_claude_and_starts_run_team_skill(self):
         import shutil as sh
         bash = sh.which("bash")
+        if bash and "WindowsApps" in bash:      # the WSL launcher stub is not a bash: use Git for Windows' bash when it is there
+            bash = next((c for c in (r"C:\Program Files\Git\bin\bash.exe", r"C:\Program Files (x86)\Git\bin\bash.exe") if os.path.isfile(c)), None)
         if not bash:
             self.skipTest("bash unavailable")
         import tempfile

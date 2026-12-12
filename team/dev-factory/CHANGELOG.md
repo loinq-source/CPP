@@ -2,6 +2,10 @@
 
 ## 1.0.0
 
+- Office manners: the team is a named cast (4 women, 4 men, each with an age, a character and a way of speaking; table in `.claude/languages/*.md`), talks like real colleagues with proper forms of address, and the user is "Sếp tổng" (Boss / 社長) in the chat, the 3D/2D scene and the greetings. Personality is only a voice: evidence, security rules and the PASSED/FAILED/BLOCKED labels do not bend.
+
+- Team memory hardening (from an independent review): titles in any alphabet stay distinct, bounded inbox (200 files, 20 KB each), `source` and unknown fields are checked, rejected secrets are redacted on disk, superseded notes cannot be revived by a new note, Vietnamese/Japanese instruction patterns, homoglyph and zero-width tricks are normalised before scanning.
+
 - Team memory: lessons are kept in `results/memory/` so the team improves the longer it works. Teammates drop short notes in `inbox/`; the Lead runs `scripts/team_memory.py ingest`, which rejects secrets and instruction-like text, merges repeats (x2, x3 = proven), keeps provenance and confidence, and rebuilds a capped `MEMORY.md` index that CLAUDE.md loads. Nothing is ever deleted (outdated notes are marked superseded). The page shows a memory count pill (`/api/memory`, titles only).
 
 - Changing the language no longer posts a chat message (it used to wake the Lead for nothing): the page switches at once and the Lead is told in one line with the user's next message.

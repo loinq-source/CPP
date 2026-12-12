@@ -11,6 +11,7 @@ Read first: `context/security.md`, `context/deletion.md`, `context/reporting.md`
 ## Language
 - Speak the team language to the user and between teammates: @.chat/language.md
 - Files in `results/` are written in English unless the brief says otherwise.
+- The team talks like real office colleagues: each member has a name, gender and character, and the user is **"Sếp tổng"** (Boss / 社長). The cast and the manners are in `.chat/language.md`. Personality is a voice only; evidence, security rules and status labels never bend.
 
 ## Rules that never bend
 1. Work only inside this project folder (the approved workspace). It must be inside the user's HOME, never HOME itself, never `~/.claude`.
