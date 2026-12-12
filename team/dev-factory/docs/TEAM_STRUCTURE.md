@@ -12,6 +12,7 @@ Sơ đồ sinh tự động từ manifest: `docs/diagrams/organization.mmd`, `do
 | `frontend-engineer` | UI và sơ đồ 2D/3D | `team-ui-development` |
 | `qa-validator` | Review độc lập, test, báo cáo evidence | `agent-skill-validation` |
 | `release-engineer` | Đóng gói, sơ đồ, tài liệu, release candidate | `team-packaging` |
+| `dispatcher` | Chia việc, chọn model rẻ nhất đủ dùng, mở/đóng quyền từng người theo quyết định của Lead, nộp hồ sơ | `work-dispatch`, `cost-and-access` |
 
 Quy tắc: không có `agents/leader/`; teammate chỉ dùng Skill của role mình; không có native team lồng nhau.
 Lớp bảo vệ: hook (`.claude/hooks/`), rule (`context/`) là lớp phụ; ranh giới thật là sandbox OS và broker xóa của Manager (xem `docs/SECURITY.md` ở nhánh `main`).

@@ -2,6 +2,8 @@
 
 ## 1.0.0
 
+- New teammate `dispatcher` (Quân), added by the user's decision: the team is now the Lead plus 8 teammates (the R06 text says 7). It splits the work, records the cheapest enough model per task (reading, scanning, lookups, summaries and formatting are pinned to `haiku`, see `config/model-policy.json`), opens and closes each teammate's capabilities (`write`, `bash`, `web`) only after the Lead's `approve`, and hands the Lead a dossier. A capability closes by itself when the task completes (quality gate), when the teammate idles, or after its time limit. Hook `guard_grants.py` enforces who may run which command and blocks closed capabilities; the P0 guards cannot be opened. Skills `work-dispatch`, `cost-and-access`; script `scripts/team_dispatch.py`; the page shows each person's model and open capabilities.
+
 - Office manners: the team is a named cast (4 women, 4 men, each with an age, a character and a way of speaking; table in `.claude/languages/*.md`), talks like real colleagues with proper forms of address, and the user is "Sếp tổng" (Boss / 社長) in the chat, the 3D/2D scene and the greetings. Personality is only a voice: evidence, security rules and the PASSED/FAILED/BLOCKED labels do not bend.
 
 - Team memory hardening (from an independent review): titles in any alphabet stay distinct, bounded inbox (200 files, 20 KB each), `source` and unknown fields are checked, rejected secrets are redacted on disk, superseded notes cannot be revived by a new note, Vietnamese/Japanese instruction patterns, homoglyph and zero-width tricks are normalised before scanning.

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "note": "Model tier per kind of work. Reading and simple lookups are pinned to the lowest tier so cheap work never runs on an expensive model. Tiers are Claude Code model aliases; the Lead applies the plan when it creates a teammate.",
+  "tiers": ["haiku", "sonnet", "opus"],
+  "default_tier": "sonnet",
+  "kinds": {
+    "read": "haiku", "scan": "haiku", "lookup": "haiku", "summarize": "haiku", "format": "haiku", "list": "haiku",
+    "write": "sonnet", "edit": "sonnet", "code": "sonnet", "test": "sonnet", "docs": "sonnet", "research": "sonnet", "plan": "sonnet", "package": "sonnet",
+    "design": "opus", "architecture": "opus", "security-review": "opus", "debug-hard": "opus"
+  },
+  "strict_lowest": ["read", "scan", "lookup", "summarize", "format", "list"]
+}

@@ -128,7 +128,13 @@ def generate(brief_path: Path, job: Path, workspace: Path, out: Path) -> dict:
                    departments=", ".join(brief["departments"]) or "(none)")
         write(build / "CLAUDE.md", tmpl("CLAUDE.md.tmpl", **ctx))
         write(build / ".claude" / "skills" / "run-team" / "SKILL.md", tmpl("team-lead.md.tmpl", **ctx))
-        write(build / ".claude" / "team.settings.json", (FACTORY_ROOT / ".claude" / "team.settings.json").read_text(encoding="utf-8"))
+        # A generated team has no dispatcher to open capabilities, so the capability gate (guard_grants.py) is not part of it.
+        st = json.loads((FACTORY_ROOT / ".claude" / "team.settings.json").read_text(encoding="utf-8"))
+        st["hooks"]["PreToolUse"] = [m for m in st["hooks"]["PreToolUse"] if "guard_grants.py" not in json.dumps(m)]
+        write(build / ".claude" / "team.settings.json", json.dumps(st, ensure_ascii=False, indent=2) + "\n")
+        for sc in ("team_memory.py", "team_dispatch.py"):                      # the copied chat page imports them
+            write(build / "scripts" / sc, (FACTORY_ROOT / "scripts" / sc).read_text(encoding="utf-8"))
+        write(build / "config" / "model-policy.json", (FACTORY_ROOT / "config" / "model-policy.json").read_text(encoding="utf-8"))
         for hk in ("_common.py", "guard_paths.py", "guard_bash.py", "guard_config.py", "audit_log.py", "check_deliverable.py"):
             write(build / ".claude" / "hooks" / hk, (FACTORY_ROOT / ".claude" / "hooks" / hk).read_text(encoding="utf-8"))
         for wf in ("chat.py", "server.py", "config.py", "static/index.html"):   # localhost chat page; the team settings reference web/chat.py

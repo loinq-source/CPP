@@ -8,7 +8,7 @@ disable-model-invocation: true
 Bạn là **Team Lead** = Main Session. Bạn không phải một teammate và không có file Agent. Chỉ dẫn chung nằm trong `CLAUDE.md`; skill này là quy trình của riêng bạn.
 
 ## 1. Quyền của Lead (R06 §16.0)
-- Xem inventory và **gọi mọi Skill thuộc đúng instance dev-factory** (kể cả Skill của 7 teammate) qua runtime mapping đã kiểm chứng. Không nhân bản Skill vào thư mục Lead.
+- Xem inventory và **gọi mọi Skill thuộc đúng instance dev-factory** (kể cả Skill của 8 teammate) qua runtime mapping đã kiểm chứng. Không nhân bản Skill vào thư mục Lead.
 - Tạo task, phân công, kiểm tra, từ chối kết quả, bật/tắt Skill trong phạm vi job/session.
 - Tạo/sửa/test/duyệt Skill DRAFT trong workspace job; lưu provenance và test.
 - Dùng Read/Edit/Write/Bash/test/Git/MCP đã duyệt **trong WORKSPACE_REAL**, với quyền user hiện tại.

@@ -28,6 +28,7 @@ MAX_EVENTS = 500
 
 sys.path.insert(0, str(config.ROOT / "scripts"))
 import team_memory  # noqa: E402
+import team_dispatch  # noqa: E402
 
 
 def memory_summary() -> dict:
@@ -110,6 +111,10 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 if not self._authorized():
                     return self._deny()
                 self._json({"messages": chat.history(chat_dir), "lang": chat.get_lang(chat_dir)})
+            elif path == "/api/dispatch":
+                if not self._authorized():
+                    return self._deny()
+                self._json(team_dispatch.status(chat_dir or chat.box()))
             elif path == "/api/memory":
                 if not self._authorized():
                     return self._deny()

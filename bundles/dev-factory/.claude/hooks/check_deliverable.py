@@ -14,8 +14,18 @@ import sys
 from pathlib import Path
 
 ROLES = ("research-agent", "skill-engineer", "team-architect", "backend-engineer",
-         "frontend-engineer", "qa-validator", "release-engineer")
+         "frontend-engineer", "qa-validator", "release-engineer", "dispatcher")
 MAX_RETURNS = 3
+
+
+def close_grants(name: str, why: str) -> None:
+    """The task is over (or the teammate stopped): close the capabilities the dispatcher opened for it, so it cannot keep acting."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+        import team_dispatch
+        team_dispatch.close_cap(name, None, why)
+    except Exception:
+        pass
 
 
 def main() -> None:
@@ -39,9 +49,11 @@ def main() -> None:
         if not problems:
             if counter.exists():
                 counter.unlink()
+            close_grants(name, "task completed")
             return
         n = int(counter.read_text()) if counter.exists() else 0
         if n >= MAX_RETURNS:
+            close_grants(name, "task ended (report weak)")
             return  # let it through; the lead sees the report is weak
         counter.parent.mkdir(parents=True, exist_ok=True)
         counter.write_text(str(n + 1))

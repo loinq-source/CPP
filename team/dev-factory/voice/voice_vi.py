@@ -12,7 +12,7 @@ from pathlib import Path
 
 HOME = Path(os.environ.get("AGENT_TEAM_VOICE_HOME") or
             Path.home() / ".claude" / "agent-team" / "teams" / "dev-factory" / "models" / "voice-vi")
-# role -> preset voice (the lead is the main session; the seven teammates follow)
+# role -> preset voice (the lead is the main session; the eight teammates follow)
 CAST = {
     "lead": "Phạm Tuyên",
     "research-agent": "Trúc Ly",
@@ -22,6 +22,7 @@ CAST = {
     "frontend-engineer": "Đoan Trang",
     "qa-validator": "Adam",
     "release-engineer": "Quốc Tuấn",
+    "dispatcher": "Quốc Tuấn",          # shares a preset voice; the local engine is not wired into the page yet
 }
 
 

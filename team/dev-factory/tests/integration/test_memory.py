@@ -170,7 +170,7 @@ class TestMemory(unittest.TestCase):
 
 class TestOfficePersonas(unittest.TestCase):
     """The team talks like office colleagues: a named cast with genders and characters, and the user is "Sếp tổng" (Boss / 社長)."""
-    IDS = ("lead", "research-agent", "skill-engineer", "team-architect", "backend-engineer", "frontend-engineer", "qa-validator", "release-engineer")
+    IDS = ("lead", "research-agent", "skill-engineer", "team-architect", "backend-engineer", "frontend-engineer", "qa-validator", "release-engineer", "dispatcher")
 
     def read(self, rel):
         return (ROOT / rel).read_text(encoding="utf-8")
@@ -187,10 +187,10 @@ class TestOfficePersonas(unittest.TestCase):
 
     def test_cast_has_both_genders_and_different_names(self):
         rows = [l for l in self.read(".claude/languages/vi.md").splitlines() if l.startswith("| ") and l.split("|")[1].strip() in self.IDS]
-        self.assertEqual(len(rows), 8)
+        self.assertEqual(len(rows), 9)
         names = [r.split("|")[2].strip() for r in rows]
         genders = [r.split("|")[3].strip() for r in rows]
-        self.assertEqual(len(set(names)), 8)
+        self.assertEqual(len(set(names)), 9)
         self.assertIn("nam", genders)
         self.assertIn("nữ", genders)
 
@@ -214,7 +214,7 @@ class TestWiring(unittest.TestCase):
         self.assertIn("context/memory.md", claude)
         self.assertIn("team_memory.py ingest", self.read(".claude/skills/run-team/SKILL.md"))
         agents = sorted((ROOT / ".claude" / "agents").glob("*.md"))
-        self.assertEqual(len(agents), 7)
+        self.assertEqual(len(agents), 8)
         for a in agents:
             t = a.read_text(encoding="utf-8")
             self.assertIn("results/memory/inbox/" + a.stem, t, a.name)

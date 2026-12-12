@@ -170,11 +170,11 @@ class TestAgentSettings(unittest.TestCase):
     def inv(self):
         return json.loads(self.req("GET", "/api/config", {"X-Token": self.tok})[1])
 
-    def test_inventory_lists_lead_and_seven_teammates_with_own_skills_and_mcp(self):
+    def test_inventory_lists_lead_and_eight_teammates_with_own_skills_and_mcp(self):
         inv = self.inv()
         ids = [a["id"] for a in inv["agents"]]
         self.assertEqual(ids[0], "lead")
-        self.assertEqual(len(ids), 8)
+        self.assertEqual(len(ids), 9)
         lead = inv["agents"][0]
         self.assertGreaterEqual(len(lead["skills"]), 12)                       # the Lead may use every Skill
         rs = next(a for a in inv["agents"] if a["id"] == "research-agent")
@@ -206,6 +206,13 @@ class TestAgentSettings(unittest.TestCase):
                      {"kind": "other"}):
             self.assertEqual(self.post(body)[0], 400, body)
         self.assertFalse((self.chat_dir / "config.json").exists())
+
+    def test_dispatch_state_is_read_only_and_needs_the_token(self):
+        self.assertEqual(self.req("GET", "/api/dispatch", {})[0], 403)
+        st, body = self.req("GET", "/api/dispatch", {"X-Token": self.tok})
+        self.assertEqual(st, 200)
+        self.assertEqual(sorted(json.loads(body)), ["grants", "models", "waiting_approvals"])
+        self.assertEqual(self.req("POST", "/api/dispatch", {"X-Token": self.tok, "Content-Type": "application/json"}, "{}")[0], 405)   # capabilities are never opened from the page
 
     def test_memory_summary_needs_token_and_never_returns_note_text(self):
         self.assertEqual(self.req("GET", "/api/memory", {})[0], 403)

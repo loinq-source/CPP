@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import validate_team as vt  # noqa: E402
 
 TEAMMATES = ["research-agent", "skill-engineer", "team-architect", "backend-engineer",
-             "frontend-engineer", "qa-validator", "release-engineer"]
+             "frontend-engineer", "qa-validator", "release-engineer", "dispatcher"]
 
 
 def skills_of(agent: str) -> list[str]:
@@ -26,7 +26,7 @@ def tokens(text: str) -> set[str]:
 
 
 class TestAgents(unittest.TestCase):
-    def test_exactly_seven_and_each_has_skills(self):
+    def test_exactly_eight_and_each_has_skills(self):
         self.assertEqual(sorted(f.stem for f in (ROOT / ".claude" / "agents").glob("*.md")), sorted(TEAMMATES))
         for a in TEAMMATES:
             self.assertTrue(skills_of(a), a)
@@ -61,8 +61,8 @@ class TestAgents(unittest.TestCase):
         lead = sorted(d.name for d in (ROOT / ".claude" / "skills").iterdir() if d.is_dir() and d.name not in owned and d.name != "run-team")
         self.assertEqual(lead, ["team-brief", "team-orchestration"])
         all_ids = lead + [s for a in TEAMMATES for s in skills_of(a)]
-        self.assertEqual(len(all_ids), 11)
-        self.assertEqual(len(set(all_ids)), 11)
+        self.assertEqual(len(all_ids), 13)          # 11 + the dispatcher's two
+        self.assertEqual(len(set(all_ids)), 13)
 
     def test_fac05_skills_are_not_renamed_copies(self):
         paths = [p for p in (ROOT / ".claude" / "skills").glob("*/SKILL.md") if p.parent.name != "run-team"]

@@ -44,6 +44,11 @@
       "id": "release-engineer",
       "role": "teammate",
       "path": ".claude/agents/release-engineer.md"
+    },
+    {
+      "id": "dispatcher",
+      "role": "teammate",
+      "path": ".claude/agents/dispatcher.md"
     }
   ],
   "team_skills_path": ".claude/skills/",

@@ -31,7 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENTS = {"lead", "shared", "research-agent", "skill-engineer", "team-architect", "backend-engineer",
-          "frontend-engineer", "qa-validator", "release-engineer"}
+          "frontend-engineer", "qa-validator", "release-engineer", "dispatcher"}
 KINDS = {"lesson", "pitfall", "decision", "fact", "preference"}
 CONFIDENCE = {"verified", "observed", "assumed"}
 MAX_TEXT, MAX_TITLE, INDEX_LINES, INDEX_CHARS = 1500, 90, 40, 5000

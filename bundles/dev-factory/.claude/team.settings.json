@@ -14,7 +14,9 @@
       "Bash(git status)",
       "Bash(git diff *)",
       "Bash(git log *)",
-      "mcp__chat__wait_for_message"
+      "mcp__chat__wait_for_message",
+      "Bash(python3 scripts/team_dispatch.py *)",
+      "Bash(python scripts/team_dispatch.py *)"
     ],
     "ask": [
       "WebSearch",
@@ -50,7 +52,9 @@
       "Bash(curl *)",
       "Bash(wget *)",
       "Bash(ssh *)",
-      "Bash(scp *)"
+      "Bash(scp *)",
+      "Edit(./.chat/**)",
+      "Write(./.chat/**)"
     ]
   },
   "hooks": {
@@ -61,6 +65,15 @@
           {
             "type": "command",
             "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_paths.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell|WebSearch|WebFetch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_grants.py\""
           }
         ]
       },

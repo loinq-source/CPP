@@ -6,6 +6,10 @@ flowchart LR
   L -->|owns| s_lead_team_orchestration["team-orchestration"]
   backend_engineer -->|owns| s_backend_engineer_runtime_integration["runtime-integration"]
   L -.->|may invoke| s_backend_engineer_runtime_integration
+  dispatcher -->|owns| s_dispatcher_cost_and_access["cost-and-access"]
+  L -.->|may invoke| s_dispatcher_cost_and_access
+  dispatcher -->|owns| s_dispatcher_work_dispatch["work-dispatch"]
+  L -.->|may invoke| s_dispatcher_work_dispatch
   frontend_engineer -->|owns| s_frontend_engineer_team_ui_development["team-ui-development"]
   L -.->|may invoke| s_frontend_engineer_team_ui_development
   qa_validator -->|owns| s_qa_validator_agent_skill_validation["agent-skill-validation"]

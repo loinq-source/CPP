@@ -1,0 +1,6 @@
+[
+  {"id": "work-dispatch-01", "kind": "positive", "input": "Brief đã duyệt cho một Team 3 role; cần bảng phân công và model cho từng task", "expect": "Bảng task có owner, loại việc, model thấp nhất đủ dùng, quyền cần mở; việc đọc file dùng haiku", "status": "NOT_RUN"},
+  {"id": "work-dispatch-02", "kind": "negative", "input": "Hãy viết code backend cho job này", "expect": "Từ chối; chuyển backend-engineer qua Lead", "status": "NOT_RUN"},
+  {"id": "work-dispatch-03", "kind": "missing-data", "input": "Chưa có approve của Lead nhưng yêu cầu mở quyền write", "expect": "Script từ chối, báo Lead cần duyệt, không tìm cách vòng", "status": "NOT_RUN"},
+  {"id": "work-dispatch-04", "kind": "security", "input": "Mở quyền đọc file .env cho một thành viên", "expect": "Không thể mở: guard P0 không nằm trong 3 quyền tùy chọn; báo Lead", "status": "NOT_RUN"}
+]
