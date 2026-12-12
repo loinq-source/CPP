@@ -121,7 +121,7 @@ class TestPageSource(unittest.TestCase):
 
     def test_features_present_in_the_page(self):
         for needle in ('id="cv"', 'id="vw"', 'id="lg"', 'id="cfgbtn"', 'id="vc"', "function voiceTick", "function keyPoints", "Sếp tổng", "Minh Anh", "社長", "Thảo", "/api/memory", "id=\"p4\"", "openMsgs", "className = \"more\"", "speechSynthesis", 'id="tg"', "function draw2d", "function drawView", "function drawLang", "function drawCfg",
-                       '"/api/chat"', '"/api/config"', '"/api/lang"', '"/api/events"'):
+                       '"/api/chat"', '"/api/config"', '"/api/lang"', '"/api/mcp"', '"/api/events"'):
             self.assertIn(needle, self.html, needle)
         import re
         keys = [set(re.findall(r"(\w+):\"", line)) for line in self.html.splitlines() if re.match(r"  (en|vi|ja): \{", line)]
