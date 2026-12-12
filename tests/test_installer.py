@@ -20,7 +20,8 @@ from manager import cli  # noqa: E402
 from manager.bundle import BundleError, verify_bundle  # noqa: E402
 from manager.install import InstallError, NeedConfirm, derive_state, install_factory  # noqa: E402
 from manager.launch import start_factory  # noqa: E402
-from manager.registry import Registry  # noqa: E402
+from manager.registry import Ledger, Registry  # noqa: E402
+from manager.utils import sha256_file  # noqa: E402
 from manager.repair import inspect_release, repair_factory  # noqa: E402
 from manager.rollback import rollback_factory  # noqa: E402
 from manager.security import PolicyError, check_install_target, validate_workspace  # noqa: E402
@@ -478,44 +479,61 @@ class TestWindowsSupport(Base):
         self.assertIn("bin/agent-team.cmd", json.loads(self.paths.manager_ledger.read_text(encoding="utf-8"))["files"])
 
     def test_shortcut_spec_per_platform(self):
-        self.assertEqual(shortcut_spec("darwin")[0], "RunTeamDevFactory.command")
-        name, body = shortcut_spec("win32")
-        self.assertEqual(name, "RunTeamDevFactory.cmd")
-        self.assertIn("agent-team.cmd", body)
-        self.assertIn("start dev-factory", body)
-        self.assertIsNone(shortcut_spec("linux"))
         from manager.install import shortcut_specs
-        for plat, ext in (("win32", ".cmd"), ("darwin", ".command")):
-            specs = shortcut_specs(plat)
-            self.assertEqual([n for n, _ in specs], [f"RunTeamDevFactory{ext}", f"ManageDevFactory{ext}", f"VersionDevFactory{ext}"])
-            self.assertIn(" manage dev-factory", specs[1][1])
-            self.assertIn(" version dev-factory", specs[2][1])
-        self.assertTrue(shortcut_specs("win32")[2][1].rstrip().endswith("pause"))    # window stays open to read the result
+        self.assertEqual(shortcut_spec("darwin")[0], "DevFactory.command")
+        name, body = shortcut_spec("win32")
+        self.assertEqual(name, "DevFactory.cmd")
+        self.assertIn("agent-team.cmd", body)
+        self.assertIn("menu dev-factory", body)
+        self.assertTrue(body.rstrip().endswith("pause"))
+        self.assertIsNone(shortcut_spec("linux"))
+        self.assertEqual(len(shortcut_specs("win32")), 1)      # ONE shortcut; the choice is made in the terminal menu
         self.assertEqual(shortcut_specs("linux"), [])
 
-    def test_three_shortcuts_installed_and_removed_with_ledger(self):
+    def test_one_shortcut_installed_old_three_cleaned_and_removed_with_ledger(self):
         desk = self.home / "Desktop"
         with mock.patch("manager.install.sys.platform", "win32"):
-            r = self.install(shortcuts=True, desktop_dir=desk)
-        names = sorted(p.name for p in desk.iterdir())
-        self.assertEqual(names, ["ManageDevFactory.cmd", "RunTeamDevFactory.cmd", "VersionDevFactory.cmd"])
-        self.assertEqual(len(r["preview"]["shortcuts"]) if "preview" in r else 3, 3)
+            self.install(shortcuts=True, desktop_dir=desk)
+            self.assertEqual(sorted(p.name for p in desk.iterdir()), ["DevFactory.cmd"])
+            led = Ledger(self.paths.ledger).load()          # simulate an older install that made three owned shortcuts
+            for n in ("RunTeamDevFactory", "ManageDevFactory"):
+                p = desk / f"{n}.cmd"
+                p.write_text("old", encoding="utf-8")
+                led["shortcuts"][str(p)] = sha256_file(p)
+            Ledger(self.paths.ledger).save(led)
+            self.install(shortcuts=True, desktop_dir=desk)
+        self.assertEqual(sorted(p.name for p in desk.iterdir()), ["DevFactory.cmd"])
         uninstall_factory(self.home, confirm=lambda p: True)
         self.assertEqual(list(desk.iterdir()), [])
+
+    def test_menu_command_routes_to_run_update_version(self):
+        import io
+        from contextlib import redirect_stdout
+        from manager import cli
+        self.install(checks=chk("BLOCKED"))
+        calls = []
+        seq = iter(["3", "1", "2", "0"])
+        out = io.StringIO()
+        with redirect_stdout(out), mock.patch("manager.cli._home", return_value=self.home), \
+                mock.patch("builtins.input", lambda p="": next(seq)), \
+                mock.patch("manager.cli.main", lambda argv: calls.append(argv) or 0), \
+                mock.patch("manager.cli._manage", lambda h: calls.append("manage") or 0):
+            self.assertEqual(cli._menu(self.home), 0)
+        self.assertIn("version : 1.0.0", out.getvalue())
+        self.assertEqual(calls, [["start", "dev-factory"], "manage"])
 
     def test_reinstall_recreates_missing_shortcuts_without_touching_unowned(self):
         desk = self.home / "Desktop"
         with mock.patch("manager.install.sys.platform", "win32"):
             self.install(shortcuts=True, desktop_dir=desk)
-            (desk / "ManageDevFactory.cmd").unlink()
-            (desk / "VersionDevFactory.cmd").write_text("mine", encoding="utf-8")     # same name, not ours
-            old = desk / "RunTeamDevFactory.cmd"
-            old.write_text("@echo old\r\n", encoding="utf-8")                          # ours but outdated? hash differs -> not owned
+            (desk / "DevFactory.cmd").unlink()
             r = self.install(shortcuts=True, desktop_dir=desk)
-        self.assertEqual(r["status"], "ALREADY_INSTALLED")
-        self.assertTrue((desk / "ManageDevFactory.cmd").is_file())
-        self.assertEqual((desk / "VersionDevFactory.cmd").read_text(encoding="utf-8"), "mine")
-        self.assertEqual(sum("not owned" in w for w in r["warnings"]), 2)
+            self.assertEqual(r["status"], "ALREADY_INSTALLED")
+            self.assertTrue((desk / "DevFactory.cmd").is_file())
+            (desk / "DevFactory.cmd").write_text("mine", encoding="utf-8")            # edited by the user: not ours any more
+            r = self.install(shortcuts=True, desktop_dir=desk)
+        self.assertEqual((desk / "DevFactory.cmd").read_text(encoding="utf-8"), "mine")
+        self.assertEqual(sum("not owned" in w for w in r["warnings"]), 1)
 
     def test_installer_menu_update_and_remove_installer(self):
         from setup import update_menu

@@ -151,22 +151,18 @@ WRAPPER_CMD = (
 )
 
 
-SHORTCUT_NAMES = ("RunTeamDevFactory", "ManageDevFactory", "VersionDevFactory")
+SHORTCUT_NAME = "DevFactory"
+LEGACY_SHORTCUTS = ("RunTeamDevFactory", "ManageDevFactory", "VersionDevFactory")   # older versions made three; they are cleaned up
 
 
 def shortcut_specs(platform: str) -> list[tuple[str, str]]:
-    """Desktop launchers of a platform: [run team, update/uninstall menu, show version]. Empty when there are none."""
+    """The ONE Desktop launcher. It opens a terminal menu: [1] run the team, [2] update/uninstall, [3] version."""
     if platform == "darwin":
-        def mac(cmd, pause):
-            tail = 'read -r -p "Press Enter to close…" _\n' if pause else ""
-            return f'#!/bin/bash\n"$HOME/.claude/agent-team/manager/bin/agent-team" {cmd} dev-factory\n{tail}'
-        return [(SHORTCUT_NAMES[0] + ".command", mac("start", False)),
-                (SHORTCUT_NAMES[1] + ".command", mac("manage", False)), (SHORTCUT_NAMES[2] + ".command", mac("version", True))]
+        return [(SHORTCUT_NAME + ".command",
+                 '#!/bin/bash\n"$HOME/.claude/agent-team/manager/bin/agent-team" menu dev-factory\n')]
     if platform == "win32":
-        def win(cmd):
-            return ('@echo off\r\n"%USERPROFILE%\\.claude\\agent-team\\manager\\bin\\agent-team.cmd" '
-                    f'{cmd} dev-factory\r\npause\r\n')
-        return [(n + ".cmd", win(c)) for n, c in zip(SHORTCUT_NAMES, ("start", "manage", "version"))]
+        return [(SHORTCUT_NAME + ".cmd", '@echo off\r\n"%USERPROFILE%\\.claude\\agent-team\\manager\\bin\\agent-team.cmd" '
+                                         'menu dev-factory\r\npause\r\n')]
     return []
 
 
@@ -207,7 +203,8 @@ def ensure_shortcuts(paths: Paths, desktop_dir=None, enabled=None) -> list[str]:
         led = Ledger(paths.ledger).load()
         for old, h in list(led["shortcuts"].items()):    # shortcut we created in another folder earlier (wrong Desktop): remove if untouched
             op = Path(old)
-            if op.name in {n for n, _ in specs} and op.parent != desktop:
+            legacy = op.stem in LEGACY_SHORTCUTS or op.stem == SHORTCUT_NAME
+            if legacy and (op.parent != desktop or op.name not in {n for n, _ in specs}):
                 if op.exists() and sha256_file(op) == h:
                     op.unlink()
                 if not op.exists():

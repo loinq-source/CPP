@@ -40,7 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
         g.add_argument("--private", action="store_true", help="NOT supported for dev-factory")
 
     sub.add_parser("list")
-    for name in ("status", "start", "update", "repair", "rollback", "uninstall", "version", "manage"):
+    for name in ("status", "start", "update", "repair", "rollback", "uninstall", "version", "manage", "menu"):
         sp = sub.add_parser(name)
         team(sp)
         if name == "start":
@@ -82,6 +82,26 @@ def _version(home: Path) -> int:
     else:
         print("  setup   : Setup folder not remembered (Update will ask for it)")
     return 0
+
+
+def _menu(home: Path) -> int:
+    """Menu opened by the single Desktop shortcut: run the team, update/remove, version."""
+    while True:
+        print("\nDEV TEAM - TEAM BUILDER\n[1] Run the team\n[2] Update / repair / uninstall\n[3] Check version\n[0] Close")
+        try:
+            c = input("> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            return 0
+        if c == "0":
+            return 0
+        if c == "1":
+            main(["start", "dev-factory"])
+        elif c == "2":
+            _manage(home)
+        elif c == "3":
+            _version(home)
+        else:
+            print("Invalid choice.")
 
 
 def _manage(home: Path) -> int:
@@ -176,6 +196,8 @@ def main(argv=None) -> int:
             return _version(home)
         elif args.cmd == "manage":
             return _manage(home)
+        elif args.cmd == "menu":
+            return _menu(home)
     except NeedConfirm as e:
         print(f"Not confirmed: {e.message}", file=sys.stderr)
         return 3

@@ -16,6 +16,6 @@
   "uninstall_menu": "UNINSTALL\n[1] Remove the DEV Team\n[2] Remove the installer (this folder)\n[0] Back",
   "purge_prompt": "Type 'purge' to also DELETE Factory data/backups (Enter to keep them): ",
   "update_menu": "UPDATE\n[1] Update the DEV Team\n[2] Update the installer (Manager)\n[0] Back",
-  "shortcuts_made": "Desktop shortcuts created: run the team, manage (update/remove), check version:",
+  "shortcuts_made": "One Desktop shortcut created. Open it to choose: run the team, update/uninstall, check version:",
   "already_installed": "Already installed (version {version}, state {state}); nothing reinstalled. Missing shortcuts were recreated. Use [2] to open, [3] to update, [5] to remove."
 }

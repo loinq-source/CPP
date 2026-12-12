@@ -19,6 +19,6 @@ Prerequisites: Windows 10/11, **Python >= 3.10**, **Git for Windows** (its `bash
 
 1. Open a normal PowerShell in the release folder and run `powershell -ExecutionPolicy Bypass -File .\install.ps1` (same menu as `install.sh`).
 2. Manager CLI: `%USERPROFILE%\.claude\agent-team\manager\bin\agent-team.cmd status dev-factory`.
-3. Three Desktop shortcuts: `RunTeamDevFactory` (run the team), `ManageDevFactory` (version, update, repair, roll back, uninstall), `VersionDevFactory` (version check). `install.sh` / `install.ps1` is the single entry: install, open, update (team or installer), repair, uninstall (team or installer).
+3. One Desktop shortcut `DevFactory` opens a terminal menu: [1] run the team, [2] update / repair / roll back / uninstall, [3] check version. `install.sh` / `install.ps1` is the single entry: install, open, update (team or installer), repair, uninstall (team or installer).
 
 Verified on Windows 11 with a temporary home (install, `status`, `start` refusal, settings untouched) and in GitHub Actions on `windows-latest`. Not verified: NTFS permission behaviour, a real Claude Code team session, Windows Defender/SmartScreen prompts.

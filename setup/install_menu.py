@@ -66,7 +66,7 @@ def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | Non
     from manager.install import desktop_folder
     desk = desktop_folder(home or Path.home())
     made = [p for p in (r.get("preview", {}) or {}).get("shortcuts", []) if Path(p).is_file()] or \
-        [str(p) for n in ("RunTeamDevFactory", "ManageDevFactory", "VersionDevFactory")
+        [str(p) for n in ("DevFactory",)
          for p in desk.glob(n + ".*") if p.is_file()]
     if made:
         out(S["shortcuts_made"] + "\n" + "\n".join(f"  - {Path(p).name}" for p in made))
