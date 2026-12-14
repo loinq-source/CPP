@@ -56,8 +56,8 @@ Chi tiết: [docs/UPDATE.md](docs/UPDATE.md).
 
 Chạy `./install.sh` rồi chọn **`[5] Gỡ cài đặt`**:
 
-- `[1] Gỡ DEV Team`: xóa team, **giữ lại** `data/` và `backups/`. Gõ `purge` khi được hỏi nếu muốn xóa luôn cả hai.
-- `[2] Gỡ bộ cài đặt`: chỉ xóa thư mục bộ cài này (gõ `remove-setup` để xác nhận). Team đã cài và các team bạn tạo ra không bị động tới.
+- `[1] Gỡ DEV Team`: hỏi hai câu `[y/N]` (Enter = N): có gỡ team không, và có xóa luôn dữ liệu và bản sao lưu không. Gỡ xong, shortcut RunTeam trên Desktop cũng bị xóa.
+- `[2] Gỡ bộ cài đặt`: chỉ xóa thư mục bộ cài này (hỏi `[y/N]`). Team đã cài và các team bạn tạo ra không bị động tới.
 
 Chi tiết: [docs/UNINSTALL.md](docs/UNINSTALL.md).
 

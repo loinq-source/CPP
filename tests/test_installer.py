@@ -384,6 +384,25 @@ class TestUninstall(Base):
         self.assertIn("releases/1.0.0/CHANGELOG.md", r["kept"])
         self.assertEqual(f.read_text(encoding="utf-8"), "user edit")
 
+    def test_un03_desktop_shortcut_removed_even_if_not_in_ledger(self):
+        self.install()
+        from manager.install import desktop_folder, shortcut_specs
+        desk = desktop_folder(self.home)
+        desk.mkdir(parents=True, exist_ok=True)
+        mine = desk / "RunTeam.command"
+        mine.write_text(shortcut_specs("darwin")[0][1], encoding="utf-8")
+        old = desk / "DevFactory.command"
+        old.write_text('#!/bin/bash\n"$HOME/.claude/agent-team/manager/bin/agent-team" menu\n', encoding="utf-8")
+        other = desk / "ManageDevFactory.command"
+        other.write_text("echo my own file", encoding="utf-8")
+        from manager.utils import atomic_write_json
+        led = self.paths.ledger
+        d = json.loads(led.read_text()); d["shortcuts"] = {}; atomic_write_json(led, d)
+        uninstall_factory(self.home, confirm=lambda p: True, environ={})
+        self.assertFalse(mine.exists())
+        self.assertFalse(old.exists())
+        self.assertTrue(other.exists())
+
     def test_un02_purge_needs_separate_confirmation(self):
         self.install()
         with self.assertRaises(NeedConfirm):
@@ -726,7 +745,7 @@ class TestWindowsSupport(Base):
         self.assertTrue(any("Manager updated" in m for m in msgs))
         self.assertEqual(update_menu.update_installer(msgs.append, lambda p: self.fail("no question"), self.home), 0)   # asks nothing
         for bad in (self.home, self.home / ".claude", self.tmp):     # never home, ~/.claude or a folder that is not a Setup package
-            self.assertEqual(update_menu.remove_installer(bad, msgs.append, lambda p: "remove-setup", self.home), 1)
+            self.assertEqual(update_menu.remove_installer(bad, msgs.append, lambda p: "y", self.home), 1)
         self.assertEqual(update_menu.remove_installer(ROOT, msgs.append, lambda p: "wrong", self.home), 1)   # wrong word: nothing deleted
         self.assertTrue((ROOT / "install.sh").is_file())
 
@@ -870,8 +889,8 @@ class TestWhatTheUserHit(Base):
                 mock.patch("setup.uninstall_menu.call", lambda a, h=None, out=print: seen.append(a[0]) or 0):
             update_menu.update(ROOT, home=self.home, allow_unsigned=True)
             update_menu.repair(ROOT, home=self.home, allow_unsigned=True)
-            seq = iter(["1", "no"])
-            uninstall_menu.run(ROOT, {"uninstall_menu": "m", "purge_prompt": "p", "invalid": "i"}, lambda p="": next(seq), lambda *a: None, self.home)
+            seq = iter(["1", "y", "n"])
+            uninstall_menu.run(ROOT, {"uninstall_menu": "m", "uninstall_ask": "a", "uninstall_cancel": "c", "purge_prompt": "p", "invalid": "i"}, lambda p="": next(seq), lambda *a: None, self.home)
         self.assertEqual(seen, ["refresh", "update", "refresh", "repair", "refresh", "uninstall"])
 
     def test_refresh_manager_runs_for_real_and_is_quiet_without_a_manager(self):

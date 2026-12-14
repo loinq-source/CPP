@@ -129,7 +129,7 @@ def remove_installer(root: Path, out=print, inp=input, home: Path | None = None)
         out(f"Refusing to remove {root}")
         return 1
     out(f"This will delete the installer folder:\n  {root}\nThe Manager and the installed DEV Team are NOT touched.")
-    if inp("Type 'remove-setup' to confirm: ").strip() != "remove-setup":
+    if inp("Delete this installer folder? [y/N] ").strip().lower() not in ("y", "yes", "c", "co", "có", "はい"):
         out("Cancelled.")
         return 1
     if sys.platform == "win32":   # a running folder cannot be deleted on Windows: a detached helper does it after we exit

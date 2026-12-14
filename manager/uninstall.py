@@ -56,6 +56,31 @@ def _rm_tree(path: Path, root: Path) -> bool:
     return True
 
 
+def desktop_shortcuts(paths: Paths, led: dict) -> dict[str, str]:
+    """Desktop launchers to remove: the ledger ones, plus RunTeam and the old names found on the Desktop even when an older
+    install never recorded them. A file is ours if the ledger hash matches, it equals our launcher text, or it is a small
+    launcher that points at the agent-team Manager. Anything else is kept."""
+    from .install import LEGACY_SHORTCUTS, SHORTCUT_NAME, desktop_folder, shortcut_specs
+    out: dict[str, str] = {}
+    for s_, h in led.get("shortcuts", {}).items():
+        sp = Path(s_)
+        if sp.exists():
+            out[s_] = "remove" if sha256_file(sp) == h else "keep"
+    known = {c for plat in ("darwin", "win32") for _, c in shortcut_specs(plat)}
+    desk = desktop_folder(paths.home)
+    for stem in (SHORTCUT_NAME, *LEGACY_SHORTCUTS):
+        for ext in (".command", ".cmd"):
+            sp = desk / (stem + ext)
+            if str(sp) in out or sp.is_symlink() or not sp.is_file():
+                continue
+            try:
+                txt = sp.read_text(encoding="utf-8", errors="replace") if sp.stat().st_size < 4096 else ""
+            except OSError:
+                txt = ""
+            out[str(sp)] = "remove" if (txt in known or "agent-team" in txt) else "keep"
+    return out
+
+
 def plan_uninstall(paths: Paths, purge: bool) -> dict:
     led = Ledger(paths.ledger).load()
     remove, conflicts, unknown = [], [], []
@@ -71,8 +96,7 @@ def plan_uninstall(paths: Paths, purge: bool) -> dict:
             for p in rdir.rglob("*"):
                 if p.is_file() and p.relative_to(rdir).as_posix() not in known:
                     unknown.append(p.relative_to(paths.team).as_posix())
-    shortcuts = {s: ("remove" if Path(s).exists() and sha256_file(Path(s)) == h else "keep")
-                 for s, h in led.get("shortcuts", {}).items() if Path(s).exists()}
+    shortcuts = desktop_shortcuts(paths, led)
     return {
         "action": "uninstall", "team": "DEV Team - Team Builder", "scope": "USER/GLOBAL",
         "install_root": str(paths.team), "version": (read_json(paths.active_json, {}) or {}).get("version"),
@@ -141,14 +165,15 @@ def uninstall_factory(home, *, purge=False, confirm=None, confirm_purge=None, en
                 if _rm_tree(p, paths.team):
                     removed += 1
             led["owned_trees"] = []
-            for s, h in list(led.get("shortcuts", {}).items()):
+            for s, verdict in desktop_shortcuts(paths, led).items():
                 sp = Path(s)
-                if sp.exists() and sha256_file(sp) == h:
+                if verdict == "remove":
                     sp.unlink()
-                    del led["shortcuts"][s]
-                elif sp.exists():
-                    kept.append(s)
+                    led["shortcuts"].pop(s, None)
                 else:
+                    kept.append(s)
+            for s in list(led.get("shortcuts", {})):
+                if not Path(s).exists():
                     del led["shortcuts"][s]
             if paths.active_json.exists():
                 paths.active_json.unlink()

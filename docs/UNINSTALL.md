@@ -5,22 +5,22 @@ Có ba thao tác độc lập. Chạy `./install.sh` rồi chọn **`[5] Gỡ c�
 | Thao tác | Menu | Xóa | Giữ lại |
 |---|---|---|---|
 | **Gỡ DEV Team** | `[5] → [1]` | Bản team đã cài, môi trường chạy, profile, shortcut `RunTeam` do bộ cài tạo | `data/`, `backups/`, Manager, cấu hình Claude của bạn, các team bạn đã tạo |
-| **Gỡ DEV Team và xóa dữ liệu** | `[5] → [1]`, gõ `purge` | Như trên, cộng `data/` và `backups/` | Manager, cấu hình Claude, các team bạn đã tạo |
+| **Gỡ DEV Team và xóa dữ liệu** | `[5] → [1]`, trả lời `y` ở câu xóa dữ liệu | Như trên, cộng `data/` và `backups/` | Manager, cấu hình Claude, các team bạn đã tạo |
 | **Gỡ bộ cài đặt** | `[5] → [2]` | Chỉ thư mục bộ cài này (thư mục `CPP`) | Manager, team đã cài, các team bạn đã tạo |
 
 ## Gỡ DEV Team
 
 1. `./install.sh` → `[5]` → `[1]`.
-2. Bộ cài hiện bản xem trước những gì sẽ bị xóa và hỏi: *"Gõ 'purge' để XÓA luôn data/backup của Factory (Enter để giữ lại)"*.
-   - Bấm **Enter** để giữ `data/` và `backups/` (khuyên dùng).
-   - Gõ **`purge`** để xóa luôn cả hai.
-3. Bộ cài xóa theo sổ ghi những file nó đã tạo, đối chiếu mã băm. **File bạn đã sửa sau khi cài được giữ lại và liệt kê** như xung đột, không bị xóa.
+2. Bộ cài hỏi hai câu `[y/N]` (Enter = **N**, không gõ chữ nào khác):
+   - *"Gỡ DEV Team (và xóa shortcut ở Desktop)?"* `y` để gỡ, Enter để hủy.
+   - *"Xóa luôn dữ liệu và bản sao lưu của team?"* `y` để xóa sạch `data/` và `backups/`, Enter để giữ lại.
+3. Shortcut **RunTeam** (và shortcut kiểu cũ do bộ cài tạo) ở Desktop cũng bị xóa, kể cả khi bản cài cũ không ghi nó vào sổ; file trùng tên mà không phải của bộ cài thì được giữ lại. Bộ cài xóa theo sổ ghi những file nó đã tạo, đối chiếu mã băm. **File bạn đã sửa sau khi cài được giữ lại và liệt kê** như xung đột, không bị xóa.
 
 Cũng làm được bằng lệnh:
 
 ```bash
-~/.claude/agent-team/manager/bin/agent-team uninstall dev-factory            # giữ data/ và backups/
-~/.claude/agent-team/manager/bin/agent-team uninstall dev-factory --purge    # xóa cả data/ và backups/
+~/.claude/agent-team/manager/bin/agent-team uninstall dev-factory            # hỏi y/N; giữ data/ và backups/
+~/.claude/agent-team/manager/bin/agent-team uninstall dev-factory --purge    # xóa cả data/ và backups/; thêm --yes để bỏ qua câu hỏi
 ```
 
 Không gỡ được khi đang có một phiên team chạy. Đóng cửa sổ team trước. Một cửa sổ team chỉ bị đóng chứ chưa thoát hẳn thì không chặn việc gỡ (bản ghi của nó được đánh dấu là cũ).
@@ -32,7 +32,7 @@ Sau khi gỡ, trạng thái là `NOT_INSTALLED` kèm ghi nhận dữ liệu còn
 ## Gỡ bộ cài đặt
 
 1. `./install.sh` → `[5]` → `[2]`.
-2. Bộ cài in đường dẫn thư mục sẽ bị xóa và yêu cầu gõ **`remove-setup`**.
+2. Bộ cài in đường dẫn thư mục sẽ bị xóa và hỏi `[y/N]` (Enter = N).
 
 Chỉ thư mục `CPP` này bị xóa. Manager và team đã cài vẫn chạy bình thường, và bạn vẫn quản lý được bằng lệnh `agent-team`. Sau này muốn cài, cập nhật hay gỡ team, hãy clone lại repo.
 
@@ -40,7 +40,7 @@ Bộ cài từ chối xóa nếu đường dẫn là thư mục home, nằm tron
 
 ## Gỡ sạch mọi thứ
 
-Làm lần lượt: gỡ DEV Team với `purge`, rồi gỡ bộ cài đặt. Manager (`~/.claude/agent-team/manager/`) còn lại rất nhỏ; xóa tay nếu bạn không dùng nữa, sau khi đã gỡ team.
+Làm lần lượt: gỡ DEV Team và trả lời `y` ở câu xóa dữ liệu, rồi gỡ bộ cài đặt. Manager (`~/.claude/agent-team/manager/`) còn lại rất nhỏ; xóa tay nếu bạn không dùng nữa, sau khi đã gỡ team.
 
 ## Nguồn
 

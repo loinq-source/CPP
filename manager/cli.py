@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -22,14 +23,24 @@ def _utf8_console() -> None:
             pass
 
 
+YES = ("y", "yes", "c", "co", "có", "はい", "ｙ")
+
+
+def _summary(preview: dict) -> str:
+    sc = preview.get("shortcuts") or {}
+    gone = [Path(k).name for k, v in sc.items() if v == "remove"]
+    return (f"  {preview.get('team')} {preview.get('version') or ''}\n  {preview.get('install_root')}"
+            + (f"\n  Desktop: {', '.join(gone)}" if gone else ""))
+
+
 def _confirm(preview: dict) -> bool:
+    if os.environ.get("AGENT_TEAM_ASSUME_YES") == "1":
+        return True
     if not sys.stdin.isatty():
         print("Refusing: confirmation needs an interactive terminal.", file=sys.stderr)
         return False
-    print(json.dumps(preview, ensure_ascii=False, indent=2))
-    loc = _loc(_home())
-    # Deleting stays a conscious step, but one simple yes (it removes only what the installer put there; your data is kept).
-    return input(UNINSTALL_ASK[loc]).strip().lower() in ("y", "yes", "c", "co", "có", "はい")
+    print(_summary(preview))
+    return input(UNINSTALL_ASK[_loc(_home())]).strip().lower() in YES
 
 
 def _proceed(preview: dict) -> bool:
@@ -49,28 +60,33 @@ CONSENT = {
 
 
 UNINSTALL_ASK = {
-    "vi": "Gỡ DEV Team? Chỉ xóa những gì bộ cài đã tạo; dữ liệu và bản sao lưu của bạn được giữ lại. [y/N] ",
-    "en": "Remove the DEV Team? Only what the installer created is removed; your data and backups are kept. [y/N] ",
-    "ja": "DEV Team を削除しますか？ インストーラーが作成したものだけが削除され、データとバックアップは保持されます。 [y/N] ",
+    "vi": "Gỡ DEV Team (và xóa shortcut ở Desktop)? [y/N] ",
+    "en": "Remove the DEV Team (and its Desktop shortcut)? [y/N] ",
+    "ja": "DEV Team を削除しますか（デスクトップのショートカットも削除）？ [y/N] ",
+}
+PURGE_ASK = {
+    "vi": "Xóa luôn dữ liệu và bản sao lưu của team? [y/N] ",
+    "en": "Also delete the team's data and backups? [y/N] ",
+    "ja": "チームのデータとバックアップも削除しますか？ [y/N] ",
 }
 LANGS = {"vi": "Tiếng Việt", "en": "English", "ja": "日本語"}
 MSG = {
     "vi": {"menu": "\nDEV TEAM - TEAM BUILDER\n[1] Chạy team\n[2] Cập nhật / sửa / gỡ\n[3] Xem phiên bản\n[4] Ngôn ngữ / Language / 言語\n[0] Đóng",
            "invalid": "Lựa chọn không hợp lệ.", "uptodate": "Đã là bản mới nhất, không có gì để cập nhật.",
            "busy": "Team đang chạy ở một cửa sổ khác. Hãy đóng cửa sổ team đó rồi làm lại.",
-           "updated": "Đã cập nhật xong.", "removed": "Đã gỡ team (dữ liệu của bạn được giữ lại, trừ khi bạn chọn xóa hẳn).",
+           "updated": "Đã cập nhật xong.", "removed": "Đã gỡ team và shortcut ở Desktop. Dữ liệu và bản sao lưu được giữ lại.", "removed_all": "Đã gỡ sạch team, dữ liệu, bản sao lưu và shortcut ở Desktop.",
            "lang_set": "Đã đổi ngôn ngữ sang {name}. Lần chạy team tới sẽ dùng ngôn ngữ này.", "lang_none": "Chưa cài team nên chưa lưu được ngôn ngữ.",
            "notinst": "Chưa cài DEV Team.", "cancelled": "Đã hủy."},
     "en": {"menu": "\nDEV TEAM - TEAM BUILDER\n[1] Run the team\n[2] Update / repair / uninstall\n[3] Check version\n[4] Language / Ngôn ngữ / 言語\n[0] Close",
            "invalid": "Invalid choice.", "uptodate": "Already the latest version, nothing to update.",
            "busy": "The team is running in another window. Close that team window and try again.",
-           "updated": "Update finished.", "removed": "Team removed (your data is kept unless you chose to delete it).",
+           "updated": "Update finished.", "removed": "Team and Desktop shortcut removed. Your data and backups are kept.", "removed_all": "Team, data, backups and Desktop shortcut all removed.",
            "lang_set": "Language set to {name}. The next team run uses it.", "lang_none": "The team is not installed, so the language cannot be saved yet.",
            "notinst": "DEV Team is not installed.", "cancelled": "Cancelled."},
     "ja": {"menu": "\nDEV TEAM - TEAM BUILDER\n[1] チームを起動\n[2] 更新 / 修復 / 削除\n[3] バージョン確認\n[4] 言語 / Language / Ngôn ngữ\n[0] 閉じる",
            "invalid": "無効な選択です。", "uptodate": "すでに最新版です。更新するものはありません。",
            "busy": "チームは別のウィンドウで実行中です。そのウィンドウを閉じてからやり直してください。",
-           "updated": "更新が完了しました。", "removed": "チームを削除しました（データは、完全削除を選ばない限り保持されます）。",
+           "updated": "更新が完了しました。", "removed": "チームとデスクトップのショートカットを削除しました。データとバックアップは保持されます。", "removed_all": "チーム、データ、バックアップ、ショートカットをすべて削除しました。",
            "lang_set": "言語を{name}に設定しました。次回のチーム起動から使われます。", "lang_none": "チームが未インストールのため、言語をまだ保存できません。",
            "notinst": "DEV Team はインストールされていません。", "cancelled": "キャンセルしました。"},
 }
@@ -119,8 +135,9 @@ def _choose_language(home: Path) -> int:
 
 
 def _confirm_purge(preview: dict) -> bool:
-    print(json.dumps(preview, ensure_ascii=False, indent=2))
-    return sys.stdin.isatty() and input("Type 'purge' to DELETE data and backups: ").strip() == "purge"
+    if os.environ.get("AGENT_TEAM_ASSUME_YES") == "1":
+        return True
+    return sys.stdin.isatty() and input(PURGE_ASK[_loc(_home())]).strip().lower() in YES
 
 
 def _home() -> Path:
@@ -151,6 +168,7 @@ def build_parser() -> argparse.ArgumentParser:
             sp.add_argument("--allow-unsigned", action="store_true", help="development bundles only")
         if name == "uninstall":
             sp.add_argument("--purge", action="store_true")
+            sp.add_argument("--yes", action="store_true", help="already confirmed by the caller (the Setup menu asked)")
         if name == "language":
             sp.add_argument("code", nargs="?", choices=list(LANGS), help="vi, en or ja; asked when omitted")
     return p
@@ -408,9 +426,15 @@ def main(argv=None) -> int:
         elif args.cmd == "uninstall":
             from .uninstall import uninstall_factory
             loc = _loc(home)
+            if getattr(args, "yes", False):
+                os.environ["AGENT_TEAM_ASSUME_YES"] = "1"
             r = uninstall_factory(home, purge=args.purge, confirm=_confirm, confirm_purge=_confirm_purge)
-            print(json.dumps(r, ensure_ascii=False, indent=2))
-            print(MSG[loc]["removed"] if r.get("status") == "NOT_INSTALLED" and "removed_items" in r else MSG[loc]["cancelled"] if r.get("status") == "CANCELLED" else "")
+            if r.get("status") == "NOT_INSTALLED" and "removed_items" in r:
+                print(MSG[loc]["removed_all" if r.get("purged") else "removed"])
+                for k in r.get("kept", []):
+                    print("  kept (modified): " + k)
+            else:
+                print(MSG[loc]["cancelled"] if r.get("status") == "CANCELLED" else json.dumps(r, ensure_ascii=False, indent=2))
         elif args.cmd == "language":
             if args.code:
                 ok = set_locale(home, args.code)
