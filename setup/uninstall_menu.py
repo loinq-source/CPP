@@ -27,5 +27,5 @@ def run(root: Path, S: dict, inp=input, out=print, home: Path | None = None) -> 
             return call(["uninstall", "dev-factory", "--yes", *(["--purge"] if purge else [])], home, out)
         if c == "2":
             from .update_menu import remove_installer
-            return remove_installer(root, out, inp, home)
+            return remove_installer(root, out, inp, home, S)
         out(S["invalid"])

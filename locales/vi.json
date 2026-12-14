@@ -26,5 +26,14 @@
   "voice_have": "Giọng nói đã được cài sẵn.",
   "voice_done": "Đã cài giọng nói cho team.",
   "voice_later": "Chưa cài giọng nói (không ảnh hưởng việc dùng team). Cài sau bằng lệnh: {cmd}",
-  "uninstall_none": "DEV Team chưa được cài, không có gì để gỡ."
+  "uninstall_none": "DEV Team chưa được cài, không có gì để gỡ.",
+  "mgr_none": "Chưa cài Manager. Hãy cài DEV Team trước.",
+  "mgr_refresh": "Thao tác này làm mới Manager đã cài ({path}) bằng phiên bản trong bộ cài này.\nFile bạn đã sửa được giữ nguyên. DEV Team không bị động tới.",
+  "mgr_done": "Đã cập nhật Manager.",
+  "mgr_kept": " Được giữ lại (đã sửa/không thuộc bộ cài): {files}",
+  "rm_refuse": "Từ chối xóa {path}",
+  "rm_info": "Sẽ xóa thư mục bộ cài:\n  {path}\nManager và DEV Team đã cài KHÔNG bị động tới.",
+  "rm_ask": "Xóa thư mục bộ cài này? [y/N] ",
+  "rm_soon": "Thư mục bộ cài sẽ bị xóa trong giây lát. Hãy đóng cửa sổ này.",
+  "rm_done": "Đã xóa thư mục bộ cài."
 }

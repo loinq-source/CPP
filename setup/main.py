@@ -49,7 +49,7 @@ def main(inp=input, out=print, home: Path | None = None, install_only: bool = Fa
             if u == "1":
                 update_menu.update(ROOT, home=home, out=out, allow_unsigned=allow_unsigned)
             elif u == "2":
-                update_menu.update_installer(out, inp, home)
+                update_menu.update_installer(out, inp, home, S)
             elif u != "0":
                 out(S["invalid"])
         elif c == "4":

@@ -376,6 +376,23 @@ class TestUninstall(Base):
         self.assertTrue(inst["data_retained"])
         self.assertEqual(self.snapshot_user(), before)
 
+    def test_global_run_team_skill_is_installed_kept_if_not_ours_and_removed_with_the_team(self):
+        f = self.home / ".claude" / "skills" / "run-team" / "SKILL.md"
+        self.install()
+        text = f.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("---\nname: run-team\n"))
+        self.assertIn("agent-team\" run dev-factory", text)
+        self.assertIn("không chạy team trong phiên", text)
+        uninstall_factory(self.home, confirm=lambda p: True, environ={})
+        self.assertFalse(f.exists())                               # ours and unchanged: removed with the team
+        self.assertFalse(f.parent.exists())
+        f.parent.mkdir(parents=True)
+        f.write_text("my own run-team skill", encoding="utf-8")     # a skill of the user's with the same name
+        r = self.install()
+        self.assertEqual(f.read_text(encoding="utf-8"), "my own run-team skill")
+        uninstall_factory(self.home, confirm=lambda p: True, environ={})
+        self.assertEqual(f.read_text(encoding="utf-8"), "my own run-team skill")
+
     def test_un03_modified_file_kept_as_conflict(self):
         self.install()
         f = self.paths.releases / "1.0.0" / "CHANGELOG.md"

@@ -93,16 +93,17 @@ def save_language(locale: str, home: Path | None = None, out=print, S=None) -> b
     return ok
 
 
-def update_installer(out=print, inp=input, home: Path | None = None) -> int:
+def update_installer(out=print, inp=input, home: Path | None = None, S: dict | None = None) -> int:
+    S = S or {}
     """Refresh the installed Manager (the persistent tool) from THIS package. Files the user modified are never overwritten."""
     from manager.install import install_manager
     from manager.security import check_install_target
     from manager.utils import Journal, instance_lock, new_txid, recover_stale_journal
     paths = check_install_target(home or Path.home())
     if not manager_cli(home).is_file():
-        out("Manager is not installed. Install the DEV Team first.")
+        out(S.get("mgr_none", "Manager is not installed. Install the DEV Team first."))
         return 1
-    out("This refreshes the installed Manager (" + str(paths.manager) + ") with the version in this package.\n"
+    out(S["mgr_refresh"].format(path=paths.manager) if "mgr_refresh" in S else "This refreshes the installed Manager (" + str(paths.manager) + ") with the version in this package.\n"
         "Files you changed yourself are kept. The DEV Team itself is not touched.")
     recover_stale_journal(paths)
     txid = new_txid()
@@ -114,11 +115,12 @@ def update_installer(out=print, inp=input, home: Path | None = None) -> int:
         except BaseException:
             journal.rollback(paths.root)
             raise
-    out("Manager updated." + (f" Kept (modified/unowned): {res['conflicts']}" if res["conflicts"] else ""))
+    out(S.get("mgr_done", "Manager updated.") + ((S.get("mgr_kept", " Kept (modified/unowned): {files}").format(files=res["conflicts"])) if res["conflicts"] else ""))
     return 0
 
 
-def remove_installer(root: Path, out=print, inp=input, home: Path | None = None) -> int:
+def remove_installer(root: Path, out=print, inp=input, home: Path | None = None, S: dict | None = None) -> int:
+    S = S or {}
     """Delete this Setup folder only. The Manager and the installed DEV Team are NOT touched."""
     import shutil
     import subprocess
@@ -127,22 +129,22 @@ def remove_installer(root: Path, out=print, inp=input, home: Path | None = None)
     claude = h / ".claude"
     if root in (h, claude) or claude in root.parents or len(root.parts) <= 2 or not (root / "install.sh").is_file() \
             or not (root / "setup").is_dir():
-        out(f"Refusing to remove {root}")
+        out(S.get("rm_refuse", "Refusing to remove {path}").format(path=root))
         return 1
-    out(f"This will delete the installer folder:\n  {root}\nThe Manager and the installed DEV Team are NOT touched.")
-    if inp("Delete this installer folder? [y/N] ").strip().lower() not in ("y", "yes", "c", "co", "có", "はい"):
-        out("Cancelled.")
+    out(S.get("rm_info", "This will delete the installer folder:\n  {path}\nThe Manager and the installed DEV Team are NOT touched.").format(path=root))
+    if inp(S.get("rm_ask", "Delete this installer folder? [y/N] ")).strip().lower() not in ("y", "yes", "c", "co", "có", "はい"):
+        out(S.get("cancelled", "Cancelled."))
         return 1
     if sys.platform == "win32":   # a running folder cannot be deleted on Windows: a detached helper does it after we exit
         ps = f"Start-Sleep -Seconds 2; Remove-Item -LiteralPath '{str(root).replace(chr(39), chr(39) * 2)}' -Recurse -Force"
         subprocess.Popen(["powershell.exe", "-NoProfile", "-Command", ps], creationflags=0x00000008 | 0x00000200,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        out("The installer folder will be removed in a moment. Close this window.")
+        out(S.get("rm_soon", "The installer folder will be removed in a moment. Close this window."))
     else:
         import os
         os.chdir(h)
         shutil.rmtree(root)
-        out("Installer folder removed.")
+        out(S.get("rm_done", "Installer folder removed."))
     return 0
 
 

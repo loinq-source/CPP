@@ -93,6 +93,7 @@ class Paths:
         self.backups = self.team / "backups"
         self.active_json = self.team / "active.json"
         self.adapter_dir = self.claude / "skills" / "agent-team"
+        self.run_skill_dir = self.claude / "skills" / "run-team"      # global /run-team: opens the team from any folder
         self.lock_file = self.locks / "dev-factory.lock"
         self.journal_file = self.locks / "dev-factory.journal.json"
 

@@ -26,5 +26,14 @@
   "voice_have": "The voice is already set up.",
   "voice_done": "The team's voice is set up.",
   "voice_later": "The voice is not set up (the team works without it). Set it up later with: {cmd}",
-  "uninstall_none": "DEV Team is not installed, nothing to remove."
+  "uninstall_none": "DEV Team is not installed, nothing to remove.",
+  "mgr_none": "Manager is not installed. Install the DEV Team first.",
+  "mgr_refresh": "This refreshes the installed Manager ({path}) with the version in this package.\nFiles you changed yourself are kept. The DEV Team itself is not touched.",
+  "mgr_done": "Manager updated.",
+  "mgr_kept": " Kept (modified/unowned): {files}",
+  "rm_refuse": "Refusing to remove {path}",
+  "rm_info": "This will delete the installer folder:\n  {path}\nThe Manager and the installed DEV Team are NOT touched.",
+  "rm_ask": "Delete this installer folder? [y/N] ",
+  "rm_soon": "The installer folder will be removed in a moment. Close this window.",
+  "rm_done": "Installer folder removed."
 }

@@ -107,6 +107,21 @@ def plan_uninstall(paths: Paths, purge: bool) -> dict:
     }
 
 
+def _remove_run_skill(paths: Paths) -> None:
+    """The global /run-team skill goes with the team, but only if it is still the file we wrote (never a skill of the user's)."""
+    f = paths.run_skill_dir / "SKILL.md"
+    try:
+        mled = read_json(paths.manager_ledger, {})
+        if f.is_file() and mled.get("run_skill") == sha256_file(f):
+            f.unlink()
+            if not any(paths.run_skill_dir.iterdir()):
+                paths.run_skill_dir.rmdir()
+            mled.pop("run_skill", None)
+            atomic_write_json(paths.manager_ledger, mled)
+    except OSError:
+        pass
+
+
 def uninstall_factory(home, *, purge=False, confirm=None, confirm_purge=None, environ=None) -> dict:
     paths = check_install_target(home, environ)
     reg = Registry(paths)
@@ -175,6 +190,7 @@ def uninstall_factory(home, *, purge=False, confirm=None, confirm_purge=None, en
             for s in list(led.get("shortcuts", {})):
                 if not Path(s).exists():
                     del led["shortcuts"][s]
+            _remove_run_skill(paths)
             if paths.active_json.exists():
                 paths.active_json.unlink()
             for d in (paths.releases, paths.runtime, paths.profiles):

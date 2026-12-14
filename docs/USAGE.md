@@ -4,9 +4,10 @@ Sau khi [cài đặt](INSTALLATION.md), tài liệu này hướng dẫn mở tea
 
 ## 1. Mở team
 
-Có ba cách, kết quả giống nhau:
+Có bốn cách, kết quả giống nhau:
 
 - Bấm shortcut **RunTeam** trên Desktop.
+- Trong **bất kỳ thư mục nào**, mở Claude Code và gõ **`/run-team`**: skill toàn cục này (cài ở `~/.claude/skills/run-team/` cùng lúc cài team, gỡ cùng team) mở một cửa sổ terminal mới chạy đúng như shortcut. Skill cùng tên của người dùng không bị ghi đè. Trong thư mục team, `/run-team` vẫn là quy trình của Team Lead.
 - Chạy `./install.sh` rồi chọn **`[2] Mở DEV Team`**.
 - Dùng lệnh:
   ```bash

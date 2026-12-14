@@ -266,6 +266,16 @@ def install_manager(paths: Paths, journal: Journal) -> dict:
             journal.add(dst) if dst.parent.exists() else None
         atomic_write_bytes(dst, data, 0o755 if rel.startswith("bin/") else None)
         led["files"][rel] = sha256_file(dst)
+    run_skill = paths.run_skill_dir / "SKILL.md"
+    if run_skill.exists() and led.get("run_skill") != sha256_file(run_skill):
+        conflicts.append("skills/run-team (a skill with this name already exists; kept)")
+    else:
+        if not run_skill.exists():
+            if not paths.run_skill_dir.exists():
+                journal.add(paths.run_skill_dir)
+            journal.add(run_skill)
+        atomic_write_text(run_skill, RUN_SKILL)
+        led["run_skill"] = sha256_file(run_skill)
     venv_dir = paths.manager / ".venv"
     if not venv_dir.exists():
         journal.add(venv_dir)
@@ -288,6 +298,26 @@ Chạy đúng một lệnh Manager với đường dẫn tuyệt đối, ví d�
 
 Quy tắc: không thêm cờ xác nhận tự động, không tự sinh rm/pip/shell, không chạy Manager thay người dùng khi
 chưa được yêu cầu. Manager sẽ hiện preview và chờ xác nhận trực tiếp.
+"""
+
+
+RUN_SKILL = """---
+name: run-team
+description: Mở DEV Team (Team Builder) từ bất kỳ thư mục nào bằng /run-team. Mở một cửa sổ terminal mới chạy đúng như shortcut RunTeam trên Desktop; không chạy team trong phiên này.
+disable-model-invocation: true
+---
+
+# /run-team (mở DEV Team từ mọi thư mục)
+
+Team chạy trong phiên Claude Code riêng của nó (có hook bảo vệ, trang web chat, Team Lead). Vì vậy skill này **không** chạy team trong phiên hiện tại: nó mở một cửa sổ terminal mới chạy lệnh của Manager, giống hệt shortcut RunTeam. Cửa sổ đó hỏi ngôn ngữ và thư mục làm việc (Public/Local) rồi mở team.
+
+Chạy đúng một lệnh theo hệ điều hành, không thêm cờ, không đọc hay sửa file của team:
+
+- macOS: `osascript -e 'tell application "Terminal" to activate' -e 'tell application "Terminal" to do script "\\"$HOME/.claude/agent-team/manager/bin/agent-team\\" run dev-factory"'`
+- Windows: `cmd /c start "DEV Team" "%USERPROFILE%\\.claude\\agent-team\\manager\\bin\\agent-team.cmd" run dev-factory`
+- Linux: mở terminal của máy (ví dụ `x-terminal-emulator -e` hoặc `gnome-terminal --`) chạy `"$HOME/.claude/agent-team/manager/bin/agent-team" run dev-factory`.
+
+Nếu file `$HOME/.claude/agent-team/manager/bin/agent-team` không tồn tại: báo người dùng rằng DEV Team chưa được cài và cần chạy lại bộ cài (install.sh / install.ps1); đừng tự cài. Sau khi mở xong, báo ngắn gọn rằng cửa sổ team đã mở và quay lại việc đang làm.
 """
 
 
