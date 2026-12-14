@@ -42,6 +42,40 @@ class TestChat(unittest.TestCase):
         chat.reset(self.b)
         self.assertEqual(chat.history(self.b), [])
 
+    def test_group_chat_members_speak_and_user_can_address_one(self):
+        self.assertTrue(chat.post("em có câu hỏi", "member", self.b, member="research-agent"))
+        self.assertFalse(chat.post("x", "member", self.b, member="nobody"))        # only real teammates speak
+        self.assertFalse(chat.post("x", "member", self.b, member="lead"))          # the Lead has its own voice
+        self.assertFalse(chat.post("x", "member", self.b))
+        chat.post("làm bản nháp đi", "user", self.b)                               # no @: for the Lead
+        chat.post("@Hà tìm nguồn giúp", "user", self.b)                            # @name: for that teammate
+        chat.post("@ha và @Khoa", "user", self.b)
+        hist = chat.history(self.b)
+        self.assertEqual([(m["from"], m.get("who"), m.get("to")) for m in hist],
+                         [("member", "research-agent", None), ("user", None, None), ("user", None, "research-agent"), ("user", None, "research-agent")])
+        texts = chat.take(self.b)
+        self.assertEqual(texts[0], "làm bản nháp đi")
+        self.assertTrue(texts[1].startswith("[TO TEAMMATE @research-agent] "))
+        self.assertIsNone(chat.mention("@lead hi"))
+        self.assertEqual(chat.mention("hi @Minh Anh và @thao"), None)               # the Lead first
+        self.assertEqual(chat.mention("@Thảo test"), "qa-validator")
+        self.assertEqual(chat.mention("a@b.com"), None)
+
+    def test_mcp_say_posts_as_a_member(self):
+        p = subprocess.Popen([sys.executable, str(CHAT), "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=self.env)
+        def rpc(o):
+            p.stdin.write(json.dumps(o) + "\n")
+            p.stdin.flush()
+            return json.loads(p.stdout.readline())
+        names = [t["name"] for t in rpc({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]]
+        self.assertEqual(names, ["wait_for_message", "say"])
+        r = rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "say", "arguments": {"member": "qa-validator", "text": "mình test xong rồi"}}})
+        self.assertFalse(r["result"]["isError"])
+        r = rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "say", "arguments": {"member": "ghost", "text": "boo"}}})
+        self.assertTrue(r["result"]["isError"])
+        p.terminate()
+        self.assertEqual([(m["who"], m["text"]) for m in chat.history(self.b)], [("qa-validator", "mình test xong rồi")])
+
     def test_hook_hands_over_on_stop_and_posttool_but_not_for_teammates(self):
         chat.post("do X", "user", self.b)
         r = self.run_chat("hook", json.dumps({"hook_event_name": "Stop", "agent_id": "a1"}))

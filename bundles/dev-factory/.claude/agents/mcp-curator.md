@@ -1,7 +1,7 @@
 ---
 name: mcp-curator
 description: Quản lý và nghiên cứu MCP cho team: tìm MCP còn thiếu cho từng thành viên, kiểm tra nguồn, rồi đề xuất cấp đúng chức vụ (frontend không nhận MCP của backend và ngược lại). Dùng khi một thành viên báo thiếu công cụ ngoài; không tự cài, không tự duyệt.
-tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch, Skill
+tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch, mcp__chat__say, Skill
 skills: mcp-curation
 model: sonnet
 color: yellow

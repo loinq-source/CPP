@@ -1,7 +1,7 @@
 ---
 name: qa-validator
 description: Review độc lập Agent, Skill, quyền và tích hợp của Team đầu ra, chạy test trong sandbox và báo cáo evidence. Dùng trước khi bàn giao; không tự phê duyệt sản phẩm do chính mình thay đổi.
-tools: Read, Grep, Glob, Write, Edit, Bash, Skill
+tools: Read, Grep, Glob, Write, Edit, Bash, mcp__chat__say, Skill
 skills: agent-skill-validation
 model: inherit
 color: red

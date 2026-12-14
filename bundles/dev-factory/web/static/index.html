@@ -26,8 +26,8 @@ aside{display:grid;grid-template-rows:minmax(0,1fr) 190px;gap:14px;min-height:0}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;min-height:0;box-shadow:0 6px 24px rgba(30,41,59,.06)}
 .box h2{margin:0 0 8px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
 #log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
-.m{max-width:92%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word}
-.m.clip .tx{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.m{max-width:92%;min-width:0;padding:8px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;box-sizing:border-box}#log{overflow-x:hidden}
+.m.clip .tx{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .m .more{display:block;margin-top:4px;padding:0;border:0;background:none;color:#4f46e5;font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline}
 .m small{display:block;font-size:11px;opacity:.7;margin-bottom:2px}
 .user{align-self:flex-end;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;border-bottom-right-radius:4px}.user.unread{opacity:.7}
@@ -95,6 +95,15 @@ header b{margin-right:4px}.pill{margin-right:auto}
 #mnl{display:none;position:fixed;left:0;top:0;max-width:calc(100vw - 16px);z-index:50;min-width:190px;flex-direction:column;gap:2px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(30,41,59,.15)}
 #mn.open #mnl{display:flex}#mnl button{width:100%;justify-content:flex-start;text-align:left;border:0;border-radius:10px;background:transparent;padding:8px 12px;font-weight:500}#mnl button:hover{background:#e2e8f0}#mnl #rsbtn:hover{background:#fee2e2}
 
+.member{align-self:flex-start;background:#fff;border:1px solid var(--line);border-left:4px solid var(--mc,#94a3b8);border-bottom-left-radius:4px}
+.member small b{color:var(--mc,#475569);font-weight:700;opacity:1}
+.mt{background:rgba(37,99,235,.12);color:#1d4ed8;border-radius:6px;padding:0 3px;font-weight:600}.user .mt{background:rgba(255,255,255,.25);color:#fff}
+.m .to{display:inline-block;margin-bottom:3px;font-size:11px;padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.22)}
+#mnt{display:none;position:absolute;left:12px;right:12px;bottom:calc(100% + 4px);max-height:230px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(30,41,59,.18);padding:4px;z-index:20}
+#mnt.open{display:block;animation:menuIn .18s ease;transform-origin:bottom left}
+#mnt button{display:flex;width:100%;align-items:center;gap:8px;text-align:left;background:transparent;color:var(--ink);padding:6px 10px;border-radius:10px;font-weight:500}
+#mnt button i{width:10px;height:10px;border-radius:50%;flex:none}#mnt button.on,#mnt button:hover{background:#e2e8f0}
+#f{position:relative}
 /* ---------- motion: every change eases in; nothing jumps ---------- */
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes fadeDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
@@ -147,8 +156,8 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 <div id="card"><h3 id="cn"></h3><div class="st" id="cs"></div><ul id="cl"></ul></div></div>
 <aside>
 <div class="box"><h2 id="t1"></h2><div id="log"></div>
-<form id="f"><textarea id="x" maxlength="4000" autofocus></textarea><button id="s"></button></form></div>
-<div class="box"><h2 id="t2"></h2><div id="ev"><table><thead><tr><th>UTC</th><th>Tool</th><th>Agent</th><th></th></tr></thead><tbody id="b"></tbody></table></div></div>
+<form id="f"><div id="mnt" role="listbox"></div><textarea id="x" maxlength="4000" autofocus></textarea><button id="s"></button></form></div>
+<div class="box"><h2 id="t2"></h2><div id="ev"><table><thead><tr><th id="thz">UTC</th><th>Tool</th><th>Agent</th><th></th></tr></thead><tbody id="b"></tbody></table></div></div>
 </aside></main>
 <div id="mcpd" role="dialog" aria-modal="true" aria-labelledby="mcpt"><div id="mcpp">
 <header><b id="mcpt"></b><button id="mcpx" type="button"></button></header>
@@ -192,7 +201,7 @@ let L = T.en, lang = "en", lastKey = "", events = [], chat = [], picked = null, 
 /* ---------- tiny 3D engine (no libraries): orbit camera, perspective, painter's algorithm ---------- */
 const cv = $("cv"), g = cv.getContext("2d");
 let W = 0, H = 0, dpr = 1;
-const cam = {yaw: .38, pitch: .5, dist: 31, tx: 0, ty: .9, tz: 1.4};
+const cam = {yaw: .38, pitch: .5, dist: 30, tx: 0, ty: .9, tz: 1.4};
 function resize(){ dpr = Math.min(devicePixelRatio || 1, 2); const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; }
 addEventListener("resize", resize);
 function project(p){
@@ -233,16 +242,38 @@ function cyl(cx, cy, cz, r, h, color, seg){
 function sphere(cx, cy, cz, r, color){ const p = project([cx, cy, cz]); if (p.z < .3) return; items.push({z: p.z, draw(){ const R = r * p.k;
   const gr = g.createRadialGradient(p.x - R * .35, p.y - R * .35, R * .1, p.x, p.y, R); gr.addColorStop(0, shade(color, 1.12)); gr.addColorStop(1, shade(color, .72));
   g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, R, 0, 6.2832); g.fill(); }}); }
-function label(text, x, y, z, color, big, work){ const p = project([x, y, z]); if (p.z < .3) return; items.push({z: -100, draw(){
-  g.font = (big ? 700 : 600) + " " + Math.max(10, Math.min(14, 12.5 * p.k / 38)) + "px system-ui"; const w = g.measureText(text).width + 26, h = 21;
-  g.save(); g.shadowColor = "rgba(15,23,42,.22)"; g.shadowBlur = 8; g.shadowOffsetY = 2; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 11); g.fill(); g.restore();
-  g.fillStyle = work ? "#10b981" : color; g.beginPath(); g.arc(p.x - w / 2 + 11, p.y, 4, 0, 6.2832); g.fill();
-  g.fillStyle = "#1f2937"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(text, p.x - w / 2 + 20, p.y + 1); }}); }
-function bubble(text, x, y, z){ const p = project([x, y, z]); if (p.z < .3) return; items.push({z: -101, draw(){
-  g.font = "12px system-ui"; const t = text.length > 46 ? text.slice(0, 45) + "…" : text, w = Math.min(260, g.measureText(t).width + 18), h = 26;
-  g.save(); g.shadowColor = "rgba(15,23,42,.25)"; g.shadowBlur = 10; g.shadowOffsetY = 3; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(p.x - w / 2, p.y - h, w, h, 10); g.fill();
-  g.beginPath(); g.moveTo(p.x - 5, p.y); g.lineTo(p.x + 5, p.y); g.lineTo(p.x, p.y + 7); g.fill(); g.restore();
-  g.fillStyle = "#1f2937"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, p.x, p.y - h / 2); }}); }
+/* Name labels and speech bubbles are collected each frame and laid out together (flushTags), so they never sit on top of each other. */
+let tags = [];
+function label(text, x, y, z, color, big, work){ const p = project([x, y, z]); if (p.z < .3) return; tags.push({kind: "label", text, x: p.x, y: p.y, color, big, work, size: Math.max(10, Math.min(14, 12.5 * p.k / 38))}); }
+function memberTalk(){ const now = view == null ? Date.now() : view, seenWho = {}, out = [];
+  for (let i = chat.length - 1; i >= 0; i--){ const m = chat[i]; if (m.from !== "member" || seenWho[m.who] || !POS[m.who] || now - m.t > 25000 || m.t > now) continue; seenWho[m.who] = 1; out.push(m); } return out; }
+function bubble(text, x, y, z){ const p = project([x, y, z]); if (p.z < .3) return; tags.push({kind: "bubble", text, x: p.x, y: p.y}); }
+function measureTag(t){ if (t.kind === "label"){ g.font = (t.big ? 700 : 600) + " " + t.size + "px system-ui"; t.w = g.measureText(t.text).width + 26; t.h = 21; t.top = t.y - t.h / 2; }
+  else { g.font = "12px system-ui"; const maxw = Math.max(110, Math.min(180, W * .26)), words = t.text.slice(0, 90).split(" "), lines = []; let cur = "";
+    for (const w of words){ const tryl = cur ? cur + " " + w : w; if (g.measureText(tryl).width <= maxw - 18 || !cur) cur = tryl; else { lines.push(cur); cur = w; } } if (cur) lines.push(cur);
+    t.lines = lines.slice(0, 2); if (lines.length > 2 || t.text.length > 90) t.lines[1] = (t.lines[1] || "").replace(/[\s.,;:!?]*$/, "") + "…";
+    t.lines = t.lines.map(l => { while (g.measureText(l).width > maxw - 18 && l.length > 3) l = l.slice(0, -2) + "…"; return l; });
+    t.w = Math.min(maxw, Math.max(...t.lines.map(l => g.measureText(l).width)) + 18); t.h = 10 + t.lines.length * 15; t.top = t.y - t.h; } t.left = t.x - t.w / 2; }
+function layoutTags(list){
+  list.forEach(measureTag); const placed = [], gap = 3, hit = (a, b) => a.left < b.left + b.w + gap && b.left < a.left + a.w + gap && a.top < b.top + b.h + gap && b.top < a.top + a.h + gap;
+  // bubbles first (they carry the message), then labels from the front of the room to the back; each takes the nearest free spot: where it is, then up/down/sideways
+  const order = [...list.filter(t => t.kind === "bubble"), ...list.filter(t => t.kind !== "bubble").sort((a, b) => b.y - a.y)];
+  for (const t of order){ const x0 = t.left, y0 = t.top; let best = null;
+    for (const [dx, dy] of [[0, 0], [0, -1], [0, 1], [0, -2], [0, 2], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1], [0, -3], [0, 3], [2, 0], [-2, 0], [0, -4], [0, 4]]){
+      t.left = x0 + dx * (t.w * .55 + gap); t.top = y0 + dy * (t.h + gap); if (!placed.some(o => hit(t, o))){ best = [t.left, t.top]; break; } }
+    if (!best){ t.left = x0; t.top = y0; } t.left = Math.max(6, Math.min(t.left, W - 6 - t.w)); placed.push(t); }      // and never past the edge of the stage
+}
+function drawTag(t){
+  if (t.kind === "label"){ g.font = (t.big ? 700 : 600) + " " + t.size + "px system-ui"; const cy = t.top + t.h / 2;
+    g.save(); g.shadowColor = "rgba(15,23,42,.22)"; g.shadowBlur = 8; g.shadowOffsetY = 2; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(t.left, t.top, t.w, t.h, 11); g.fill(); g.restore();
+    g.fillStyle = t.work ? "#10b981" : t.color; g.beginPath(); g.arc(t.left + 11, cy, 4, 0, 6.2832); g.fill();
+    g.fillStyle = "#1f2937"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(t.text, t.left + 20, cy + 1); }
+  else { g.font = "12px system-ui"; const px = t.x;
+    g.save(); g.shadowColor = "rgba(15,23,42,.25)"; g.shadowBlur = 10; g.shadowOffsetY = 3; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(t.left, t.top, t.w, t.h, 10); g.fill();
+    const tx = Math.max(t.left + 12, Math.min(t.left + t.w - 12, px)); g.beginPath(); g.moveTo(tx - 5, t.top + t.h); g.lineTo(tx + 5, t.top + t.h); g.lineTo(px, t.top + t.h + 7); g.fill(); g.restore();
+    g.fillStyle = "#1f2937"; g.textAlign = "center"; g.textBaseline = "middle"; t.lines.forEach((l, i) => g.fillText(l, t.left + t.w / 2, t.top + 5 + 7.5 + i * 15)); }
+}
+function flushTags(){ layoutTags(tags); tags.forEach(drawTag); tags = []; }
 function shadow(cx, cz, sx, sz, a){ bgPoly([[cx - sx / 2, .01, cz - sz / 2], [cx + sx / 2, .01, cz - sz / 2], [cx + sx / 2, .01, cz + sz / 2], [cx - sx / 2, .01, cz + sz / 2]], "#000000", 1, a); }
 
 /* ---------- the office: room, furniture, people ---------- */
@@ -251,12 +282,12 @@ const BR = {x0: 5.6, x1: RX, z0: 4.4, z1: ZB, door: 1.1};   // the Boss's privat
 const TX0 = -9.2, TX1 = 4.8, TCX = -2.3;                      // the team area (left of the Boss office), TCX = its centre line
 const POS = {}, USER = {id: "user", c: "#38bdf8", x: 7.7, z: 5.4, n: {en: "Boss", vi: "Sếp tổng", ja: "社長"}};
 // the Boss sits in his own glass office (back-right). The team faces the back wall in three rows: the HEAD table nearest the Boss office (the Lead and the dispatcher, back row), then build (middle), then quality, release and the MCP curator (front row)
-const ROWS = {front: -4.8, mid: -1.1, back: 2.6};
+const ROWS = {front: -5.1, mid: -1.3, back: 2.6};
 POS.lead = {x: TCX + 5.7, z: ROWS.back}; POS.dispatcher = {x: TCX + .9, z: ROWS.back};   // the head table = the row nearest the Boss office
-const SEATS = [TCX - 5.7, TCX - 1.9, TCX + 1.9, TCX + 5.7];
+const SEATS = [TCX - 6.0, TCX - 2.0, TCX + 2.0, TCX + 6.0];
 ROLES.slice(1, 5).forEach((r, i) => { POS[r.id] = {x: SEATS[i], z: ROWS.mid}; });
 [...ROLES.slice(5, 8).map(r => r.id), "mcp-curator"].forEach((id, i) => { POS[id] = {x: SEATS[i], z: ROWS.front}; });
-const ZONES = [[-5.9, -3.0, "#d3d9ec"], [-2.0, .9, "#cfdcc9"], [1.6, 4.4, "#e9dcc3"]];   // [z0, z1, tint] floor mats under each row
+const ZONES = [[-6.2, -3.3, "#d3d9ec"], [-2.2, .7, "#cfdcc9"], [1.6, 4.4, "#e9dcc3"]];   // [z0, z1, tint] floor mats under each row
 const SKIN = ["#f1c9a5", "#e0ac84", "#c68b62", "#f5d5b8", "#d9a37a", "#b87a52", "#f0c8a0", "#e3b08a"], HAIR = ["#2b2118", "#5a3825", "#1c1c1f", "#8a5a2b", "#3a2a1f", "#6b4a2f", "#17120f", "#a56b3a"];
 const status = {}; let hidden = false, seen = 0;
 const shown = () => view == null ? events : events.filter(e => !(Date.parse(e.at) > view));
@@ -360,20 +391,11 @@ function workstation(r, i, p, s, o){
 /* ---------- 2D mode: the same office as a floor plan seen from above (same data, same click-to-inspect) ---------- */
 let mode = "3d";
 try { mode = localStorage.getItem("viewMode") === "2d" ? "2d" : "3d"; } catch (e) {}
-function chip(text, x, y, color, big, work){
-  g.font = (big ? 700 : 600) + " 12.5px system-ui"; const w = g.measureText(text).width + 26, h = 21;
-  g.save(); g.shadowColor = "rgba(15,23,42,.22)"; g.shadowBlur = 8; g.shadowOffsetY = 2; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 11); g.fill(); g.restore();
-  g.fillStyle = work ? "#10b981" : color; g.beginPath(); g.arc(x - w / 2 + 11, y, 4, 0, 6.2832); g.fill();
-  g.fillStyle = "#1f2937"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(text, x - w / 2 + 20, y + 1);
-}
-function bubble2d(text, x, y){
-  g.font = "12px system-ui"; const t = text.length > 46 ? text.slice(0, 45) + "…" : text, w = Math.min(260, g.measureText(t).width + 18), h = 26;
-  g.save(); g.shadowColor = "rgba(15,23,42,.25)"; g.shadowBlur = 10; g.shadowOffsetY = 3; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(x - w / 2, y - h, w, h, 10); g.fill();
-  g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.lineTo(x, y + 7); g.fill(); g.restore();
-  g.fillStyle = "#1f2937"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, x, y - h / 2);
-}
+function chip(text, x, y, color, big, work){ tags.push({kind: "label", text, x, y, color, big, work, size: 12.5}); }
+function bubble2d(text, x, y){ tags.push({kind: "bubble", text, x, y}); }
 function draw2d(t){
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  tags = [];
   const s = t / 1000, m = 22, k = Math.max(8, Math.min((W - 2 * m) / 20.8, (H - 2 * m - 70) / 16.8));
   const X = x => W / 2 + x * k, Y = z => (H - 70) / 2 + m / 2 - (z - 1) * k, R = (x0, z0, x1, z1) => [X(x0), Y(z1), (x1 - x0) * k, (z1 - z0) * k];
   const fillR = (x0, z0, x1, z1, c, rad) => { g.fillStyle = c; g.beginPath(); g.roundRect(...R(x0, z0, x1, z1), rad || 0); g.fill(); };
@@ -397,7 +419,7 @@ function draw2d(t){
   g.fillStyle = "#93c5fd"; g.beginPath(); g.arc(X(-6.4), Y(8.3), .26 * k, 0, 6.2832); g.fill();
   // the Boss's glass office: two glass walls and a door gap
   g.save(); g.strokeStyle = "rgba(96,165,214,.95)"; g.lineWidth = 4; g.beginPath(); g.moveTo(X(BR.x0), Y(BR.z0)); g.lineTo(X(BR.x0), Y(BR.z1)); g.moveTo(X(BR.x0 + BR.door), Y(BR.z0)); g.lineTo(X(BR.x1), Y(BR.z0)); g.stroke(); g.restore();
-  g.font = "700 " + Math.max(10, k * .4) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.fillText({vi: "Phòng sếp", en: "Boss office", ja: "社長室"}[lang] || "Boss office", X(BR.x0 + (BR.x1 - BR.x0) / 2), Y(BR.z0 + .35));
+  g.font = "700 " + Math.max(10, k * .4) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.fillText({vi: "Phòng sếp", en: "Boss office", ja: "社長室"}[lang] || "Boss office", X(BR.x0 + (BR.x1 - BR.x0) / 2 + .45), Y(BR.z1 - .45));   // the far end of the glass room: the Boss chip and bubble sit near the desk
   // workstations
   const desks = ROLES.map((r, i) => ({r, i, p: POS[r.id], o: r.id === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : {wide: 1.7, chair: "#3b4a66"}}));
   desks.push({r: {id: "user", c: USER.c, n: USER.n}, i: 9, p: USER, o: {wide: 1.5, chair: "#475569", laptop: true}});
@@ -421,7 +443,8 @@ function draw2d(t){
   links2d(s, X, Y);
   for (const l of labels) chip(...l);
   const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
-  if (lm) bubble2d(fixedText(lm.text).replace(/\s+/g, " "), X(POS.lead.x), Y(POS.lead.z + 1.5)); if (um) bubble2d(um.text.replace(/\s+/g, " "), X(USER.x), Y(USER.z + 1.5));
+  if (lm) bubble2d(fixedText(lm.text).replace(/\s+/g, " "), X(POS.lead.x), Y(POS.lead.z + 1.5)); if (um) bubble2d(um.text.replace(/\s+/g, " "), X(USER.x), Y(USER.z + 1.5)); for (const m of memberTalk()) bubble2d(m.text.replace(/\s+/g, " "), X(POS[m.who].x), Y(POS[m.who].z + 1.5));
+  flushTags();
 }
 function drawView(){ const box = $("vw"); box.textContent = "";
   for (const k of ["3d", "2d"]){ const b = document.createElement("button"); b.type = "button"; b.textContent = k.toUpperCase(); b.setAttribute("aria-pressed", String(k === mode));
@@ -463,15 +486,16 @@ function frame(t){
   if (mode === "2d"){ draw2d(t); requestAnimationFrame(frame); return; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#e9eef7"); gr.addColorStop(1, "#d3dcea"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  bg = []; items = []; const s = t / 1000;
+  bg = []; items = []; tags = []; const s = t / 1000;
   room(s); plant(-9.3, -6.2, .9); plant(9.3, -6.2, 1); plant(5.0, 3.6, 1.1); plant(6.2, 8.3, 1); sofa(); cooler(-6.4, 8.3); bossRoom();
   for (const r of ROLES) workstation(r, ROLES.indexOf(r), POS[r.id], s, r.id === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : null);
   workstation({id: "user", c: USER.c, n: USER.n}, 7, USER, s, {laptop: true, wide: 1.5, chair: "#475569"});
   { const st = status.user = status.user || {n: 0, work: false, last: []}; st.pick = project([USER.x, 1.0, USER.z]); st.pickR = .8 * st.pick.k;
     const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
-    if (lm) bubble(fixedText(lm.text).replace(/\s+/g, " "), POS.lead.x, 2.55, POS.lead.z); if (um) bubble(um.text.replace(/\s+/g, " "), USER.x, 2.55, USER.z); }
+    if (lm) bubble(fixedText(lm.text).replace(/\s+/g, " "), POS.lead.x, 2.55, POS.lead.z); if (um) bubble(um.text.replace(/\s+/g, " "), USER.x, 2.55, USER.z); for (const m of memberTalk()) bubble(m.text.replace(/\s+/g, " "), POS[m.who].x, 2.55, POS[m.who].z); }
   links3d(s);
   { const p = project([0, 4.05, ZB]); if (p.z > .3 && camPos().z < ZB) items.push({z: 1e4, draw(){ g.font = "700 " + Math.max(12, 22 * p.k / 38) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DEV FACTORY", p.x, p.y); }}); }
+  items.push({z: -200, draw: flushTags});
   bg.forEach(f => f.draw()); items.sort((a, b) => b.z - a.z); items.forEach(f => f.draw());
   requestAnimationFrame(frame);
 }
@@ -493,10 +517,10 @@ function card(){ const c = $("card"); if (!picked){ c.style.display = "none"; re
   if (picked !== "lead"){ const md = (disp.models || {})[picked], gr = Object.keys((disp.grants || {})[picked] || {});
     const a = document.createElement("li"); a.textContent = L.model_l + ": " + (md ? md.tier + " (" + md.kind + ")" : "—"); ul.appendChild(a);
     const b = document.createElement("li"); b.textContent = gr.length ? L.caps_open + ": " + gr.join(", ") : L.caps_none; ul.appendChild(b); } if (!st.last.length){ const li = document.createElement("li"); li.textContent = L.none; ul.appendChild(li); }
-  for (const e of st.last.slice(-8).reverse()){ const li = document.createElement("li"); li.textContent = (e.at || "").slice(11, 19) + " " + (e.tool || "") + " " + (e.target || ""); ul.appendChild(li); } }
+  for (const e of st.last.slice(-8).reverse()){ const li = document.createElement("li"); li.textContent = clock(e.at) + " " + (e.tool || "") + " " + (e.target || ""); ul.appendChild(li); } }
 
 /* ---------- data + chat ---------- */
-function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; if ($("vw")) $("vw").setAttribute("aria-label", L.view_t); $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("tlr")) drawTl(); if ($("mcpbtn") && mcpLang !== lang){ mcpLang = lang; drawMcp(); } if ($("lg")) drawLang(); if ($("rsbtn")) $("rsbtn").textContent = L.rs; $("mnb").title = ({vi: "Menu", en: "Menu", ja: "メニュー"})[lang]; $("mnb").setAttribute("aria-label", $("mnb").title); drawUsage(); try { drawUpd(); } catch (e) {} }
+function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; if ($("vw")) $("vw").setAttribute("aria-label", L.view_t); $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("tlr")) drawTl(); if ($("mcpbtn") && mcpLang !== lang){ mcpLang = lang; drawMcp(); } if ($("lg")) drawLang(); if ($("rsbtn")) $("rsbtn").textContent = L.rs; $("mnb").title = ({vi: "Menu", en: "Menu", ja: "メニュー"})[lang]; $("mnb").setAttribute("aria-label", $("mnb").title); if ($("thz")) $("thz").textContent = zoneName(); drawUsage(); try { drawUpd(); } catch (e) {} }
 let wordsFor = null;   // words() rebuilds many controls: run it only when the language changes, not on every poll (that made the page flicker)
 let disp = {models: {}, grants: {}};
 async function loadDispatch(){ try { const r = await fetch("/api/dispatch", {headers: {"X-Token": tok}}); if (r.ok){ disp = await r.json(); card(); } } catch (e) {} }
@@ -525,6 +549,8 @@ function voiceTick(){ const say = chat.filter(m => m.from === "lead" && !m.syste
   if (say.length > spoken){ const fresh = say.slice(spoken); spoken = say.length; if (voiceOn) fresh.forEach(m => speak(m.text)); } }
 $("vc").addEventListener("click", () => { voiceOn = !voiceOn; try { localStorage.setItem("voiceOn", voiceOn ? "1" : "0"); } catch (e) {} if (!voiceOn && SYN) SYN.cancel(); else if (voiceOn) speak(L.voice_on, true); drawVoice(); });
 const shownMsgs = new Set();
+function firstName(r){ return (r.n[lang] || r.n.en).split(" · ")[0]; }
+function fillText(el, text){ el.textContent = ""; text.split(/(@[^\s@,.;:!?]+)/).forEach(part => { if (/^@[^\s@]/.test(part)){ const sp = document.createElement("span"); sp.className = "mt"; sp.textContent = part; el.appendChild(sp); } else if (part) el.appendChild(document.createTextNode(part)); }); }
 async function loadChat(){
   const r = await fetch("/api/chat", {headers: {"X-Token": tok}}); if (!r.ok) return;
   const d = await r.json(); if (d.lang !== wordsFor){ wordsFor = d.lang; words(d.lang); } chat = d.messages; badge(); voiceTick();
@@ -533,7 +559,10 @@ async function loadChat(){
   const log = $("log"), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40; log.textContent = "";
   for (const m of msgs){ const e = document.createElement("div"), mk = String(m.t) + m.from + (m.system ? "s" : ""), fresh = shownMsgs.size > 0 && !shownMsgs.has(mk); shownMsgs.add(mk); e.className = "m " + m.from + (m.from === "user" && !m.read ? " unread" : "") + (fresh ? " fresh" : "");
     if (m.system){ e.className = "m sys"; e.textContent = L.lang_note + ": " + ((m.lang && LN[m.lang]) || ""); log.appendChild(e); continue; }
-    const s = document.createElement("small"); s.textContent = m.from === "user" ? L.you : L.lead; e.appendChild(s); const long = m.text.length > 320 || m.text.split("\n").length > 7, tx = document.createElement("div"); tx.className = "tx"; tx.textContent = m.from === "user" ? m.text : fixedText(m.text); e.appendChild(tx);
+    const s = document.createElement("small"), rl = m.from === "member" ? ROLES.find(r => r.id === m.who) : null;
+    if (rl){ e.style.setProperty("--mc", rl.c); const nb = document.createElement("b"); nb.textContent = firstName(rl); s.appendChild(nb); s.appendChild(document.createTextNode(" · " + (rl.n[lang] || rl.n.en).split(" · ")[1])); } else s.textContent = m.from === "user" ? L.you : L.lead;
+    e.appendChild(s);
+    if (m.to){ const tr = ROLES.find(r => r.id === m.to); if (tr){ const chip = document.createElement("span"); chip.className = "to"; chip.textContent = "→ " + firstName(tr); e.appendChild(chip); } } const long = m.text.length > 200 || m.text.split("\n").length > 4, tx = document.createElement("div"); tx.className = "tx"; fillText(tx, m.from === "user" || m.from === "member" ? m.text : fixedText(m.text)); e.appendChild(tx);
     if (long){ const id = String(m.t) + m.from, bt = document.createElement("button"); bt.type = "button"; bt.className = "more";
       const paint = () => { const o = openMsgs.has(id); e.classList.toggle("clip", !o); bt.textContent = o ? L.less : L.more; bt.setAttribute("aria-expanded", String(o)); };
       bt.addEventListener("click", () => { if (openMsgs.has(id)) openMsgs.delete(id); else openMsgs.add(id); paint(); }); paint(); e.appendChild(bt); }
@@ -544,25 +573,50 @@ async function loadEvents(){
   const r = await fetch("/api/events", {headers: {"X-Token": tok}}); if (!r.ok) return;
   events = (await r.json()).events; tick();
 }
+/* Times follow the page language: Vietnamese = Vietnam time, Japanese = Japan time, English = this computer's own time zone. */
+const TZ = {vi: ["vi-VN", "Asia/Ho_Chi_Minh"], ja: ["ja-JP", "Asia/Tokyo"], en: ["en-GB", undefined]};
+function clock(at){ const t = typeof at === "number" ? at : Date.parse(at); if (isNaN(t)) return ""; const [loc, zone] = TZ[lang] || TZ.en;
+  try { return new Intl.DateTimeFormat(loc, {timeZone: zone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"}).format(new Date(t)); } catch (e) { return new Date(t).toISOString().slice(11, 19); } }
+function zoneName(){ const [loc, zone] = TZ[lang] || TZ.en;
+  try { const p = new Intl.DateTimeFormat(loc, {timeZone: zone, timeZoneName: "shortOffset"}).formatToParts(new Date()).find(x => x.type === "timeZoneName"); return p ? p.value : "UTC"; } catch (e) { return "UTC"; } }
 let evKey = "";
 function paintEvents(){
   const rows = shown().slice().reverse().slice(0, 80), k = JSON.stringify(rows) + lang; if (k === evKey) return; evKey = k;
   const b = $("b"); b.textContent = "";
   for (const e of rows){ const tr = document.createElement("tr");
-    for (const v of [(e.at || "").slice(11, 19), e.tool, e.agent_type || e.agent_id || "main", e.target]){ const td = document.createElement("td"); td.textContent = v == null ? "" : String(v); tr.appendChild(td); }
+    for (const v of [clock(e.at), e.tool, e.agent_type || e.agent_id || "main", e.target]){ const td = document.createElement("td"); td.textContent = v == null ? "" : String(v); tr.appendChild(td); }
     b.appendChild(tr); }
 }
+let lastSent = {text: "", at: 0};      // the box is never locked: the boss can send as many orders as they like, at any moment
 $("f").addEventListener("submit", async ev => { ev.preventDefault(); const text = $("x").value.trim(); if (!text) return;
-  const r = await fetch("/api/chat", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({text})});
-  if (r.ok){ $("x").value = ""; loadChat(); } });
-$("x").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("f").requestSubmit(); } });
+  $("x").value = "";      // empty at once, so a repeated Enter has nothing left to send
+  if (text === lastSent.text && Date.now() - lastSent.at < 1000) return;      // the very same text twice within a second is a double key press, not a second order
+  lastSent = {text, at: Date.now()};
+  try { const r = await fetch("/api/chat", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({text})});
+    if (r.ok) loadChat(); else if (!$("x").value) $("x").value = text; }
+  catch (e) { if (!$("x").value) $("x").value = text; } });
+(function(){ const box = $("mnt"), x = $("x"); let items = [], idx = 0, from = -1;
+  const close = () => { box.classList.remove("open"); items = []; from = -1; };
+  const pick = r => { const name = firstName(r), end = x.selectionStart; x.value = x.value.slice(0, from) + "@" + name + " " + x.value.slice(end); const pos = from + name.length + 2; x.setSelectionRange(pos, pos); close(); x.focus(); };
+  const paint = () => { box.textContent = ""; items.forEach((r, i) => { const b = document.createElement("button"), d = document.createElement("i"); b.type = "button"; if (i === idx) b.className = "on"; d.style.background = r.c;
+      b.appendChild(d); b.appendChild(document.createTextNode(firstName(r) + " · " + ((r.n[lang] || r.n.en).split(" · ")[1] || ""))); b.addEventListener("mousedown", ev => { ev.preventDefault(); pick(r); }); box.appendChild(b); }); box.classList.toggle("open", items.length > 0); };
+  const fold = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+  x.addEventListener("input", () => { const m = /(^|\s)@([^\s@]*)$/.exec(x.value.slice(0, x.selectionStart)); if (!m){ close(); return; }
+    from = x.selectionStart - m[2].length - 1; const q = fold(m[2]); items = ROLES.filter(r => fold(firstName(r)).startsWith(q) || fold(r.id).startsWith(q)); idx = 0; paint(); });
+  x.addEventListener("keydown", e => { if (!items.length) return;
+    if (e.key === "ArrowDown"){ e.preventDefault(); idx = (idx + 1) % items.length; paint(); }
+    else if (e.key === "ArrowUp"){ e.preventDefault(); idx = (idx - 1 + items.length) % items.length; paint(); }
+    else if (e.key === "Enter" || e.key === "Tab"){ if (e.isComposing) return; e.preventDefault(); e.stopImmediatePropagation(); pick(items[idx]); }
+    else if (e.key === "Escape"){ e.preventDefault(); close(); } }, true);
+  x.addEventListener("blur", () => setTimeout(close, 120)); })();
+$("x").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); if (e.isComposing || e.keyCode === 229) return; $("f").requestSubmit(); } });   // Enter that only confirms an IME word is not a send
 function chatToggle(){ const lbl = hidden ? L.show : L.hide; $("tgt").textContent = lbl; $("tg").title = lbl; $("tg").setAttribute("aria-pressed", String(!hidden)); const mainEl = document.querySelector("main");
   clearTimeout(chatToggle.t);
   if (!chatToggle.init){ chatToggle.init = true; mainEl.classList.toggle("nochat", hidden); }
   else if (hidden){ mainEl.classList.add("closing"); chatToggle.t = setTimeout(() => { mainEl.classList.remove("closing"); mainEl.classList.add("nochat"); }, 260); }
   else { mainEl.classList.remove("closing", "nochat"); mainEl.classList.add("opening"); chatToggle.t = setTimeout(() => mainEl.classList.remove("opening"), 400); }
-  if (!hidden) seen = chat.filter(m => m.from === "lead").length; badge(); }
-function badge(){ const n = hidden ? chat.filter(m => m.from === "lead").length - seen : 0; const d = $("tgd"); const prev = d.textContent; d.textContent = String(n); d.className = "dot" + (n > 0 ? " on" : "") + (n > 0 && prev !== String(n) ? " pop" : ""); }
+  if (!hidden) seen = chat.filter(m => m.from !== "user" && !m.system).length; badge(); }
+function badge(){ const n = hidden ? chat.filter(m => m.from !== "user" && !m.system).length - seen : 0; const d = $("tgd"); const prev = d.textContent; d.textContent = String(n); d.className = "dot" + (n > 0 ? " on" : "") + (n > 0 && prev !== String(n) ? " pop" : ""); }
 $("tg").addEventListener("click", () => { hidden = !hidden; try { localStorage.setItem("chatHidden", hidden ? "1" : "0"); } catch (e) {} chatToggle(); });
 try { hidden = localStorage.getItem("chatHidden") === "1"; } catch (e) {}
 /* ---------- timeline: drag back to replay what the team did, "Live" returns to real time ---------- */
@@ -576,7 +630,7 @@ function drawTl(){ const r = $("tlr"), [lo, hi] = span(), live = view == null; $
   $("tlb").textContent = live ? L.tl_live : L.tl_back; $("tll").title = r.title = L.tl_lbl; r.setAttribute("aria-label", L.tl_lbl);
   r.min = String(lo); r.max = String(hi); r.value = String(live ? hi : Math.min(Math.max(view, lo), hi));
   const ts = moments(), cur = live ? hi : view; $("tlp").disabled = !ts.some(t => t < cur - 1 && (!live || t < hi - 1500)); $("tln").disabled = live; $("tlp").title = $("tlp").ariaLabel = L.tl_prev; $("tln").title = $("tln").ariaLabel = L.tl_next;
-  $("tlt").textContent = live ? "" : L.tl_replay + " · " + new Date(view).toISOString().slice(11, 19) + " UTC"; }
+  $("tlt").textContent = live ? "" : L.tl_replay + " · " + clock(view) + " (" + zoneName() + ")"; }
 function tick(){ derive(); pills(); card(); paintEvents(); drawTl(); }
 function refresh(){ tick(); lastKey = ""; loadChat(); }
 $("tlr").addEventListener("input", () => { const v = +$("tlr").value, hi = +$("tlr").max; view = hi - v < 1500 ? null : v; refresh(); });

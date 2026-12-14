@@ -1,7 +1,7 @@
 ---
 name: skill-engineer
 description: Thiết kế và xây Skill đúng chức vụ cho từng Agent của Team mới từ role spec và skill brief đã duyệt, kèm test cases. Dùng sau khi research-agent bàn giao; không dùng để nghiên cứu role hay viết backend/frontend.
-tools: Read, Grep, Glob, Write, Edit, Skill
+tools: Read, Grep, Glob, Write, Edit, mcp__chat__say, Skill
 skills: role-skill-design, skill-authoring
 model: inherit
 color: green

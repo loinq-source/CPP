@@ -1,7 +1,7 @@
 ---
 name: backend-engineer
 description: Xây phần backend và runtime của Team đầu ra gồm Python code, adapter, script setup, lifecycle và integration tests trong phạm vi job. Không dùng để sửa Manager hay release Factory đang chạy.
-tools: Read, Grep, Glob, Write, Edit, Bash, Skill
+tools: Read, Grep, Glob, Write, Edit, Bash, mcp__chat__say, Skill
 skills: runtime-integration
 model: inherit
 color: orange

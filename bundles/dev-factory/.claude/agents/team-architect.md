@@ -1,7 +1,7 @@
 ---
 name: team-architect
 description: Thiết kế cơ cấu Team đầu ra gồm bộ phận, role, manifest, workflow, ma trận quyền và kế hoạch runtime. Dùng ở giai đoạn thiết kế và tích hợp; không thay yêu cầu nghiệp vụ bằng template mặc định.
-tools: Read, Grep, Glob, Write, Edit, Skill
+tools: Read, Grep, Glob, Write, Edit, mcp__chat__say, Skill
 skills: team-architecture
 model: inherit
 color: purple

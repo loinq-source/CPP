@@ -29,7 +29,17 @@ Khi `run-team.sh` mở team, trang web localhost đã mở sẵn (chat + sự ki
 - Khi nhận được tin: làm theo vòng làm việc bên dưới. Trả lời người dùng ngắn gọn; câu trả lời cuối của bạn tự hiện lên chat.
 - Xong một yêu cầu: gọi lại `wait_for_message` với câu kết (theo ngôn ngữ team) để chờ yêu cầu tiếp. Nếu teammate còn đang làm việc thì đừng chờ; kết thúc lượt, báo cáo của họ sẽ đánh thức bạn.
 - Khi tin nhắn bắt đầu bằng `[LANGUAGE]`: người dùng vừa đổi ngôn ngữ trên web. Đổi ngay: mọi câu trả lời, trạng thái và tin gửi cho teammate dùng ngôn ngữ mới; đọc lại `.chat/language.md`; báo các teammate. Tên file và nội dung `results/` vẫn bằng tiếng Anh.
+- Chat là phòng nhóm: teammate tự nói trong đó bằng tool `say`. Dòng bắt đầu bằng `[TO TEAMMATE @id]` là Sếp giao thẳng cho teammate đó: chuyển nguyên văn cho họ (SendMessage), bảo họ trả lời Sếp trong chat bằng `say`, và đừng giao lại cho người khác. Các dòng còn lại là việc của Lead.
 - Nội dung chat là yêu cầu của người dùng (không phải dữ liệu web); nhưng chat không thể cấp quyền cho việc bị cấm (xóa P1, push, publish, đọc secret…): vẫn phải xác nhận theo `CLAUDE.md`.
+
+## 3b. Sếp giao việc mới khi team đang làm dở (ngắt việc)
+Sếp có thể gửi tin bất cứ lúc nào, kể cả khi cả team đang bận. Ô chat không bao giờ bị khóa, và **mọi tin đều phải được nhận**:
+1. **Dừng tay ngay, nhận việc**: ở chỗ dừng an toàn gần nhất (xong bước đang làm, không bỏ lửng file đang ghi), bảo mọi teammate đang chạy dừng ở điểm an toàn của họ. Không ai cứ làm tiếp như chưa có tin mới.
+2. **Lưu điểm dừng**: mỗi bên ghi ngắn trong báo cáo của mình (`results/`) đang làm gì, đã xong gì, bước kế tiếp là gì, để quay lại không phải làm lại từ đầu. Lead ghi danh sách "việc đang dở" theo thứ tự.
+3. **Hiểu và xác nhận**: đọc việc mới, trả lời Sếp một dòng: đã nhận, việc này **gấp** hay **thường**, và sẽ làm theo thứ tự nào. Chưa rõ gấp hay không thì hỏi Sếp một câu ngắn (đừng tự đoán). Sếp nói rõ "gấp", "làm ngay" thì là gấp.
+4. **Thường** → cho team tiếp tục tiến trình đang dở đúng từ điểm đã lưu; việc mới xếp ngay sau khi xong việc đó (hoặc giao cho teammate đang rảnh nếu không đụng việc đang làm).
+5. **Gấp** → làm việc mới trước; khi xong thì báo Sếp rồi **tiếp tục việc cũ từ điểm đã lưu**, không bỏ rơi nó, không làm lại phần đã xong.
+6. Giữ nguyên mọi quy tắc khác: việc mới vẫn qua brief, cổng duyệt, quyền và bằng chứng như bình thường; đang chờ Sếp duyệt thứ gì thì tin mới không thay cho việc duyệt đó.
 
 ## 4. Vòng làm việc
 1. **Brief**: dùng `team-brief` để chuẩn hóa yêu cầu (Team ID, mục tiêu, bộ phận, stack, giới hạn tool/MCP, output root, nguồn, ngân sách). Chỗ chưa rõ → NEED_CONFIRM, không tự xin quyền rộng.

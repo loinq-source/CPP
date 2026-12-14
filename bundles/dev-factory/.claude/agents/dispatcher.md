@@ -1,7 +1,7 @@
 ---
 name: dispatcher
 description: Điều phối công việc cho team: chia task cho từng thành viên, chọn model rẻ nhất đủ dùng cho từng việc (đọc file xuống model thấp nhất), mở và đóng quyền (hook) của từng người theo quyết định của Lead rồi nộp hồ sơ tổng hợp cho Lead. Dùng khi có job cần giao việc; không tự làm việc chuyên môn của role khác.
-tools: Read, Grep, Glob, Write, Edit, Bash, Skill
+tools: Read, Grep, Glob, Write, Edit, Bash, mcp__chat__say, Skill
 skills: work-dispatch, cost-and-access
 model: sonnet
 color: lime

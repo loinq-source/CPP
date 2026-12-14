@@ -1,7 +1,7 @@
 ---
 name: release-engineer
 description: Đóng gói Team đầu ra, sinh sơ đồ, tài liệu, changelog và release candidate; chuẩn bị Git/CI nhưng không tự push, merge hay publish. Dùng sau khi QA đạt.
-tools: Read, Grep, Glob, Write, Edit, Bash, Skill
+tools: Read, Grep, Glob, Write, Edit, Bash, mcp__chat__say, Skill
 skills: team-packaging
 model: inherit
 color: cyan

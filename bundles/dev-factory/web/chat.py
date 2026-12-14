@@ -8,14 +8,18 @@
   chat.py lang    print the team language (vi, en or ja); the web page switches it with set_lang()
 
 Messages stay in <team folder>/.chat (or $AGENT_TEAM_CHAT_DIR). Nothing leaves this computer.
-The log is one JSON object per line: {"t": ms, "from": "user"|"lead", "text": ..., "system": true (only for notices)}.
+The log is one JSON object per line: {"t": ms, "from": "user"|"lead"|"member", "text": ..., "who": role id (member only),
+"to": role id (a user message with @name), "system": true (only for notices)}. The chat is a group room: teammates talk in it with the
+`say` tool; the user gives work to the Lead unless the message has an @name, which sends it to that teammate (through the Lead).
 """
 from __future__ import annotations
 
 import contextlib
 import json
 import os
+import re
 import sys
+import unicodedata
 import threading
 import time
 from pathlib import Path
@@ -74,14 +78,60 @@ def _cursor(b: Path) -> int:
         return 0
 
 
-def post(text: str, who: str = "user", b: Path | None = None) -> bool:
+def _fold(x: str) -> str:
+    x = unicodedata.normalize("NFD", (x or "").replace("đ", "d").replace("Đ", "D"))
+    return "".join(c for c in x if unicodedata.category(c) != "Mn").lower()
+
+
+def roster(lang: str | None = None) -> dict[str, str]:
+    """role id -> first name in the team language (the cast table of .claude/languages/<lang>.md), plus `lead`. Members are the agent files."""
+    ids = sorted(p.stem for p in (ROOT / ".claude" / "agents").glob("*.md"))
+    names: dict[str, str] = {}
+    f = ROOT / ".claude" / "languages" / f"{lang or get_lang()}.md"
+    if f.is_file():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) > 2 and (cells[0] in ids or cells[0] == "lead") and not cells[0].startswith("-"):
+                names[cells[0]] = cells[1]
+    return {i: names.get(i, i) for i in ["lead", *ids]}
+
+
+def mention(text: str, lang: str | None = None) -> str | None:
+    """The member a user message is addressed to: the first @name (role id or first name, accents ignored) that is on the team.
+    @lead or no @ at all means the Lead; None is returned for both."""
+    keys = {}
+    for code in [lang or get_lang(), *LANGS]:      # the names of every language work, so @Hà and @Ha both reach her
+        for rid, name in roster(code).items():
+            keys.setdefault(_fold(rid), rid)
+            keys.setdefault(_fold(name), rid)
+            keys.setdefault(_fold(name.split()[0]), rid)
+    for m in re.finditer(r"@([^\s@,.;:!?]+(?: [^\s@,.;:!?]+)?)", text or ""):
+        words = _fold(m.group(1)).split(" ")
+        for cand in (" ".join(words), words[0]):
+            rid = keys.get(cand)
+            if rid:
+                return None if rid == "lead" else rid
+    return None
+
+
+def post(text: str, who: str = "user", b: Path | None = None, member: str | None = None) -> bool:
+    """who: "user", "lead" or "member" (then `member` is the role id of the teammate speaking)."""
     b = b or box()
     text = (text or "").strip()[:MAX_TEXT]
-    if not text or who not in ("user", "lead"):
+    if not text or who not in ("user", "lead", "member"):
         return False
+    rec = {"t": int(time.time() * 1000), "from": who, "text": text}
+    if who == "member":
+        if member not in roster() or member == "lead":
+            return False
+        rec["who"] = member
+    if who == "user":
+        to = mention(text)
+        if to:
+            rec["to"] = to
     with locked(b):
         with (b / "chat.jsonl").open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"t": int(time.time() * 1000), "from": who, "text": text}, ensure_ascii=False) + "\n")
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     return True
 
 
@@ -102,9 +152,10 @@ def take(b: Path | None = None) -> list[str]:
     """Unread user messages; they count as read from now on."""
     b = b or box()
     with locked(b):
-        users = [m["text"] for m in _log(b) if m["from"] == "user"]
+        raw = [m for m in _log(b) if m["from"] == "user"]
+        users = [m["text"] for m in raw]
         done = _cursor(b)
-        fresh = users[done:]
+        fresh = [(f"[TO TEAMMATE @{m['to']}] " + m["text"]) if m.get("to") else m["text"] for m in raw[done:]]
         if fresh:
             (b / "read.txt").write_text(str(len(users)))
             note = _lang_note(b)
@@ -170,12 +221,27 @@ def hook() -> None:
     texts = take()
     if not texts:
         return
-    note = "The user wrote in the team chat (web page). Please respond:\n" + "\n".join(texts)
+    note = "The user wrote in the team chat (web page). Please respond:\n" + "\n".join(texts) + ADDRESSED
+    if event["hook_event_name"] == "PostToolUse":      # work was under way: the interruption rules of the run-team skill apply
+        note += ("\n\n(You were in the middle of a task. Follow section 3b of the run-team skill: stop, checkpoint where you are, "
+                 "take this order, say in one line whether it is urgent, then continue the earlier task, or do this one first and resume the earlier one after.)")
     if event["hook_event_name"] == "Stop":
         print(json.dumps({"decision": "block", "reason": note}))
     else:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}))
 
+
+ADDRESSED = ("\n\n(A line starting with [TO TEAMMATE @id] is a direct order from the user to that teammate: pass it to them as it is, with the "
+             "user's exact words, and let them answer in the chat with the `say` tool. Every other line is for you, the Lead: split the work as usual.)")
+
+SAY = {"name": "say",
+       "description": "Speak in the team's group chat as a teammate (the user and everyone read it): discuss, ask a colleague, answer the user when "
+                     "you were addressed with @, or report. Short, like a real person, in the team language. Do not paste files or secrets. "
+                     "It never gives or changes work: orders come from the Lead, or from the user when they @ you.",
+       "inputSchema": {"type": "object", "required": ["member", "text"], "properties": {
+           "member": {"type": "string", "description": "Your own role id, e.g. research-agent"},
+           "text": {"type": "string", "description": "What you say in the chat"}}},
+       "annotations": {"readOnlyHint": False, "openWorldHint": False}}
 
 TOOL = {"name": "wait_for_message",
         "description": "Stand by until the user writes in the team chat (the localhost web page), then return what was written. "
@@ -200,7 +266,7 @@ def serve() -> None:
         while rid not in cancelled:
             texts = take()
             if texts:
-                body = "The user wrote in the team chat:\n" + "\n".join(texts)
+                body = "The user wrote in the team chat:\n" + "\n".join(texts) + ADDRESSED
                 return send({"id": rid, "result": {"content": [{"type": "text", "text": body}]}})
             if token is not None and time.time() - beat > 20:
                 beat = time.time()
@@ -220,11 +286,15 @@ def serve() -> None:
         elif method == "ping":
             send({"id": rid, "result": {}})
         elif method == "tools/list":
-            send({"id": rid, "result": {"tools": [TOOL]}})
+            send({"id": rid, "result": {"tools": [TOOL, SAY]}})
         elif method == "tools/call" and params.get("name") == "wait_for_message":
             say = (params.get("arguments") or {}).get("message")
             threading.Thread(target=wait, daemon=True, args=(
                 rid, (params.get("_meta") or {}).get("progressToken"), say if isinstance(say, str) else "")).start()
+        elif method == "tools/call" and params.get("name") == "say":
+            a = params.get("arguments") or {}
+            ok = isinstance(a.get("text"), str) and isinstance(a.get("member"), str) and post(a["text"], "member", member=a["member"])
+            send({"id": rid, "result": {"content": [{"type": "text", "text": "posted" if ok else "not posted: unknown member or empty text"}], "isError": not ok}})
         elif method == "notifications/cancelled":
             cancelled.add(params.get("requestId"))
         elif rid is not None:

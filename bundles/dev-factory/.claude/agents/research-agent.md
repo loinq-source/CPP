@@ -1,7 +1,7 @@
 ---
 name: research-agent
 description: Nghiên cứu chức vụ có nguồn và viết role spec, Agent definition và skill brief cho từng role của Team mới. Dùng khi job cần định nghĩa một role dựa trên evidence; không dùng để viết Skill hay code.
-tools: Read, Grep, Glob, Write, Edit, WebSearch, WebFetch, Skill
+tools: Read, Grep, Glob, Write, Edit, WebSearch, WebFetch, mcp__chat__say, Skill
 skills: agent-authoring, role-research
 model: inherit
 color: blue

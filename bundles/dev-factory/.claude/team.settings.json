@@ -22,6 +22,7 @@
       "Bash(git diff *)",
       "Bash(git log *)",
       "mcp__chat__wait_for_message",
+      "mcp__chat__say",
       "Bash(python3 scripts/team_dispatch.py *)",
       "Bash(python scripts/team_dispatch.py *)"
     ],

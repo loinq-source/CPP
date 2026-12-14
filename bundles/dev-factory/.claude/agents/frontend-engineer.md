@@ -1,7 +1,7 @@
 ---
 name: frontend-engineer
 description: Xây UI chat, trạng thái và sơ đồ tổ chức 2D/3D của Team đầu ra khi brief yêu cầu UI. Chỉ hiển thị trạng thái từ sự kiện thật; không dùng khi Team không cần giao diện.
-tools: Read, Grep, Glob, Write, Edit, Bash, Skill
+tools: Read, Grep, Glob, Write, Edit, Bash, mcp__chat__say, Skill
 skills: team-ui-development
 model: inherit
 color: pink
