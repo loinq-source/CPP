@@ -69,6 +69,16 @@ class TestWeb(unittest.TestCase):
         self.assertEqual(json.loads(b)["windows"], {"five_hour": {"pct": 91.5, "resets_at": 99}})
         self.assertEqual(self.req("GET", "/api/usage")[0], 403)
 
+    def test_skill_endpoint_needs_token_and_origin_and_refuses_unknown_names(self):
+        h = {"X-Token": self.tok, "Content-Type": "application/json"}
+        body = json.dumps({"action": "save", "name": "role-skill-design", "text": "x"}).encode()
+        self.assertEqual(self.req("POST", "/api/skill", h, body)[0], 403)                       # no Origin
+        self.assertEqual(self.req("POST", "/api/skill", {**h, "X-Token": "wrong", "Origin": f"http://127.0.0.1:{self.port}"}, body)[0], 403)
+        self.assertEqual(self.req("GET", "/api/skill?name=role-skill-design")[0], 403)
+        self.assertEqual(self.req("GET", "/api/skill?name=../../etc/passwd", {"X-Token": self.tok})[0], 400)
+        bad = json.dumps({"action": "save", "name": "role-skill-design", "text": "not a skill"}).encode()
+        self.assertEqual(self.req("POST", "/api/skill", {**h, "Origin": f"http://127.0.0.1:{self.port}"}, bad)[0], 400)   # refused by the rules, nothing written
+
     def test_restart_needs_token_and_origin(self):
         self.assertEqual(self.restart(origin=False)[0], 403)
         self.assertEqual(self.restart(tok="wrong")[0], 403)
@@ -182,6 +192,18 @@ class TestPageSource(unittest.TestCase):
         self.assertEqual(len(keys), 3)                                      # every language has every string the page uses
         self.assertEqual(keys[0], keys[1])
         self.assertEqual(keys[0], keys[2])
+
+    def test_skill_editor_texts_exist_in_every_language(self):
+        import re
+        blk = self.html[self.html.index("const SK = {"):self.html.index("const K = () =>")]
+        parts = re.split(r"^    (en|vi|ja): \{", blk, flags=re.M)[1:]
+        langs = dict(zip(parts[::2], parts[1::2]))
+        self.assertEqual(sorted(langs), ["en", "ja", "vi"])
+        keys = {l: set(re.findall(r"(\w+): [\"\[]", txt)) for l, txt in langs.items()}
+        self.assertEqual(keys["en"], keys["vi"])
+        self.assertEqual(keys["en"], keys["ja"])
+        for l, txt in langs.items():
+            self.assertEqual(txt.count('["'), 8, l)                          # 7 sections + the sec list itself
 
 
 class TestLanguageApi(unittest.TestCase):
