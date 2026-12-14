@@ -389,6 +389,7 @@ function card(){ const c = $("card"); if (!picked){ c.style.display = "none"; re
 
 /* ---------- data + chat ---------- */
 function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; if ($("vw")) $("vw").setAttribute("aria-label", L.view_t); $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("tlr")) drawTl(); if ($("mcpbtn") && mcpLang !== lang){ mcpLang = lang; drawMcp(); } if ($("lg")) drawLang(); }
+let wordsFor = null;   // words() rebuilds many controls: run it only when the language changes, not on every poll (that made the page flicker)
 let disp = {models: {}, grants: {}};
 async function loadDispatch(){ try { const r = await fetch("/api/dispatch", {headers: {"X-Token": tok}}); if (r.ok){ disp = await r.json(); card(); } } catch (e) {} }
 let memo = {count: 0, waiting: 0, notes: []};
@@ -411,7 +412,7 @@ function voiceTick(){ const say = chat.filter(m => m.from === "lead" && !m.syste
 $("vc").addEventListener("click", () => { voiceOn = !voiceOn; try { localStorage.setItem("voiceOn", voiceOn ? "1" : "0"); } catch (e) {} if (!voiceOn && SYN) SYN.cancel(); else if (voiceOn) speak(L.voice_on, true); drawVoice(); });
 async function loadChat(){
   const r = await fetch("/api/chat", {headers: {"X-Token": tok}}); if (!r.ok) return;
-  const d = await r.json(); words(d.lang); chat = d.messages; badge(); voiceTick();
+  const d = await r.json(); if (d.lang !== wordsFor){ wordsFor = d.lang; words(d.lang); } chat = d.messages; badge(); voiceTick();
   const msgs = view == null ? d.messages : d.messages.filter(m => !(m.t > view));
   const key = JSON.stringify(msgs) + lang; if (key === lastKey) return; lastKey = key;
   const log = $("log"), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40; log.textContent = "";
@@ -428,9 +429,11 @@ async function loadEvents(){
   const r = await fetch("/api/events", {headers: {"X-Token": tok}}); if (!r.ok) return;
   events = (await r.json()).events; tick();
 }
+let evKey = "";
 function paintEvents(){
+  const rows = shown().slice().reverse().slice(0, 80), k = JSON.stringify(rows) + lang; if (k === evKey) return; evKey = k;
   const b = $("b"); b.textContent = "";
-  for (const e of shown().slice().reverse().slice(0, 80)){ const tr = document.createElement("tr");
+  for (const e of rows){ const tr = document.createElement("tr");
     for (const v of [(e.at || "").slice(11, 19), e.tool, e.agent_type || e.agent_id || "main", e.target]){ const td = document.createElement("td"); td.textContent = v == null ? "" : String(v); tr.appendChild(td); }
     b.appendChild(tr); }
 }
