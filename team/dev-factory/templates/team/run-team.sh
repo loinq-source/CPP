@@ -102,8 +102,18 @@ if [ "$CMD" = "voice-vi" ]; then
   # Vietnamese voices (VieNeu-TTS) run on this computer. Pinned versions; onnxruntime 1.23.2 because later
   # versions report their use to Microsoft. Installed in the Manager's models folder, removed on purge.
   VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-vi}"
-  VPY="$(pick_voice_python)" || { err "ERROR: the Vietnamese voice needs Python 3.10 to 3.13 (this computer has $(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || echo none)). Install e.g. Python 3.12 (brew install python@3.12), or set AGENT_TEAM_PYTHON. Nothing was downloaded." "LỖI: giọng tiếng Việt cần Python 3.10 đến 3.13 (máy này đang có $(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || echo không có)). Cài thêm Python 3.12 (brew install python@3.12) hoặc đặt AGENT_TEAM_PYTHON. Chưa tải gì cả." "エラー: ベトナム語の音声には Python 3.10〜3.13 が必要です。Python 3.12 を入れるか AGENT_TEAM_PYTHON を設定してください。何もダウンロードしていません。"; exit 21; }
+  VPY="$(pick_voice_python)" || VPY=""
+  PYPKG=""; PYINST=""
+  if [ -z "$VPY" ]; then
+    # No suitable Python: the newest one onnxruntime supports (3.13) is installed together with the voice, after the one question below.
+    if command -v brew >/dev/null 2>&1; then PYPKG="Python 3.13 (Homebrew: python@3.13)"; PYINST="brew install python@3.13"
+    elif command -v winget >/dev/null 2>&1; then PYPKG="Python 3.13 (winget: Python.Python.3.13)"; PYINST="winget install -e --id Python.Python.3.13 --accept-package-agreements --accept-source-agreements"
+    else
+      err "ERROR: the Vietnamese voice needs Python 3.10 to 3.13 and no installer (Homebrew/winget) was found. Install Python 3.13 from python.org, or set AGENT_TEAM_PYTHON. Nothing was downloaded." "LỖI: giọng tiếng Việt cần Python 3.10 đến 3.13 mà máy không có Homebrew/winget để tự cài. Hãy cài Python 3.13 từ python.org hoặc đặt AGENT_TEAM_PYTHON. Chưa tải gì cả." "エラー: ベトナム語の音声には Python 3.10〜3.13 が必要ですが、Homebrew/winget が見つかりません。python.org から Python 3.13 を入れるか AGENT_TEAM_PYTHON を設定してください。何もダウンロードしていません。"; exit 21
+    fi
+  fi
   say "This will download and install, into $VHOME:" "Sẽ tải và cài vào $VHOME:" "次をダウンロードして $VHOME にインストールします:"
+  [ -z "$VPY" ] && say "  - ${PYPKG} (this computer's Python is too new for the voice engine)" "  - ${PYPKG} (Python hiện có của máy quá mới so với giọng nói)" "  - ${PYPKG}（この PC の Python は音声エンジンには新しすぎます）"
   say "  - Python packages vieneu==3.8.7 and onnxruntime==1.23.2 (and their dependencies) from PyPI" \
       "  - các gói Python vieneu==3.8.7 và onnxruntime==1.23.2 (cùng phụ thuộc) từ PyPI" \
       "  - Python パッケージ vieneu==3.8.7 と onnxruntime==1.23.2（依存を含む）を PyPI から"
@@ -116,6 +126,14 @@ if [ "$CMD" = "voice-vi" ]; then
   sayq "Download and install now? [y/N] " "Tải và cài ngay bây giờ? [y/N] " "今ダウンロードしてインストールしますか？ [y/N] "
   read -r reply || reply=""
   case "$reply" in y|Y|yes|YES|c|C|co|có) ;; *) say "Cancelled. Nothing was downloaded." "Đã hủy. Chưa tải gì cả." "キャンセルしました。何もダウンロードしていません。"; exit 1 ;; esac
+  if [ -z "$VPY" ]; then
+    $PYINST || { err "ERROR: could not install Python 3.13." "LỖI: không cài được Python 3.13." "エラー: Python 3.13 をインストールできませんでした。"; exit 22; }
+    hash -r 2>/dev/null
+    for c in "$(brew --prefix python@3.13 2>/dev/null)/bin/python3.13" python3.13; do
+      [ -x "$c" ] || command -v "$c" >/dev/null 2>&1 && { VPY="$c"; break; }
+    done
+    [ -n "$VPY" ] || VPY="$(pick_voice_python)" || { err "ERROR: Python 3.13 was installed but not found; open a new terminal and run voice-vi again." "LỖI: đã cài Python 3.13 nhưng chưa tìm thấy; mở terminal mới rồi chạy lại voice-vi." "エラー: Python 3.13 を入れましたが見つかりません。新しいターミナルで再実行してください。"; exit 22; }
+  fi
   mkdir -p "$VHOME"
   "$VPY" -m venv "$VHOME/venv"
   VENVPY="$VHOME/venv/bin/python"; [ -x "$VENVPY" ] || VENVPY="$VHOME/venv/Scripts/python.exe"
