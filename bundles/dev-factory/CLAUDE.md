@@ -72,3 +72,10 @@ Job state: DRAFT → RESEARCHING → DESIGN_REVIEW → AUTHORING → VALIDATING 
 
 ## Honest limits
 The tools allow/deny rules and the hooks in `.claude/` are a second layer. Without a verified OS sandbox the team is NOT READY for strict isolation (see `docs/SECURITY.md`).
+
+## Core members (every team has them)
+- **Boss**: the user ("Sếp tổng" / Boss / 社長). Approves and decides; not an agent.
+- **Lead**: the main session, no agent file, not gated; assigns, reviews, reports.
+- **dispatcher**: splits tasks, picks models, opens and closes permissions; assigns only to members listed in `manifest.json`.
+- **research**: researches exactly what THIS team needs (from `domain` and `research_questions` in the brief).
+All other roles follow from the domain: fewer or more than the factory, at most 12 members.

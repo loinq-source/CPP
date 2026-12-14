@@ -43,9 +43,18 @@ def _fetch_later(root: Path) -> None:
     threading.Thread(target=lambda: _git(root, "fetch", "--quiet", timeout=60), daemon=True).start()
 
 
+def _team_id() -> str:
+    """This team's id, from manifest.json (one level above web/)."""
+    try:
+        return str(json.loads((Path(__file__).resolve().parents[1] / "manifest.json").read_text(encoding="utf-8")).get("id") or "")
+    except (OSError, ValueError):
+        return ""
+
+
 def state(home: Path | None = None) -> dict:
     home = Path(home or Path.home())
-    team_dir = home / ".claude" / "agent-team" / "teams" / "dev-factory"
+    team_id = _team_id()
+    team_dir = home / ".claude" / "agent-team" / "teams" / team_id
     active = _read(team_dir / "active.json")
     src = _read(team_dir / "data" / "config" / "setup-source.json").get("root")
     out = {"team": None, "installer": None, "t": int(time.time())}
@@ -53,7 +62,7 @@ def state(home: Path | None = None) -> dict:
     if not root or not root.is_dir():
         return out
     lock = _read(root / "bundle.lock.json")
-    newest = next((b for b in lock.get("bundles", []) if isinstance(b, dict) and b.get("id") == "dev-factory"), None)
+    newest = next((b for b in lock.get("bundles", []) if isinstance(b, dict) and b.get("id") == team_id), None)
     if newest and active.get("digest") and newest.get("digest") != active["digest"]:
         out["team"] = {"installed": str(active.get("version", "")), "available": str(newest.get("version", ""))}
     if (root / ".git").exists():

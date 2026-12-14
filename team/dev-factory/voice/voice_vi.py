@@ -10,9 +10,20 @@ Only text that the caller asks to speak is ever sent here; workspace content and
 import io, json, os, sys
 from pathlib import Path
 
-HOME = Path(os.environ.get("AGENT_TEAM_VOICE_HOME") or
-            Path.home() / ".claude" / "agent-team" / "teams" / "dev-factory" / "models" / "voice-vi")
-# role -> preset voice (the lead is the main session; the eight teammates follow)
+def _default_home(name: str) -> Path:
+    """Voice models are shared by every team on this computer (downloaded once): ~/.claude/agent-team/models/<name>.
+    A pack an older install already put under teams/<id>/models/<name> is reused instead of downloading again."""
+    base = Path.home() / ".claude" / "agent-team"
+    shared = base / "models" / name
+    if not shared.exists():
+        for old in sorted((base / "teams").glob(f"*/models/{name}")):
+            if old.is_dir():
+                return old
+    return shared
+
+
+HOME = Path(os.environ.get("AGENT_TEAM_VOICE_HOME") or _default_home("voice-vi"))
+# role -> preset voice (the lead is the main session; the teammates follow)
 CAST = {
     "lead": "Phạm Tuyên",
     "research-agent": "Trúc Ly",
@@ -26,6 +37,22 @@ CAST = {
     "staff-creator": "Thùy Dung",
     "mcp-curator": "Minh Triết",          # shares a preset voice; the local engine is not wired into the page yet
 }
+# Every preset a request may name, whoever is on the cast (the engine's whitelist).
+POOL = ("Phạm Tuyên", "Trúc Ly", "Thùy Dung", "Ngọc Huyền", "Minh Triết", "Đoan Trang", "Adam", "Quốc Tuấn")
+
+
+def _load_cast() -> None:
+    """A generated team has voice/cast.json (made from its roster): it replaces the factory table above. Broken or missing = unchanged."""
+    global CAST
+    try:
+        d = json.loads((Path(__file__).resolve().parent / "cast.json").read_text(encoding="utf-8"))["vi"]
+        if isinstance(d, dict) and "lead" in d and all(isinstance(k, str) and isinstance(v, str) for k, v in d.items()):
+            CAST = dict(d)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+
+
+_load_cast()
 
 
 def installed() -> bool:
@@ -45,7 +72,7 @@ def engine():
         sound = io.BytesIO()
         try:
             ask = json.loads(line)
-            if ask["voice"] not in CAST.values():
+            if ask["voice"] not in set(CAST.values()) | set(POOL):
                 raise ValueError("unknown voice")
             soundfile.write(sound, tts.infer(ask["text"], voice=ask["voice"]), 48000, format="WAV", subtype="PCM_16")
         except Exception:

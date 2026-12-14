@@ -15,8 +15,16 @@ SECRET_NAME_RE = re.compile(
 SENSITIVE_DIRS = {".ssh", ".aws", ".kube", ".gnupg", "keychains", ".claude"}
 
 
+def team_id() -> str:
+    """The id of the team this hook belongs to (manifest.json), for messages."""
+    try:
+        return str(json.loads((Path(__file__).resolve().parents[2] / "manifest.json").read_text(encoding="utf-8")).get("id") or "team")
+    except Exception:
+        return "team"
+
+
 def deny(reason: str) -> None:
-    sys.stderr.write(f"BLOCKED by dev-factory policy: {reason}\n")
+    sys.stderr.write(f"BLOCKED by {team_id()} policy: {reason}\n")
     sys.exit(2)
 
 
@@ -89,6 +97,67 @@ def path_problem(raw: str, ws: Path) -> str | None:
         return "credential or ~/.claude directory"
     if SECRET_NAME_RE.search(p.name):
         return "secret-like file name"
+    return None
+
+
+def _glob_re(g: str):
+    """A workspace-relative glob: `**` crosses folders, `*` and `?` stay inside one; a glob without a slash matches the file name anywhere."""
+    g = g.strip().replace("\\", "/")
+    while g.startswith("./"):
+        g = g[2:]
+    g = g.lstrip("/")
+    out, i = "", 0
+    while i < len(g):
+        if g.startswith("**/", i):
+            out += "(?:.*/)?"
+            i += 3
+        elif g.startswith("**", i):
+            out += ".*"
+            i += 2
+        elif g[i] == "*":
+            out += "[^/]*"
+            i += 1
+        elif g[i] == "?":
+            out += "[^/]"
+            i += 1
+        else:
+            out += re.escape(g[i])
+            i += 1
+    return re.compile(("" if "/" in g else "(?:.*/)?") + out + "$", re.IGNORECASE)
+
+
+def guard_globs(agent: str) -> list:
+    """Deny globs of this team's config/guards.json for `agent` (its own list plus the "*" list). Absent or unreadable = none (the floor stays)."""
+    try:
+        g = json.loads((Path(__file__).resolve().parents[2] / "config" / "guards.json").read_text(encoding="utf-8"))
+        roles = g.get("roles") or {}
+        return [x for x in list(roles.get("*") or []) + list(roles.get(agent) or []) if isinstance(x, str) and x.strip()]
+    except Exception:
+        return []
+
+
+def agent_name(ev: dict) -> str:
+    for k in ("agent_type", "teammate_name"):
+        v = ev.get(k)
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+    return ""
+
+
+def guard_problem(raw: str, ws: Path, agent: str) -> str | None:
+    """A role guard (domain-specific dangerous files, config/guards.json) on top of path_problem: a human reason or None."""
+    if not raw:
+        return None
+    globs = guard_globs(agent)
+    if not globs:
+        return None
+    p = resolve(raw, ws)
+    if not inside(p, ws):
+        return None
+    rel = p.relative_to(ws).as_posix()
+    for g in globs:
+        if _glob_re(g).match(rel):
+            return f"blocked by the role guard '{g}' for {agent or 'the Lead'}"
     return None
 
 

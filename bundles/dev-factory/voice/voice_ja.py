@@ -35,8 +35,19 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-HOME = Path(os.environ.get("AGENT_TEAM_VOICE_HOME") or
-            Path.home() / ".claude" / "agent-team" / "teams" / "dev-factory" / "models" / "voice-ja")
+def _default_home(name: str) -> Path:
+    """Voice models are shared by every team on this computer (downloaded once): ~/.claude/agent-team/models/<name>.
+    A pack an older install already put under teams/<id>/models/<name> is reused instead of downloading again."""
+    base = Path.home() / ".claude" / "agent-team"
+    shared = base / "models" / name
+    if not shared.exists():
+        for old in sorted((base / "teams").glob(f"*/models/{name}")):
+            if old.is_dir():
+                return old
+    return shared
+
+
+HOME = Path(os.environ.get("AGENT_TEAM_VOICE_HOME") or _default_home("voice-ja"))
 DEFAULT_URL = "http://127.0.0.1:50021"
 MAX_CHARS = 600
 # Preferred style of a character, in order; otherwise its first style.
@@ -90,8 +101,26 @@ CAST_CORE = {
     "frontend-engineer": "女声3", "qa-validator": "女声4", "release-engineer": "男声3", "dispatcher": "剣崎雌雄", "mcp-curator": "女声5", "staff-creator": "女声1",
 }
 CREDIT_NEMO = "VOICEVOX Nemo"
-# Speaking speed per role (VOICEVOX speedScale, 1.0 = normal). The Lead talks 0.5 faster than normal.
-SPEED = {"lead": 1.5}
+# Every voice a request may name (the whitelist), whoever is on the cast: all of the pack and all of the app's characters.
+POOL_CORE = ("女声1", "女声2", "女声3", "女声4", "女声5", "女声6", "男声1", "男声2", "男声3", "玄野武宏", "剣崎雌雄")
+POOL_APP = ("青山龍星", "冥鳴ひまり", "白上虎太郎", "玄野武宏", "春日部つむぎ", "波音リツ", "剣崎雌雄")
+# Speaking speed per role (VOICEVOX speedScale, 1.0 = normal). The Lead talks at a brisk, natural conversational pace (1.25), not like reading text aloud.
+SPEED = {"lead": 1.25}
+
+
+def _load_cast() -> None:
+    """A generated team has voice/cast.json (written by generate_team.py from its roster): it replaces the factory tables above.
+    A broken or missing file leaves the tables as they are."""
+    global CAST, CAST_CORE, SPEED
+    try:
+        d = json.loads((Path(__file__).resolve().parent / "cast.json").read_text(encoding="utf-8"))
+        app, core, spd = d["ja_app"], d["ja_core"], d.get("speed", {})
+        ok = all(isinstance(m, dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in m.items()) for m in (app, core))
+        if ok and "lead" in app and "lead" in core:
+            CAST, CAST_CORE = dict(app), dict(core)
+            SPEED = {k: float(v) for k, v in spd.items() if isinstance(v, (int, float))}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
 
 
 def clamp_speed(v) -> float:
@@ -106,6 +135,9 @@ def credit_for(names) -> str:
     named = sorted({n for n in names if not n.startswith(("女声", "男声"))})
     parts = ([CREDIT_NEMO] if any(n.startswith(("女声", "男声")) for n in names) else []) + ["VOICEVOX:" + n for n in named]
     return ", ".join(parts)
+
+
+_load_cast()
 
 
 def plat_key():
@@ -326,7 +358,7 @@ def engine_core():
         sound = b""
         try:
             ask = json.loads(line)
-            if ask["voice"] not in CAST_CORE.values():
+            if ask["voice"] not in set(CAST_CORE.values()) | set(POOL_CORE):
                 raise ValueError("unknown voice")
             sound = core.tts(ask["voice"], ask["text"], ask.get("speed", 1.0))
         except Exception:
@@ -349,7 +381,7 @@ def engine():
         sound = b""
         try:
             ask = json.loads(line)
-            if ask["voice"] not in CAST.values():
+            if ask["voice"] not in set(CAST.values()) | set(POOL_APP):
                 raise ValueError("unknown voice")
             sid = voice_for(ids, ask["voice"])
             sound = synth(ask["text"], sid, ask.get("speed", 1.0)) if sid is not None else b""

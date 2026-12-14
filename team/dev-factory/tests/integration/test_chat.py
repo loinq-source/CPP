@@ -205,7 +205,10 @@ class TestRunScriptOnWindows(unittest.TestCase):
             self.assertIn('cygpath -m "$HERE"', text, rel)
             self.assertIn('export AGENT_TEAM_CHAT_DIR="$HERE_N/.chat"', text, rel)
             self.assertIn('args=("/run-team")', text, rel)
-        self.assertEqual((ROOT / "run-team.sh").read_text(encoding="utf-8"), (ROOT / "templates/team/run-team.sh").read_text(encoding="utf-8"))
+        # the generator fills the template with the team's name; for the factory that must give exactly run-team.sh
+        tmpl = (ROOT / "templates/team/run-team.sh").read_text(encoding="utf-8")
+        self.assertIn("@@TEAM_NAME@@", tmpl)
+        self.assertEqual((ROOT / "run-team.sh").read_text(encoding="utf-8"), tmpl.replace("@@TEAM_NAME@@", "DEV Factory"))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ./run-team.sh [--vi|--en|--ja]   open the DEV Factory team (the lead stands by for your order)
+# ./run-team.sh [--vi|--en|--ja]   open the @@TEAM_NAME@@ team (the lead stands by for your order)
 # ./run-team.sh check              show what is still missing
 # ./run-team.sh voice-vi           install the Vietnamese voices once (asks to confirm, then downloads ~1.2 GB)
 # ./run-team.sh voice-ja           check your local VOICEVOX engine for the Japanese voices (downloads nothing)
@@ -36,6 +36,18 @@ if [ "$CMD" = "voice-ja" ] && [ "${args[0]:-}" = "app" ]; then VAPP=1; fi   # vo
 say() { case "$LANG_CODE" in vi) printf '%s\n' "$2" ;; ja) printf '%s\n' "$3" ;; *) printf '%s\n' "$1" ;; esac; }
 sayq() { case "$LANG_CODE" in vi) printf '%s' "$2" ;; ja) printf '%s' "$3" ;; *) printf '%s' "$1" ;; esac; }   # a question: no newline
 err() { say "$@" >&2; }
+
+# Voice models are shared by every team on this computer (downloaded once): ~/.claude/agent-team/models/<name>.
+# A pack an older install already put under teams/<id>/models/<name> is reused instead of downloading again.
+voice_home() {
+  local shared="$HOME/.claude/agent-team/models/$1" old
+  if [ ! -e "$shared" ]; then
+    for old in "$HOME"/.claude/agent-team/teams/*/models/"$1"; do
+      if [ -d "$old" ]; then printf '%s' "$old"; return; fi
+    done
+  fi
+  printf '%s' "$shared"
+}
 
 # Language: the flag wins. Otherwise the language remembered in .chat/lang.txt (the web page can switch it) is the default, and when this is a
 # terminal for a normal start one short question lets you pick (Enter keeps the default, so nobody is stuck in a language they cannot read).
@@ -93,7 +105,8 @@ if [ "$CMD" = "check" ]; then
     [ -f "$f" ] && ok "$f" || no "$f"
   done
   n=$(ls .claude/agents/*.md 2>/dev/null | wc -l | tr -d ' ')
-  [ "$n" = "9" ] && ok "9 teammates in .claude/agents" || no ".claude/agents has $n files (expected 9)"
+  want=$(grep -c '"path": ".claude/agents/' manifest.json 2>/dev/null || true)
+  [ -n "$want" ] && [ "$n" = "$want" ] && ok "$n teammates in .claude/agents" || no ".claude/agents has $n files (manifest.json lists ${want:-?})"
   say "Isolation:" "Cách ly:" "隔離:"
   say "  BLOCKED strict isolation is NOT verified (see docs/SECURITY.md); the team asks you one question before it starts" \
       "  BLOCKED chưa kiểm chứng được cách ly nghiêm ngặt (xem docs/SECURITY.md); team sẽ hỏi bạn một câu trước khi chạy" \
@@ -104,7 +117,7 @@ fi
 if [ "$CMD" = "voice-vi" ]; then
   # Vietnamese voices (VieNeu-TTS) run on this computer. Pinned versions; onnxruntime 1.23.2 because later
   # versions report their use to Microsoft. Installed in the Manager's models folder, removed on purge.
-  VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-vi}"
+  VHOME="${AGENT_TEAM_VOICE_HOME:-$(voice_home voice-vi)}"
   VPY="$(pick_voice_python)" || VPY=""
   if [ -z "$VPY" ]; then
     # No suitable Python (3.10-3.13): get Python 3.12 with uv, kept inside $VHOME (no sudo, no Homebrew, works on Intel Macs).
@@ -147,7 +160,7 @@ fi
 
 if [ "$CMD" = "voice-ja" ] && [ "$VAPP" != "1" ]; then
   # Japanese voice pack: VOICEVOX Core (pinned, SHA-256 checked) + 11 voices, installed into the voice folder after ONE question.
-  VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-ja}"
+  VHOME="${AGENT_TEAM_VOICE_HOME:-$(voice_home voice-ja)}"
   export AGENT_TEAM_VOICE_HOME="$VHOME"
   VPY="$(pick_python)" || { err "ERROR: Python >= 3.10 is required." "LỖI: cần Python từ 3.10 trở lên." "エラー: Python 3.10 以上が必要です。"; exit 21; }
   if [ -f "$VHOME/core/installed.json" ] && [ -f "$VHOME/installed.txt" ]; then
@@ -181,7 +194,7 @@ fi
 
 if [ "$CMD" = "voice-ja" ]; then
   # Japanese voices from the VOICEVOX app you run yourself; we only talk to it on this computer (127.0.0.1).
-  VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-ja}"
+  VHOME="${AGENT_TEAM_VOICE_HOME:-$(voice_home voice-ja)}"
   VPY="$(pick_python)" || { err "ERROR: Python >= 3.10 is required." "LỖI: cần Python từ 3.10 trở lên." "エラー: Python 3.10 以上が必要です。"; exit 21; }
   if AGENT_TEAM_VOICE_HOME="$VHOME/_app" "$VPY" "$HERE/voice/voice_ja.py" check; then
     mkdir -p "$VHOME"
@@ -228,9 +241,9 @@ if [ -z "${AGENT_TEAM_MANAGER_TOKEN:-}" ] && [ "${AGENT_TEAM_CONSENTED:-}" != "1
         "開始しませんでした: 質問（このチームにコンピューター全体へのアクセスを許可しますか？）を表示するターミナルがありません。ターミナルで実行してください。"
     exit 64
   fi
-  say "The DEV Factory team runs Claude Code with your account's rights, in this folder. There is no sandbox yet, so the team can reach everything your account can reach (hooks and rules are only a second layer). Do not use a folder with secrets." \
-      "Team DEV Factory chạy Claude Code bằng quyền tài khoản của bạn, trong thư mục này. Chưa có sandbox nên team có thể truy cập mọi thứ mà tài khoản của bạn truy cập được (hook và luật chỉ là lớp bảo vệ thứ hai). Đừng dùng thư mục chứa bí mật." \
-      "DEV Factory チームはあなたのアカウント権限でこのフォルダー内で Claude Code を実行します。サンドボックスはまだ無いため、アカウントがアクセスできるものすべてに届き得ます（フック等は第二の防御層にすぎません）。機密のあるフォルダーは使わないでください。"
+  say "The @@TEAM_NAME@@ team runs Claude Code with your account's rights, in this folder. There is no sandbox yet, so the team can reach everything your account can reach (hooks and rules are only a second layer). Do not use a folder with secrets." \
+      "Team @@TEAM_NAME@@ chạy Claude Code bằng quyền tài khoản của bạn, trong thư mục này. Chưa có sandbox nên team có thể truy cập mọi thứ mà tài khoản của bạn truy cập được (hook và luật chỉ là lớp bảo vệ thứ hai). Đừng dùng thư mục chứa bí mật." \
+      "@@TEAM_NAME@@ チームはあなたのアカウント権限でこのフォルダー内で Claude Code を実行します。サンドボックスはまだ無いため、アカウントがアクセスできるものすべてに届き得ます（フック等は第二の防御層にすぎません）。機密のあるフォルダーは使わないでください。"
   sayq "Do you allow Claude to access the whole computer so the team can work? [Y/n] " \
        "Bạn có cho phép Claude truy cập đầy đủ máy tính để team làm việc không? [Y/n] " \
        "チームが作業できるよう、Claude にコンピューター全体へのアクセスを許可しますか？ [Y/n] "
@@ -283,7 +296,7 @@ rc=0
 while :; do
   claude --permission-mode default --settings .claude/team.settings.json \
     --strict-mcp-config --mcp-config .chat/mcp.json \
-    --append-system-prompt "You are the lead of the DEV Factory team described in CLAUDE.md. Always speak ${SPEAK}; write files in English." \
+    --append-system-prompt "You are the lead of the @@TEAM_NAME@@ team described in CLAUDE.md. Always speak ${SPEAK}; write files in English." \
     "${args[@]}" || rc=$?
   # The page's "Restart team" button leaves a flag and stops this Claude session: start a fresh one (same page, same chat).
   [ -f .chat/restart ] || break

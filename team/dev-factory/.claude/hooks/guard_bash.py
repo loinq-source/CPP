@@ -9,7 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import SECRET_NAME_RE, deny, inside, read_event, resolve, workspace  # noqa: E402
+from _common import SECRET_NAME_RE, agent_name, deny, guard_problem, inside, read_event, resolve, workspace  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 RULES = [
@@ -56,6 +56,13 @@ def main():
                 deny(f"path outside the approved workspace: {tok[:80]}")
             if SECRET_NAME_RE.search(p.name):
                 deny("access to secret-like files is not allowed")
+        agent = agent_name(ev)
+        for tok in re.split(r"[\s;|&()<>=]+", cmd):          # the role guards (config/guards.json) apply to every word that names a file
+            tok = tok.strip("'\"")
+            if tok and not tok.startswith("-"):
+                why = guard_problem(tok, ws, agent)
+                if why:
+                    deny(why)
         sys.exit(0)
     except SystemExit:
         raise

@@ -22,6 +22,7 @@ Source Team đã qua QA; `docs/VALIDATION_REPORT.md`; output root đã duyệt.
 5. Tính digest từng file và của cả package; ghi `version.json` (commit để trống nếu chưa commit).
 6. Chuẩn bị Git cục bộ trên worktree sạch: `git add` theo danh sách file cụ thể; tạo commit/branch `team/<team-id>` cục bộ **chỉ khi được yêu cầu**.
 7. Lập bản tóm tắt cho người dùng: file, digest, rủi ro, điều chưa kiểm chứng, các bước cần duyệt tiếp theo.
+8. Ghi trong bản tóm tắt cách chạy Team: lệnh `/runteam --<id>` (id = `manifest.json` `id`, lấy từ kết quả `generate_team.py`: trường `command`) và lệnh đăng ký `agent-team register <thư mục team>` (trường `register`); Team sinh ra KHÔNG dùng `/run-team`. Việc đăng ký là bước người dùng chạy hoặc duyệt, không tự chạy.
 
 ## Đầu ra
 Package/release candidate, sơ đồ, tài liệu, digest, tóm tắt bàn giao.

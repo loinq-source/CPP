@@ -128,7 +128,7 @@ class TestVoiceJa(unittest.TestCase):
     def test_the_lead_is_male_and_speaks_half_again_faster(self):
         self.assertEqual(voice_ja.CAST["lead"], "青山龍星")
         self.assertTrue(voice_ja.CAST_CORE["lead"].startswith("男声"))
-        self.assertEqual(voice_ja.SPEED["lead"], 1.5)
+        self.assertEqual(voice_ja.SPEED["lead"], 1.25)
         self.assertEqual(voice_ja.clamp_speed("x"), 1.0)
         self.assertEqual(voice_ja.clamp_speed(9), 2.0)
 

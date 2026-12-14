@@ -189,7 +189,7 @@ class TestWiring(unittest.TestCase):
 
     def test_page_shows_the_dispatcher_and_its_state(self):
         h = self.read("web/static/index.html")
-        for n in ('id:"dispatcher"', "POS.dispatcher", "/api/dispatch", "caps_open", "Quân"):
+        for n in ('kind === "dispatcher"', "/api/dispatch", "caps_open"):
             self.assertIn(n, h, n)
 
 

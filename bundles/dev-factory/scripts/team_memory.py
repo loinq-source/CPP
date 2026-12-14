@@ -30,8 +30,18 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-AGENTS = {"lead", "shared", "research-agent", "skill-engineer", "team-architect", "backend-engineer",
-          "frontend-engineer", "qa-validator", "release-engineer", "dispatcher", "mcp-curator", "staff-creator"}
+def _agents() -> set:
+    """lead + shared + the members listed in manifest.json (single source of the cast)."""
+    out = {"lead", "shared"}
+    try:
+        m = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        out |= {a["id"] for a in m.get("agents", []) if isinstance(a, dict) and isinstance(a.get("id"), str)}
+    except Exception:
+        pass
+    return out
+
+
+AGENTS = _agents()
 KINDS = {"lesson", "pitfall", "decision", "fact", "preference"}
 CONFIDENCE = {"verified", "observed", "assumed"}
 MAX_TEXT, MAX_TITLE, INDEX_LINES, INDEX_CHARS = 1500, 90, 40, 5000

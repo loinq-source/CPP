@@ -16,13 +16,28 @@ import re
 import sys
 from pathlib import Path
 
-CURATOR = "mcp-curator"
 ALWAYS = {"chat"}
 READ_ONLY = {"roles", "catalog", "recommend", "status", "report", "connect"}
 LEAD_ONLY = {"approve", "reject", "revoke", "connected", "merge-config"}
 CURATOR_ONLY = {"candidate", "propose"}
 BROKER = re.compile(r"^\s*(?:python3?|py(?:\s+-3)?)\s+scripts[\\/]mcp_broker\.py\b(.*)$", re.S)
 OTHER_OK = re.compile(r"^\s*(?:python3?|py(?:\s+-3)?)\s+scripts[\\/]team_memory\.py\b")
+
+
+def _who(field: str, value: str, default: str):
+    """The id of the team member with kind/duty `value` (config/roster.json); `default` is the id the factory uses when there is no roster.
+    None = this team has nobody in that seat (then only the Lead may do that)."""
+    try:
+        r = json.loads((Path(__file__).resolve().parents[2] / "config" / "roster.json").read_text(encoding="utf-8"))
+        for e in r["cast"]:
+            if isinstance(e, dict) and e.get(field) == value and isinstance(e.get("id"), str):
+                return e["id"]
+        return None
+    except Exception:
+        return default
+
+
+CURATOR = _who("duty", "mcp", "mcp-curator")           # None: this team has no curator, only the Lead proposes
 
 
 def team_root() -> Path:
@@ -42,8 +57,16 @@ def agent_of(ev: dict, agents: set) -> str:
     return ""
 
 
+def team_id() -> str:
+    """The id of the team this hook belongs to (manifest.json), for messages."""
+    try:
+        return str(json.loads((Path(__file__).resolve().parents[2] / "manifest.json").read_text(encoding="utf-8")).get("id") or "team")
+    except Exception:
+        return "team"
+
+
 def block(why: str) -> None:
-    sys.stderr.write(f"BLOCKED by dev-factory MCP gate: {why}\n")
+    sys.stderr.write(f"BLOCKED by {team_id()} MCP gate: {why}\n")
     sys.exit(2)
 
 
@@ -66,17 +89,17 @@ def main() -> None:
         if tool in ("Bash", "PowerShell"):
             cmd = ti.get("command", "") if isinstance(ti, dict) and isinstance(ti.get("command"), str) else ""
             m = BROKER.match(cmd)
-            if agent == CURATOR and re.search(r"[;&|`<>\n\r]|\$\(", cmd):
+            if CURATOR and agent == CURATOR and re.search(r"[;&|`<>\n\r]|\$\(", cmd):
                 block("no command chaining or redirection: one scripts/mcp_broker.py or scripts/team_memory.py command at a time")
             if m:
                 sub = (m.group(1).split() or [""])[0]
                 if sub in LEAD_ONLY:
                     block("only the Lead approves, rejects, revokes or confirms an MCP server; ask the Lead")
-                if sub in CURATOR_ONLY and agent != CURATOR:
+                if sub in CURATOR_ONLY and (not CURATOR or agent != CURATOR):
                     block("only the mcp-curator researches and proposes MCP servers; tell it what you are missing")
                 if sub not in READ_ONLY | LEAD_ONLY | CURATOR_ONLY:
                     block("unknown mcp_broker command")
-            elif agent == CURATOR and not OTHER_OK.match(cmd):
+            elif CURATOR and agent == CURATOR and not OTHER_OK.match(cmd):
                 block("the mcp-curator may run only scripts/mcp_broker.py and scripts/team_memory.py")
             return
         server = server_of(tool)

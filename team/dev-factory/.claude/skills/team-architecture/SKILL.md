@@ -12,10 +12,10 @@ description: Thiết kế cơ cấu Team đầu ra gồm bộ phận, role, mani
 - Chưa có brief; chỉ cần sửa text một role; triển khai code chi tiết.
 
 ## Đầu vào bắt buộc
-`docs/brief.md` đã duyệt; ràng buộc runtime (interactive native hay supervisor); giới hạn tool/MCP.
+`docs/brief.md` và `brief.json` đã duyệt, cùng `results/research/team-<loại>/blueprint.md` đã được Lead duyệt; ràng buộc runtime (interactive native hay supervisor); giới hạn tool/MCP.
 
 ## Các bước
-1. Chọn role tối thiểu đáp ứng brief; với mỗi role ghi lý do tồn tại. Nhóm thành bộ phận chỉ khi có ý nghĩa tổ chức — bộ phận không phải native team lồng.
+1. Cơ cấu gồm **thành viên cốt lõi** (Boss là người dùng, Lead là main session không có file Agent, `dispatcher`, và một thành viên `research`) cộng các role chuyên môn mà lĩnh vực trong brief thực sự cần (tối đa 12 thành viên; không thêm người trùng việc, không ép đủ số lượng). Với mỗi role ghi lý do tồn tại, lấy từ `brief.json` và blueprint đã duyệt (mục 2 của blueprint phải khớp `brief.roles`). Nhóm thành bộ phận chỉ khi có ý nghĩa tổ chức — bộ phận không phải native team lồng.
 2. Xác định đúng **một** Main Session Lead (`team_lead.kind = main-session`); không tạo `agents/leader/`; `agents[]` chỉ gồm teammate.
 3. Viết `manifest.json`: id, version, kind `generated-team`, provenance (factory, job), departments, agents, dependency, validation `NOT_RUN`.
 4. Viết capability matrix: role → Skill, tool, MCP, đường dẫn đọc/ghi; mặc định deny, cấp tối thiểu có lý do.

@@ -37,6 +37,18 @@ say() { case "$LANG_CODE" in vi) printf '%s\n' "$2" ;; ja) printf '%s\n' "$3" ;;
 sayq() { case "$LANG_CODE" in vi) printf '%s' "$2" ;; ja) printf '%s' "$3" ;; *) printf '%s' "$1" ;; esac; }   # a question: no newline
 err() { say "$@" >&2; }
 
+# Voice models are shared by every team on this computer (downloaded once): ~/.claude/agent-team/models/<name>.
+# A pack an older install already put under teams/<id>/models/<name> is reused instead of downloading again.
+voice_home() {
+  local shared="$HOME/.claude/agent-team/models/$1" old
+  if [ ! -e "$shared" ]; then
+    for old in "$HOME"/.claude/agent-team/teams/*/models/"$1"; do
+      if [ -d "$old" ]; then printf '%s' "$old"; return; fi
+    done
+  fi
+  printf '%s' "$shared"
+}
+
 # Language: the flag wins. Otherwise the language remembered in .chat/lang.txt (the web page can switch it) is the default, and when this is a
 # terminal for a normal start one short question lets you pick (Enter keeps the default, so nobody is stuck in a language they cannot read).
 if [ "$LANG_SET" != "1" ]; then
@@ -93,7 +105,8 @@ if [ "$CMD" = "check" ]; then
     [ -f "$f" ] && ok "$f" || no "$f"
   done
   n=$(ls .claude/agents/*.md 2>/dev/null | wc -l | tr -d ' ')
-  [ "$n" = "9" ] && ok "9 teammates in .claude/agents" || no ".claude/agents has $n files (expected 9)"
+  want=$(grep -c '"path": ".claude/agents/' manifest.json 2>/dev/null || true)
+  [ -n "$want" ] && [ "$n" = "$want" ] && ok "$n teammates in .claude/agents" || no ".claude/agents has $n files (manifest.json lists ${want:-?})"
   say "Isolation:" "Cách ly:" "隔離:"
   say "  BLOCKED strict isolation is NOT verified (see docs/SECURITY.md); the team asks you one question before it starts" \
       "  BLOCKED chưa kiểm chứng được cách ly nghiêm ngặt (xem docs/SECURITY.md); team sẽ hỏi bạn một câu trước khi chạy" \
@@ -104,7 +117,7 @@ fi
 if [ "$CMD" = "voice-vi" ]; then
   # Vietnamese voices (VieNeu-TTS) run on this computer. Pinned versions; onnxruntime 1.23.2 because later
   # versions report their use to Microsoft. Installed in the Manager's models folder, removed on purge.
-  VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-vi}"
+  VHOME="${AGENT_TEAM_VOICE_HOME:-$(voice_home voice-vi)}"
   VPY="$(pick_voice_python)" || VPY=""
   if [ -z "$VPY" ]; then
     # No suitable Python (3.10-3.13): get Python 3.12 with uv, kept inside $VHOME (no sudo, no Homebrew, works on Intel Macs).
@@ -147,7 +160,7 @@ fi
 
 if [ "$CMD" = "voice-ja" ] && [ "$VAPP" != "1" ]; then
   # Japanese voice pack: VOICEVOX Core (pinned, SHA-256 checked) + 11 voices, installed into the voice folder after ONE question.
-  VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-ja}"
+  VHOME="${AGENT_TEAM_VOICE_HOME:-$(voice_home voice-ja)}"
   export AGENT_TEAM_VOICE_HOME="$VHOME"
   VPY="$(pick_python)" || { err "ERROR: Python >= 3.10 is required." "LỖI: cần Python từ 3.10 trở lên." "エラー: Python 3.10 以上が必要です。"; exit 21; }
   if [ -f "$VHOME/core/installed.json" ] && [ -f "$VHOME/installed.txt" ]; then
@@ -181,7 +194,7 @@ fi
 
 if [ "$CMD" = "voice-ja" ]; then
   # Japanese voices from the VOICEVOX app you run yourself; we only talk to it on this computer (127.0.0.1).
-  VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-ja}"
+  VHOME="${AGENT_TEAM_VOICE_HOME:-$(voice_home voice-ja)}"
   VPY="$(pick_python)" || { err "ERROR: Python >= 3.10 is required." "LỖI: cần Python từ 3.10 trở lên." "エラー: Python 3.10 以上が必要です。"; exit 21; }
   if AGENT_TEAM_VOICE_HOME="$VHOME/_app" "$VPY" "$HERE/voice/voice_ja.py" check; then
     mkdir -p "$VHOME"

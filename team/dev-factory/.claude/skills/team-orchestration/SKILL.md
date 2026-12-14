@@ -1,6 +1,6 @@
 ---
 name: team-orchestration
-description: Phân công task cho 8 teammate (qua dispatcher), quản lý gate, checkpoint và trạng thái job tạo Team, review kết quả và tổng hợp bàn giao. Dùng cho Lead trong toàn bộ vòng đời một job.
+description: Phân công task cho các teammate (qua dispatcher), quản lý gate, checkpoint và trạng thái job tạo Team, review kết quả và tổng hợp bàn giao. Dùng cho Lead trong toàn bộ vòng đời một job.
 ---
 
 # team-orchestration (Lead)
@@ -16,7 +16,7 @@ description: Phân công task cho 8 teammate (qua dispatcher), quản lý gate, 
 Brief đã duyệt; danh sách role; workspace job; giới hạn đồng thời (`config/defaults.json: max_concurrent_teammates`).
 
 ## Các bước
-1. Nhờ `dispatcher` lập bảng phân công theo thứ tự phụ thuộc: research-agent → skill-engineer → (architect, backend, frontend) → qa-validator → release-engineer, kèm **model cho từng task** (đọc file/quét/tra cứu/tóm tắt luôn `haiku`) và quyền cần mở (`write`, `bash`, `web`). Duyệt bảng này; với mỗi quyền thật sự cần chạy `python3 scripts/team_dispatch.py approve ...` rồi bảo dispatcher `open`. Khi tạo teammate, dùng đúng model trong kế hoạch.
+1. Nhờ `dispatcher` lập bảng phân công theo thứ tự phụ thuộc: research-agent → blueprint của team mới được Lead duyệt (hash ghi vào brief.json) → skill-engineer → (architect, backend, frontend) → qa-validator → release-engineer; team đầu ra luôn có Boss, Lead, dispatcher và research (xem mục Thành viên cốt lõi trong CLAUDE.md), kèm **model cho từng task** (đọc file/quét/tra cứu/tóm tắt luôn `haiku`) và quyền cần mở (`write`, `bash`, `web`). Duyệt bảng này; với mỗi quyền thật sự cần chạy `python3 scripts/team_dispatch.py approve ...` rồi bảo dispatcher `open`. Khi tạo teammate, dùng đúng model trong kế hoạch.
 2. Giao task bằng thông điệp có: mục tiêu, đầu vào (đường dẫn trong workspace), đầu ra mong đợi, giới hạn, tiêu chí xong.
 3. Chia việc đều: ai rảnh thì giao ngay phần việc độc lập, chia task dài thành các task ngắn song song để không ai phải đợi một người; xem `run-team` mục 4a-2. Giữ tối đa N teammate chạy đồng thời; chạy tuần tự khi cần tiết kiệm ngân sách nhưng vẫn tách danh tính trách nhiệm.
 4. Review từng đầu ra theo danh sách tiêu chí nghiệm thu đã lập: có evidence? đúng owner? đúng schema? Không đạt → trả lại đúng role kèm lý do cụ thể và lặp cho tới khi đạt 100%; chỉ giao kết quả cho Sếp khi mọi tiêu chí PASSED. Một role bị trả lại 2 lần cho cùng lỗi → đổi phương án (chia nhỏ, đổi người hoặc ghép đôi, nhờ research-agent/team-architect), xem `run-team` mục 4a.

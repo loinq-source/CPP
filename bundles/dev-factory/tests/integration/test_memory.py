@@ -200,7 +200,7 @@ class TestOfficePersonas(unittest.TestCase):
             self.assertIn("## Tác phong văn phòng", t, f.name)
             self.assertIn("Sếp tổng", t, f.name)
             self.assertIn("không bao giờ thay cho bằng chứng", t, f.name)
-        self.assertIn("Minh Anh", self.read(".claude/skills/run-team/SKILL.md"))
+        self.assertIn("Minh Đức", self.read(".claude/skills/run-team/SKILL.md"))
         self.assertIn('"Sếp tổng"', self.read("CLAUDE.md"))
 
 
@@ -232,7 +232,7 @@ class TestWiring(unittest.TestCase):
             t = self.read(rel)
             self.assertIn("results/memory/inbox", t, rel)
             self.assertIn("scripts/team_memory.py index", t, rel)
-        self.assertEqual(self.read("run-team.sh"), self.read("templates/team/run-team.sh"))
+        self.assertEqual(self.read("run-team.sh"), self.read("templates/team/run-team.sh").replace("@@TEAM_NAME@@", "DEV Factory"))
 
 
 if __name__ == "__main__":

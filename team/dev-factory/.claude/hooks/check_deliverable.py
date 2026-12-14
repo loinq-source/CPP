@@ -13,8 +13,19 @@ import re
 import sys
 from pathlib import Path
 
-ROLES = ("research-agent", "skill-engineer", "team-architect", "backend-engineer",
-         "frontend-engineer", "qa-validator", "release-engineer", "dispatcher", "mcp-curator", "staff-creator")
+def _roles() -> tuple:
+    """The members of this team: manifest.json agents[] (the single source), so a generated team needs no edit here."""
+    try:
+        m = json.loads((Path(__file__).resolve().parents[2] / "manifest.json").read_text(encoding="utf-8"))
+        ids = tuple(a["id"] for a in m.get("agents", []) if isinstance(a, dict) and isinstance(a.get("id"), str))
+        if ids:
+            return ids
+    except Exception:
+        pass
+    return ()
+
+
+ROLES = _roles()
 MAX_RETURNS = 3
 
 

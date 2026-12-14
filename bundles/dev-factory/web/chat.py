@@ -83,8 +83,23 @@ def _fold(x: str) -> str:
     return "".join(c for c in x if unicodedata.category(c) != "Mn").lower()
 
 
+def _roster_names(lang: str) -> dict[str, str]:
+    """lead + members -> first name in `lang`, from config/roster.json ({} when the team has no roster)."""
+    try:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import roster as _r
+        n = _r.names(lang, ROOT)
+    except Exception:
+        return {}
+    return {"lead": n["lead"], **{k: v for k, v in n.items() if k != "lead"}} if "lead" in n else {}
+
+
 def roster(lang: str | None = None) -> dict[str, str]:
     """role id -> first name in the team language (the cast table of .claude/languages/<lang>.md), plus `lead`. Members are the agent files."""
+    code = lang or get_lang()
+    fixed = _roster_names(code)
+    if fixed:                       # config/roster.json is the source of the cast; the language file is only the fallback
+        return fixed
     ids = sorted(p.stem for p in (ROOT / ".claude" / "agents").glob("*.md"))
     names: dict[str, str] = {}
     f = ROOT / ".claude" / "languages" / f"{lang or get_lang()}.md"

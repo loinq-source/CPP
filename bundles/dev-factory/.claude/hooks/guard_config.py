@@ -39,8 +39,16 @@ def own_skills(agent: str) -> list:
     return []
 
 
+def team_id() -> str:
+    """The id of the team this hook belongs to (manifest.json), for messages."""
+    try:
+        return str(json.loads((Path(__file__).resolve().parents[2] / "manifest.json").read_text(encoding="utf-8")).get("id") or "team")
+    except Exception:
+        return "team"
+
+
 def block(why: str) -> None:
-    sys.stderr.write(f"BLOCKED by dev-factory settings: {why}\n")
+    sys.stderr.write(f"BLOCKED by {team_id()} settings: {why}\n")
     sys.exit(2)
 
 

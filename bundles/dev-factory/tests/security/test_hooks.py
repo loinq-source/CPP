@@ -394,5 +394,15 @@ class TestQualityGateAndEntrypoint(unittest.TestCase):
         self.assertIn("Chưa chạy", r.stderr)                    # even the refusal is in the chosen language
 
 
+class TestRoleGlobs(unittest.TestCase):
+    def test_dot_globs_match_hidden_paths(self):
+        sys.path.insert(0, str(HOOKS))
+        from _common import _glob_re
+        for g, path in ((".github/**", ".github/workflows/ci.yml"), (".terraform/**", ".terraform/x"), (".env.*", ".env.prod"),
+                        ("./infra/**", "infra/a"), ("**/*.sqlite", "data/a.sqlite")):
+            self.assertTrue(_glob_re(g).match(path), (g, path))
+        self.assertFalse(_glob_re(".github/**").match("src/a.py"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

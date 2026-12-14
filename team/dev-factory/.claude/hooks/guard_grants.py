@@ -24,6 +24,24 @@ LEAD_ONLY_CMDS = {"approve"}
 SCRIPTS = re.compile(r"^\s*(?:python3?|py(?:\s+-3)?)\s+scripts[\\/](team_dispatch|team_memory|mcp_broker|staff_profiles)\.py\b(.*)$", re.S)
 
 
+def _who(field: str, value: str, default: str):
+    """The id of the team member with kind/duty `value` (config/roster.json); `default` is the id the factory uses when there is no roster.
+    None = this team has nobody in that seat (then only the Lead may do that)."""
+    try:
+        r = json.loads((Path(__file__).resolve().parents[2] / "config" / "roster.json").read_text(encoding="utf-8"))
+        for e in r["cast"]:
+            if isinstance(e, dict) and e.get(field) == value and isinstance(e.get("id"), str):
+                return e["id"]
+        return None
+    except Exception:
+        return default
+
+
+DISPATCHER = _who("kind", "dispatcher", "dispatcher")
+STAFF = _who("duty", "staff", "staff-creator")
+CURATOR = _who("duty", "mcp", "mcp-curator")
+
+
 def team_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
@@ -41,8 +59,16 @@ def chat_dir() -> Path:
     return Path(ws) / ".chat"
 
 
+def team_id() -> str:
+    """The id of the team this hook belongs to (manifest.json), for messages."""
+    try:
+        return str(json.loads((Path(__file__).resolve().parents[2] / "manifest.json").read_text(encoding="utf-8")).get("id") or "team")
+    except Exception:
+        return "team"
+
+
 def block(why: str) -> None:
-    sys.stderr.write(f"BLOCKED by dev-factory capability gate: {why}\n")
+    sys.stderr.write(f"BLOCKED by {team_id()} capability gate: {why}\n")
     sys.exit(2)
 
 
@@ -79,26 +105,26 @@ def main() -> None:
             sub = (m.group(2).split() or [""])[0]
             if sub in LEAD_ONLY_CMDS and agent:
                 block("only the Lead can approve a capability; ask the Lead (the dispatcher opens it afterwards)")
-            if sub not in READ_ONLY_CMDS and sub not in LEAD_ONLY_CMDS and agent and agent != "dispatcher":
+            if sub not in READ_ONLY_CMDS and sub not in LEAD_ONLY_CMDS and agent and agent != DISPATCHER:
                 block("only the dispatcher (or the Lead) sets models and opens or closes capabilities")
         if not agent:
             return                                  # the Lead: not gated here
         cap = CAP_OF.get(tool)
         if not cap:
             return
-        if agent == "dispatcher":
+        if agent == DISPATCHER:
             if cap == "bash" and not (m and (m.group(1) == "team_dispatch" or m.group(1) == "team_memory")):
                 block("the dispatcher may run only scripts/team_dispatch.py and scripts/team_memory.py")
             return
-        if m and m.group(1) == "staff_profiles" and agent and agent != "staff-creator":
+        if m and m.group(1) == "staff_profiles" and agent and agent != STAFF:
             block("only the staff-creator (or the Lead) edits staff profiles")
-        if agent == "staff-creator" and cap == "bash":
+        if STAFF and agent == STAFF and cap == "bash":
             if re.search(r"[;&|`<>\n\r]|\$\(", cmd):
                 block("no command chaining or redirection: one scripts/staff_profiles.py or scripts/team_memory.py command at a time")
             if m and m.group(1) in ("staff_profiles", "team_memory"):
                 return                                  # its own tools; the script itself refuses configuration fields
             block("the staff-creator may run only scripts/staff_profiles.py and scripts/team_memory.py")
-        if agent == "mcp-curator" and cap == "bash":
+        if CURATOR and agent == CURATOR and cap == "bash":
             if m and m.group(1) in ("mcp_broker", "team_memory"):
                 return                                  # its own tools; guard_mcp.py decides which broker subcommands
             block("the mcp-curator may run only scripts/mcp_broker.py and scripts/team_memory.py")

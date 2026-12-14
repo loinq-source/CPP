@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static validator for a dev-factory / generated-team source tree (stdlib only).
+"""Static validator for a factory / generated-team source tree (stdlib only).
 
 Static validation only: it never executes code from the tree and never reads the
 content of secret-looking files (it only reports that they exist).
@@ -7,6 +7,7 @@ Exit code: 0 = no errors, 1 = errors, 2 = usage/IO problem.
 """
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import re
@@ -178,7 +179,188 @@ def validate_settings(root: Path, rep: Report) -> None:
                           f"hook script missing: {cmd[:80]}", rel)
 
 
-def validate(root: Path) -> Report:
+MAX_MEMBERS = 12
+AGENT_KINDS = ("dispatcher", "research", "member")
+
+
+def check_roster(root: Path, ids: list, rep: Report) -> None:
+    """config/roster.json is the single source of the cast: its members must be exactly the manifest agents (= the agent files)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import roster as roster_mod
+    for p in roster_mod.validate(roster_mod.load(root), [i for i in ids if isinstance(i, str)], MAX_MEMBERS):
+        rep.check(False, "ROSTER", p, "config/roster.json")
+    rep.checks += 1
+
+
+BLUEPRINT_HEADING = re.compile(r"(?m)^##[ \t]*([0-9]+)[.)]")
+FACTORY_ONLY = ("skill-engineer", "team-architect", "backend-engineer", "frontend-engineer", "qa-validator", "release-engineer",
+                "staff-creator", "mcp-curator", "team-brief", "team-architecture", "team-orchestration", "team-packaging",
+                "agent-authoring", "role-skill-design", "skill-authoring", "runtime-integration", "agent-skill-validation",
+                "team-ui-development")
+STATIC_SKILLS = ("work-dispatch", "cost-and-access", "run-team")     # copied from the factory on purpose: not clone-checked
+CLONE_LIMIT = 0.5                                                      # shingle Jaccard against any factory skill
+STOP = {"team", "with", "from", "that", "this", "your", "have", "will", "into", "dịch", "cho", "của", "và", "các", "những", "trong", "service"}
+
+
+def blueprint_problems(text: str, role_ids: list) -> list:
+    """Problems of a blueprint (8 numbered sections in order; the role table of section 2 equals the brief's roles). Empty = fine."""
+    out = []
+    marks = [(int(m.group(1)), m.start()) for m in BLUEPRINT_HEADING.finditer(text)]
+    if [n for n, _ in marks] != list(range(1, 9)):
+        return [f"blueprint must have exactly sections 1..8 in order (found {[n for n, _ in marks]})"]
+    sec2 = text[marks[1][1]:marks[2][1]]
+    ids = []
+    for ln in sec2.splitlines():
+        if not ln.strip().startswith("|"):
+            continue
+        cell = ln.strip().strip("|").split("|")[0].strip().strip("`").strip()
+        if not cell or set(cell) <= set("-: ") or cell.lower() in ("id", "role", "role id"):
+            continue
+        ids.append(cell)
+    if sorted(ids) != sorted(role_ids):
+        out.append(f"blueprint section 2 role table {sorted(ids)} differs from the brief roles {sorted(role_ids)}")
+    return out
+
+
+def domain_terms(brief: dict) -> set:
+    toks = re.findall(r"[^\W_]{4,}", str(brief.get("domain", "")).lower())
+    return {t for t in toks if t not in STOP} | {str(x).lower() for x in brief.get("domain_terms", []) if isinstance(x, str) and x.strip()}
+
+
+def _shingles(text: str) -> set:
+    w = re.findall(r"\w+", text.lower())
+    return {" ".join(w[i:i + 3]) for i in range(max(len(w) - 2, 0))}
+
+
+def similarity(a: str, b: str) -> float:
+    x, y = _shingles(a), _shingles(b)
+    return len(x & y) / len(x | y) if x and y else 0.0
+
+
+def check_sources(root: Path, rep: Report) -> None:
+    files = sorted((root / "research").glob("*/sources.json")) if (root / "research").is_dir() else []
+    rep.check(bool(files), "GEN_SOURCES", "research/<id>/sources.json is required (the research member's dated sources)", "research")
+    today = datetime.date.today() + datetime.timedelta(days=1)
+    for f in files:
+        rel = f.relative_to(root).as_posix()
+        data = load_json(f, rep, "GEN_SOURCES")
+        items = data.get("sources") if isinstance(data, dict) else data
+        if not rep.check(isinstance(items, list) and items, "GEN_SOURCES", "sources.json must be a non-empty list (or {sources: [...]})", rel):
+            continue
+        for i, it in enumerate(items):
+            ok = isinstance(it, dict) and re.match(r"^https?://\S+$", str(it.get("url", ""))) and str(it.get("provider", "")).strip() != ""
+            acc = None
+            try:
+                acc = datetime.date.fromisoformat(str(it.get("accessed", ""))) if isinstance(it, dict) else None
+            except ValueError:
+                acc = None
+            ok = ok and acc is not None and acc <= today
+            ok = ok and (it.get("claims") or it.get("status") == "unreachable")
+            rep.check(bool(ok), "GEN_SOURCES", f"source #{i}: needs url (http/https), provider, accessed (YYYY-MM-DD, not in the future) and claims", rel)
+
+
+def check_guards(root: Path, ids: set, rep: Report) -> None:
+    g = load_json(root / "config" / "guards.json", rep, "GEN_GUARDS")
+    roles = g.get("roles") if isinstance(g, dict) else None
+    if not rep.check(isinstance(roles, dict), "GEN_GUARDS", "config/guards.json needs a 'roles' object", "config/guards.json"):
+        return
+    for k, v in roles.items():
+        rep.check(k == "*" or k in ids, "GEN_GUARDS", f"guards role {k!r} is not an agent of this team", "config/guards.json")
+        rep.check(isinstance(v, list) and all(isinstance(x, str) and x.strip() and ".." not in x.split("/") and not x.startswith(("/", "~")) for x in v),
+                  "GEN_GUARDS", f"guards for {k!r} must be relative globs", "config/guards.json")
+
+
+def check_domain(root: Path, manifest: dict, brief: dict, factory, rep: Report) -> None:
+    """Domain understanding: the role skills speak about THIS team's domain, are not clones of the factory's, and carry no factory leftovers."""
+    terms = domain_terms(brief)
+    agents = [a for a in manifest.get("agents", []) if isinstance(a, dict)]
+    ids = {a.get("id") for a in agents}
+    sk_root = root / ".claude" / "skills"
+    owned: dict[str, str] = {}
+    for a in agents:
+        f = root / ".claude" / "agents" / f"{a.get('id')}.md"
+        fm, body = parse_frontmatter(f.read_text(encoding="utf-8")) if f.is_file() else (None, "")
+        if fm is None:
+            continue
+        for sid in [x.strip() for x in fm.get("skills", "").split(",") if x.strip()]:
+            owned[sid] = a.get("id")
+        if a.get("kind") != "dispatcher":
+            low = (fm.get("description", "") + body).lower()
+            rep.check(any(t in low for t in terms) or not terms, "GEN_DOMAIN", f"agent {a.get('id')} never mentions the team's domain terms", f".claude/agents/{f.name}")
+    leak = [w for w in FACTORY_ONLY if w not in ids]
+    fskills = {}
+    if factory and (Path(factory) / ".claude" / "skills").is_dir():
+        for d in sorted((Path(factory) / ".claude" / "skills").iterdir()):
+            if (d / "SKILL.md").is_file() and d.name not in STATIC_SKILLS:
+                fskills[d.name] = (d / "SKILL.md").read_text(encoding="utf-8")
+    for d in sorted(sk_root.iterdir()) if sk_root.is_dir() else []:
+        md = d / "SKILL.md"
+        if d.name in STATIC_SKILLS or not md.is_file():
+            continue
+        tx = md.read_text(encoding="utf-8")
+        rel = f".claude/skills/{d.name}/SKILL.md"
+        if owned.get(d.name) is not None and terms:
+            rep.check(any(t in tx.lower() for t in terms), "GEN_DOMAIN", f"skill {d.name} mentions none of the domain terms {sorted(terms)[:6]}", rel)
+        for fname, ftx in fskills.items():
+            sim = similarity(tx, ftx)
+            rep.check(sim < CLONE_LIMIT, "GEN_CLONE", f"skill {d.name} is a near copy of factory skill {fname} (similarity {sim:.2f} >= {CLONE_LIMIT})", rel)
+        hit = [w for w in leak if re.search(r"(?<![\w-])" + re.escape(w) + r"(?![\w-])", tx)]
+        rep.check(not hit, "GEN_LEAK", f"skill {d.name} names factory-only members or skills: {hit}", rel)
+    for a in agents:
+        if a.get("kind") == "dispatcher":
+            continue
+        f = root / ".claude" / "agents" / f"{a.get('id')}.md"
+        if f.is_file():
+            tx = f.read_text(encoding="utf-8")
+            hit = [w for w in leak if re.search(r"(?<![\w-])" + re.escape(w) + r"(?![\w-])", tx)]
+            rep.check(not hit, "GEN_LEAK", f"agent {a.get('id')} names factory-only members or skills: {hit}", f".claude/agents/{f.name}")
+
+
+def validate_generated(root: Path, manifest: dict, rep: Report, factory=None) -> None:
+    """Checks that only a generated team must pass: the mandatory members and the shared team platform (voice, page, gate, entry)."""
+    agents = [a for a in manifest.get("agents", []) if isinstance(a, dict)]
+    kinds = [a.get("kind") for a in agents]
+    for a in agents:
+        rep.check(a.get("kind") in AGENT_KINDS, "GEN_KIND", f"agent kind must be one of {AGENT_KINDS}", str(a.get("id")))
+    for need in ("dispatcher", "research"):
+        rep.check(kinds.count(need) == 1, "GEN_MANDATORY", f"exactly one agent of kind '{need}' is mandatory", "manifest.json")
+    rep.check(len(agents) <= MAX_MEMBERS, "GEN_SIZE", f"team size limit is {MAX_MEMBERS} members", "manifest.json")
+    for lg in ("vi", "en", "ja"):
+        rep.check((root / ".claude" / "languages" / f"{lg}.md").is_file(), "GEN_LANGUAGE", f"language file {lg}.md missing", ".claude/languages")
+    s = load_json(root / ".claude" / "team.settings.json", rep, "SETTINGS")
+    wired = "guard_grants.py" in json.dumps(s) if isinstance(s, dict) else False
+    rep.check(wired and (root / ".claude" / "hooks" / "guard_grants.py").is_file(), "GEN_GRANTS",
+              "guard_grants.py must be wired in team.settings.json and present", ".claude/team.settings.json")
+    for rel in ("voice/voice_vi.py", "voice/voice_ja.py", "web/server.py", "web/chat.py", "web/static/index.html",
+                "scripts/team_dispatch.py", "scripts/team_memory.py"):
+        rep.check((root / rel).is_file(), "GEN_PLATFORM", "file of the shared team platform is missing", rel)
+    cat = load_json(root / "config" / "mcp-catalog.json", rep, "MCP_CATALOG")
+    if isinstance(cat, dict):
+        ids = {a.get("id") for a in agents}
+        rep.check(set(cat.get("roles", {})) == ids, "GEN_MCP_ROLES", "config/mcp-catalog.json roles must be exactly this team's agents", "config/mcp-catalog.json")
+    vc = load_json(root / "voice" / "cast.json", rep, "GEN_VOICE_CAST")
+    if isinstance(vc, dict):
+        want = {a.get("id") for a in agents} | {"lead"}
+        for key in ("vi", "ja_core", "ja_app"):
+            have = set(vc.get(key, {})) if isinstance(vc.get(key), dict) else set()
+            rep.check(want <= have, "GEN_VOICE_CAST", f"voice/cast.json '{key}' needs a voice for the Lead and every agent", "voice/cast.json")
+    bj = load_json(root / "docs" / "brief.json", rep, "GEN_BRIEF")
+    if isinstance(bj, dict):
+        rep.check(bool(str(bj.get("domain", "")).strip()) and isinstance(bj.get("research_questions"), list) and len(bj["research_questions"]) >= 3,
+                  "GEN_BRIEF", "docs/brief.json needs a domain and at least 3 research_questions", "docs/brief.json")
+        check_domain(root, manifest, bj, factory, rep)
+    ids = {a.get("id") for a in agents}
+    bp = root / "docs" / "blueprint.md"
+    if rep.check(bp.is_file(), "GEN_BLUEPRINT", "docs/blueprint.md (the approved blueprint) is missing", "docs/blueprint.md"):
+        for pr in blueprint_problems(bp.read_text(encoding="utf-8"), [i for i in ids if isinstance(i, str)]):
+            rep.check(False, "GEN_BLUEPRINT", pr, "docs/blueprint.md")
+    check_sources(root, rep)
+    check_guards(root, ids, rep)
+    rs = root / "run-team.sh"
+    rep.check(rs.is_file() and os.access(rs, os.X_OK), "GEN_ENTRY_EXEC", "run-team.sh must be executable", "run-team.sh")
+
+
+def validate(root: Path, factory=None) -> Report:
     rep = Report()
     root = root.resolve()
     if not rep.check(root.is_dir(), "ROOT", "source path is not a directory", str(root)):
@@ -228,8 +410,11 @@ def validate(root: Path) -> Report:
         if manifest.get("kind") == "factory":
             expected = {"research-agent", "skill-engineer", "team-architect", "backend-engineer",
                         "frontend-engineer", "qa-validator", "release-engineer", "dispatcher", "mcp-curator", "staff-creator"}
-            rep.check(manifest.get("id") == "dev-factory" and set(ids) == expected and len(ids) == 10,
+            rep.check(set(ids) == expected and len(ids) == 10,
                       "FACTORY_ROLES", "factory must have exactly the 10 defined teammates (7 specialists + the dispatcher + the mcp-curator + the staff-creator, added by the user's decision)")
+        check_roster(root, ids, rep)
+        if manifest.get("kind") == "generated-team":
+            validate_generated(root, manifest, rep, factory)
         diff = sorted(set(ids) ^ {f.stem for f in agent_files})
         rep.check(not diff, "MANIFEST_DIRS", f"manifest agents and .claude/agents differ: {diff}")
         v = manifest.get("validation") or {}
@@ -269,14 +454,14 @@ def validate(root: Path) -> Report:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2:
-        print("usage: validate_team.py <source-path>", file=sys.stderr)
+    if len(argv) not in (2, 3):
+        print("usage: validate_team.py <source-path> [<factory-path>]", file=sys.stderr)
         return 2
     root = Path(argv[1])
     if not root.exists():
         print(f"not found: {root}", file=sys.stderr)
         return 2
-    rep = validate(root)
+    rep = validate(root, Path(argv[2]) if len(argv) == 3 else None)
     print(json.dumps(rep.as_dict(), ensure_ascii=False, indent=2))
     return 1 if rep.errors else 0
 

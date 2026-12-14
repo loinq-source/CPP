@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Localhost page for a running Factory session: live events + the team chat. Stdlib only.
 Security: binds 127.0.0.1 only, per-run random token (header or ?t=), Host check, Origin check (POST requires a matching Origin),
-GET everywhere (incl. /api/usage: plan usage percent + reset time) except two writes: POST /api/chat {"text"} puts a message in the team chat (<= 4000 chars), and
+GET everywhere (incl. /api/roster: the cast of the team, /api/usage: plan usage percent + reset time) except two writes: POST /api/chat {"text"} puts a message in the team chat (<= 4000 chars), and
 POST /api/config switches one Skill / MCP server of one agent on or off (names must exist; see config.py), and
 POST /api/lang {"lang": "vi"|"en"|"ja"} switches the team language, and
 POST /api/skill {"action": "save"|"create", ...} edits a Skill's SKILL.md or adds a new Skill for one member (rules in skills_edit.py: only
@@ -124,6 +124,18 @@ def models_state(b: Path) -> dict:
     except Exception:
         task = {}
     return {"lead": lead, "agents": out, "task": {a: t for a, t in task.items() if isinstance(t, str) and re.fullmatch(r"[a-z]{3,10}", t)}}
+
+
+def roster_state() -> dict:
+    """The cast of this team (config/roster.json) for the page: the one source of who sits where, names, colours and titles in vi/en/ja.
+    Names and looks only: the voices stay on the computer (voice/ reads the roster itself)."""
+    sys.path.insert(0, str(config.ROOT / "scripts"))
+    import roster as _roster
+    r = _roster.load(config.ROOT)
+    if r is None:
+        return {"team_id": "", "cast": []}
+    keep = ("id", "kind", "colour", "seat", "names", "titles", "gender", "age")
+    return {"team_id": str(r.get("team_id") or ""), "cast": [{k: e[k] for k in keep if k in e} for e in _roster.cast(config.ROOT)]}
 
 
 def memory_summary() -> dict:
@@ -254,6 +266,10 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 if not self._authorized():
                     return self._deny()
                 self._json(updates.state())
+            elif path == "/api/roster":
+                if not self._authorized():
+                    return self._deny()
+                self._json(roster_state())
             elif path == "/api/memory":
                 if not self._authorized():
                     return self._deny()
