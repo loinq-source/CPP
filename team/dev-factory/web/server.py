@@ -4,6 +4,8 @@ Security: binds 127.0.0.1 only, per-run random token (header or ?t=), Host check
 GET everywhere (incl. /api/usage: plan usage percent + reset time) except two writes: POST /api/chat {"text"} puts a message in the team chat (<= 4000 chars), and
 POST /api/config switches one Skill / MCP server of one agent on or off (names must exist; see config.py), and
 POST /api/lang {"lang": "vi"|"en"|"ja"} switches the team language, and
+POST /api/skill {"action": "save"|"create", ...} edits a Skill's SKILL.md or adds a new Skill for one member (rules in skills_edit.py: only
+.claude/skills/<name>/SKILL.md and the member's skills: line; frontmatter limited to name + description; old version backed up), and
 POST /api/restart restarts the Lead's Claude Code session (only the `claude` child of the run-team.sh shell that started this page; run-team.sh then
 starts a fresh one; nothing else is signalled), and
 POST /api/mcp {"action": "connect"|"toggle"|"disconnect", "server"} connects, switches or removes one MCP server of the vetted catalog
@@ -28,6 +30,7 @@ from urllib.parse import parse_qs, urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import chat  # noqa: E402
 import config  # noqa: E402
+import skills_edit  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_BODY = 16_384
@@ -205,6 +208,13 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 if not self._authorized():
                     return self._deny()
                 self._json(team_dispatch.status(chat_dir or chat.box()))
+            elif path == "/api/skill":
+                if not self._authorized():
+                    return self._deny()
+                try:
+                    return self._json(skills_edit.read(config.ROOT, (parse_qs(urlparse(self.path).query).get("name") or [""])[0]))
+                except (OSError, skills_edit.SkillError) as e:
+                    return self._deny(400, str(e)[:120])
             elif path == "/api/usage":
                 if not self._authorized():
                     return self._deny()
@@ -231,12 +241,23 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 n = 0
             raw = self.rfile.read(min(n, 1 << 20)) if n else b""
             route = urlparse(self.path).path
-            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart"):
+            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart", "/api/skill"):
                 return self._deny(405, "read-only")
             if not self._authorized(need_origin=True):
                 return self._deny()
             if not 0 < n <= MAX_BODY:
                 return self._deny(413, "bad size")
+            if route == "/api/skill":
+                try:
+                    req = json.loads(raw)
+                    act = req.get("action")
+                    if act == "save":
+                        return self._json(skills_edit.save(config.ROOT, chat_dir or chat.box(), req.get("name"), req.get("text")))
+                    if act == "create":
+                        return self._json(skills_edit.create(config.ROOT, chat_dir or chat.box(), req.get("agent"), req.get("name"), req.get("text")))
+                    return self._deny(400, "unknown action")
+                except (ValueError, TypeError, AttributeError, OSError, skills_edit.SkillError) as e:
+                    return self._deny(400, str(e)[:240])
             if route == "/api/restart":
                 code, body = restart_lead(chat_dir or chat.box())
                 return self._json(body) if code == 200 else self._deny(code, body["error"])
