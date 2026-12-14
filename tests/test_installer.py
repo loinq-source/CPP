@@ -383,6 +383,7 @@ class TestUninstall(Base):
         self.assertTrue(text.startswith("---\nname: run-team\n"))
         self.assertIn("agent-team\" run dev-factory", text)
         self.assertIn("không chạy team trong phiên", text)
+        self.assertIn(".claude/skills/run-team/SKILL.md", text)       # inside a team folder it defers to the Lead's own skill
         uninstall_factory(self.home, confirm=lambda p: True, environ={})
         self.assertFalse(f.exists())                               # ours and unchanged: removed with the team
         self.assertFalse(f.parent.exists())
