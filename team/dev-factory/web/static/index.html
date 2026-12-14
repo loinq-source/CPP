@@ -91,7 +91,7 @@ header b{margin-right:4px}.pill{margin-right:auto}
 .btn2{background:#f1f5f9;color:var(--ink);border:1px solid var(--line);padding:6px 14px}.btn2.danger{color:#b91c1c;border-color:#fecaca;background:#fef2f2}.btn1{padding:7px 18px}
 #mcpb .err{color:#dc2626;font-size:12px;min-height:16px}
 @media(max-width:700px){#cfgp{grid-template-columns:1fr}#cfgl{flex-direction:row;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}}
-#mn{position:relative}#mnb{background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:3px 13px;font-size:18px;line-height:1.2;color:var(--ink);font-weight:600}#mnb:hover{background:#e2e8f0}
+#mn{position:relative}#mnb{background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:6px 12px;line-height:1;color:var(--ink);font-weight:600}#mnb:hover{background:#e2e8f0}
 #mnl{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:190px;flex-direction:column;gap:2px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(30,41,59,.15)}
 #mn.open #mnl{display:flex}#mnl button{width:100%;justify-content:flex-start;text-align:left;border:0;border-radius:10px;background:transparent;padding:8px 12px;font-weight:500}#mnl button:hover{background:#e2e8f0}#mnl #rsbtn:hover{background:#fee2e2}
 
@@ -108,12 +108,12 @@ header b{margin-right:4px}.pill{margin-right:auto}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,.35)}50%{box-shadow:0 0 0 6px rgba(37,99,235,0)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-header{animation:fadeDown .45s ease both}#stage,aside{animation:fadeIn .6s ease .1s both}
+header{animation:fadeDown .45s ease both;position:relative;z-index:30}#stage,aside{animation:fadeIn .6s ease .1s both}
 button,.pill span,#mnb,#tg,#vc,#rsbtn{transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease,filter .18s ease}
 button:not(:disabled):hover{transform:translateY(-1px)}button:not(:disabled):active{transform:translateY(0) scale(.96)}
 #tg{position:relative;padding:6px 10px}#tg svg{display:block;transition:transform .25s ease}#tg:hover svg{transform:scale(1.15) rotate(-6deg)}#tg[aria-pressed="false"]{background:#e2e8f0;color:var(--soft)}#tg[aria-pressed="true"]{background:#2563eb;border-color:#2563eb;color:#fff}
 #tg .dot{position:absolute;top:-5px;right:-5px}#tg .dot.pop{animation:badgePop .4s ease}
-#mnb{transition:transform .25s ease,background-color .18s ease}#mn.open #mnb{background:#e2e8f0;transform:rotate(90deg)}
+#mnb{transition:transform .25s ease,background-color .18s ease}#mn.open #mnb{background:#e2e8f0}#mnb svg{display:block;transition:transform .25s ease}#mn.open #mnb svg{transform:scale(.9)}#mnb:hover svg line{stroke:#2563eb}#mnb svg line{transition:stroke .18s ease,transform .25s ease;transform-origin:center}#mn.open #mnb svg line:nth-child(1){transform:translateY(5px) rotate(45deg)}#mn.open #mnb svg line:nth-child(2){opacity:0}#mn.open #mnb svg line:nth-child(3){transform:translateY(-5px) rotate(-45deg)}
 #mn.open #mnl{animation:menuIn .22s cubic-bezier(.2,.9,.3,1.2);transform-origin:top right}#mn.open #mnl>*{animation:itemIn .28s ease both}
 #mn.open #mnl>:nth-child(1){animation-delay:.03s}#mn.open #mnl>:nth-child(2){animation-delay:.07s}#mn.open #mnl>:nth-child(3){animation-delay:.11s}
 #mnl button{transition:background-color .15s ease,padding-left .15s ease}#mnl button:hover{padding-left:16px;transform:none}
@@ -130,7 +130,7 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 <div id="vw" role="group" aria-label="View"></div>
 <div id="lg" role="group" aria-label="Language"></div>
 <button id="vc" type="button" aria-pressed="false"></button>
-<div id="mn"><button id="mnb" type="button" aria-haspopup="menu" aria-expanded="false"></button><div id="mnl" role="menu">
+<div id="mn"><button id="mnb" type="button" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button><div id="mnl" role="menu">
 <button id="rsbtn" type="button"></button>
 <button id="mcpbtn" type="button" aria-haspopup="dialog"></button>
 <button id="cfgbtn" type="button" aria-haspopup="dialog"></button>
@@ -491,7 +491,7 @@ function card(){ const c = $("card"); if (!picked){ c.style.display = "none"; re
   for (const e of st.last.slice(-8).reverse()){ const li = document.createElement("li"); li.textContent = (e.at || "").slice(11, 19) + " " + (e.tool || "") + " " + (e.target || ""); ul.appendChild(li); } }
 
 /* ---------- data + chat ---------- */
-function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; if ($("vw")) $("vw").setAttribute("aria-label", L.view_t); $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("tlr")) drawTl(); if ($("mcpbtn") && mcpLang !== lang){ mcpLang = lang; drawMcp(); } if ($("lg")) drawLang(); if ($("rsbtn")) $("rsbtn").textContent = L.rs; $("mnb").textContent = "☰"; $("mnb").title = ({vi: "Menu", en: "Menu", ja: "メニュー"})[lang]; $("mnb").setAttribute("aria-label", $("mnb").title); drawUsage(); }
+function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; if ($("vw")) $("vw").setAttribute("aria-label", L.view_t); $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("tlr")) drawTl(); if ($("mcpbtn") && mcpLang !== lang){ mcpLang = lang; drawMcp(); } if ($("lg")) drawLang(); if ($("rsbtn")) $("rsbtn").textContent = L.rs; $("mnb").title = ({vi: "Menu", en: "Menu", ja: "メニュー"})[lang]; $("mnb").setAttribute("aria-label", $("mnb").title); drawUsage(); }
 let wordsFor = null;   // words() rebuilds many controls: run it only when the language changes, not on every poll (that made the page flicker)
 let disp = {models: {}, grants: {}};
 async function loadDispatch(){ try { const r = await fetch("/api/dispatch", {headers: {"X-Token": tok}}); if (r.ok){ disp = await r.json(); card(); } } catch (e) {} }
