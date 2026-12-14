@@ -40,6 +40,9 @@ Kiểm tra theo thứ tự:
 3. Lead có thể đang chuẩn hóa yêu cầu thành brief và chờ bạn duyệt trong chat.
 4. Cửa sổ terminal của team còn mở không? Khi nó đóng, máy chủ web dừng theo.
 
+### `VOICEVOX is not reachable` khi chạy `voice-ja`
+VOICEVOX chưa chạy, hoặc chạy ở cổng khác. Bật ứng dụng VOICEVOX (hoặc Docker/engine) rồi chạy lại. Cổng khác 50021: đặt `AGENT_TEAM_VOICEVOX_URL=http://127.0.0.1:<cổng>`. Địa chỉ không phải máy này bị từ chối có chủ đích. Xem [USAGE.md](USAGE.md).
+
 ### Không thấy đường nét đứt giữa các agent
 Đường nối chỉ hiện khi hai agent **thật sự** trao đổi (công cụ `SendMessage`, hoặc Lead giao việc cho teammate) trong 15 giây gần nhất. Team đang chờ việc thì không có đường nào. Xem bảng "Sự kiện thật": có dòng `SendMessage` hoặc `Agent` là có trao đổi. Các sự kiện ghi trước khi cập nhật không có thông tin người nhận nên không vẽ được.
 

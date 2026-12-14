@@ -83,12 +83,21 @@ Team còn **ghi nhớ bài học** vào `results/memory/` khi làm việc; ghi n
 Chạy trong thư mục team (`<workspace>/dev-factory/`):
 
 ```bash
-./run-team.sh check        # cho biết còn thiếu gì
-./run-team.sh --en         # mở team bằng tiếng Anh (--vi, --ja tương tự)
-./run-team.sh voice-vi     # cài giọng đọc tiếng Việt (hỏi xác nhận, tải khoảng 1,2 GB)
+bash run-team.sh check        # cho biết còn thiếu gì
+bash run-team.sh --en         # mở team bằng tiếng Anh (--vi, --ja tương tự)
+bash run-team.sh voice-vi     # cài giọng đọc tiếng Việt (hỏi xác nhận, tải khoảng 1,2 GB)
+bash run-team.sh voice-ja     # đăng ký giọng đọc tiếng Nhật VOICEVOX (không tải gì, xem dưới)
 ```
 
-Giọng đọc tiếng Việt là tùy chọn và tách khỏi nút "Giọng nói" trên trang web (nút đó dùng giọng của trình duyệt). Xem [team/dev-factory/voice/README.md](../team/dev-factory/voice/README.md).
+### Giọng đọc tiếng Nhật (VOICEVOX)
+
+VOICEVOX là một chương trình riêng, bạn tự bật; bộ cài **không tải gì** về. Cách làm:
+
+1. Bật VOICEVOX bằng một trong ba cách: ứng dụng ([voicevox.hiroshiba.jp](https://voicevox.hiroshiba.jp/)), Docker (`docker run --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest`) hoặc engine rời ([VOICEVOX/voicevox_engine](https://github.com/VOICEVOX/voicevox_engine)). Nó lắng nghe ở `127.0.0.1:50021`.
+2. Chạy `bash run-team.sh --ja voice-ja`. Lệnh kiểm tra engine, liệt kê giọng của team tìm thấy, in dòng credit rồi ghi nhận; kiểm tra `voice` của Manager cho tiếng Nhật chuyển sang `PASSED`. Engine không trả lời thì không ghi gì và lệnh chỉ cách bật.
+3. Dùng giọng nào cũng **phải ghi credit**, ví dụ `VOICEVOX:九州そら`, và mỗi nhân vật có điều khoản riêng: https://voicevox.hiroshiba.jp/term/.
+
+Các giọng đọc cục bộ (tiếng Việt, tiếng Nhật) là tùy chọn và tách khỏi nút "Giọng nói" trên trang web (nút đó dùng giọng của trình duyệt). Xem [team/dev-factory/voice/README.md](../team/dev-factory/voice/README.md). Giọng tiếng Nhật mới thử với engine giả, **chưa thử với VOICEVOX thật**.
 
 ## Nguồn
 
@@ -96,6 +105,7 @@ Giọng đọc tiếng Việt là tùy chọn và tách khỏi nút "Giọng nó
 - Trang web (chat, 2D/3D, thanh thời gian, đường truyền tin, đa ngôn ngữ, giọng nói): [team/dev-factory/web/static/index.html](../team/dev-factory/web/static/index.html), [team/dev-factory/web/server.py](../team/dev-factory/web/server.py)
 - Ghi người nhận tin cho đường truyền tin (chỉ tên, không có nội dung): [team/dev-factory/.claude/hooks/audit_log.py](../team/dev-factory/.claude/hooks/audit_log.py)
 - Cài đặt agent, MCP, ngôn ngữ: [docs/ARCHITECTURE.md](ARCHITECTURE.md) (các mục "Agent settings", "Language switch")
+- Giọng đọc cục bộ: [team/dev-factory/voice/README.md](../team/dev-factory/voice/README.md), [team/dev-factory/voice/voice_ja.py](../team/dev-factory/voice/voice_ja.py); VOICEVOX: https://voicevox.hiroshiba.jp/ , https://github.com/VOICEVOX/voicevox_engine
 - Đội ngũ 9 teammate: [team/dev-factory/manifest.json](../team/dev-factory/manifest.json); quy trình tạo team: [team/dev-factory/docs/WORKFLOW.md](../team/dev-factory/docs/WORKFLOW.md)
 - Bộ nhớ của team: [docs/ARCHITECTURE.md](ARCHITECTURE.md) (mục "Team memory")
 - Hộp thoại quyền của Claude Code: https://code.claude.com/docs/en/overview

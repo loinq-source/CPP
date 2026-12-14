@@ -332,14 +332,20 @@ def default_checks(ctx: dict) -> list[dict]:
             add("claude_cli", True, "FAILED", f"{type(e).__name__}")
             add("claude_auth", True, "CONFIG_REQUIRED", "auth status unavailable")
 
-    # VieNeu-TTS (vi; en via its code-switching) is installed by `run-team.sh voice-vi` into <instance>/models/voice-vi.
+    # VieNeu-TTS (vi; en via its code-switching) is installed by `run-team.sh voice-vi` into <instance>/models/voice-vi; Japanese uses VOICEVOX (see below).
     # PASSED only when the install finished (installed.txt) and its venv interpreter exists; quality is not judged here.
     vdir = ctx["paths"].models / "voice-vi"
     vpy = [vdir / "venv" / "Scripts" / "python.exe", vdir / "venv" / "bin" / "python"]
     ok = ctx["locale"] in ("vi", "en") and (vdir / "installed.txt").is_file() and any(p.is_file() for p in vpy)
-    add("voice", True, "PASSED" if ok else "CONFIG_REQUIRED",
-        f"voice engine for '{ctx['locale']}' " + ("installed (VieNeu-TTS, local)" if ok else
-            "not installed; run `./run-team.sh voice-vi`" if ctx["locale"] in ("vi", "en") else "has no engine (deferred)"))
+    if ctx["locale"] == "ja":   # VOICEVOX is a program the user runs; it is registered by `run-team.sh voice-ja` once the engine answered
+        ok = (ctx["paths"].models / "voice-ja" / "installed.txt").is_file()
+        add("voice", True, "PASSED" if ok else "CONFIG_REQUIRED",
+            "voice engine for 'ja' " + ("registered (VOICEVOX, local; start it before the team speaks)" if ok else
+                "not registered; start VOICEVOX, then run `./run-team.sh voice-ja`"))
+    else:
+        add("voice", True, "PASSED" if ok else "CONFIG_REQUIRED",
+            f"voice engine for '{ctx['locale']}' " + ("installed (VieNeu-TTS, local)" if ok else
+                "not installed; run `./run-team.sh voice-vi`"))
     web = (rel / "web" / "server.py").is_file() and (rel / "web" / "static" / "index.html").is_file()   # the localhost page shipped with the team (no build step)
     add("web_app", True, "PASSED" if web else "CONFIG_REQUIRED", "team web page " + ("bundled (localhost, no build needed)" if web else "missing"))
     mcp = read_json(rel / "mcp" / "servers.json", {"servers": []})

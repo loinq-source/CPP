@@ -70,7 +70,7 @@ Lệnh `agent-team` của Manager nằm ở `~/.claude/agent-team/manager/bin/ag
 | Trạng thái | Ý nghĩa |
 |---|---|
 | `READY` | Mọi kiểm tra bắt buộc đạt, mở team bình thường |
-| `CONFIG_REQUIRED` | Còn thứ cần cấu hình (đăng nhập Claude, giọng nói, kiểm chứng cách ly) |
+| `CONFIG_REQUIRED` | Còn thứ cần cấu hình (đăng nhập Claude, giọng nói, kiểm chứng cách ly). Giọng nói tiếng Việt: `bash run-team.sh voice-vi`; tiếng Nhật: bật VOICEVOX rồi `bash run-team.sh --ja voice-ja` (xem [USAGE.md](USAGE.md)) |
 | `ERROR` | Có kiểm tra bắt buộc thất bại; xem file bằng chứng trong `~/.claude/agent-team/logs/` rồi chạy lại bộ cài hoặc chọn `[4]` |
 
 Hiện nay team **chưa thể đạt `READY`**, vì lớp cách ly nghiêm ngặt (sandbox) chưa được kiểm chứng. Đây là hành vi đúng theo thiết kế. Team vẫn mở được ở chế độ **chạy thử** có cảnh báo, xem [USAGE.md](USAGE.md) và [SECURITY.md](SECURITY.md).

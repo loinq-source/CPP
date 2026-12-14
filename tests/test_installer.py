@@ -182,6 +182,23 @@ class TestInstall(Base):
         self.assertEqual(voice(False), "CONFIG_REQUIRED")     # interpreter alone is not enough
         self.assertEqual(voice(True), "PASSED")
 
+    def test_voice_check_for_japanese_needs_the_voicevox_registration(self):
+        def voice(registered):
+            home = Path(tempfile.mkdtemp(prefix="home-", dir=self.tmp))
+            (home / ".claude").mkdir()
+            if registered:
+                vd = Paths(os.path.realpath(home)).models / "voice-ja"
+                vd.mkdir(parents=True)
+                (vd / "installed.txt").write_text("fake", encoding="utf-8")
+            with mock.patch("manager.install.shutil.which", return_value=None):
+                r = install_factory(self.bundle, self.lock, home, allow_unsigned=True, shortcuts=False, locale="ja",
+                                    environ={}, confirm=lambda p: True, data_policy="reuse")
+            return {c["id"]: c for c in r["checks"]}["voice"]
+        self.assertEqual(voice(False)["status"], "CONFIG_REQUIRED")
+        self.assertIn("voice-ja", voice(False)["evidence"])
+        self.assertEqual(voice(True)["status"], "PASSED")
+        self.assertIn("VOICEVOX", voice(True)["evidence"])
+
     def test_ready_only_when_all_required_pass(self):
         self.assertEqual(derive_state([{"required": True, "status": "PASSED"}, {"required": True, "status": "BLOCKED"}]),
                          "CONFIG_REQUIRED")

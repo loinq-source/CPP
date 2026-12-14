@@ -2,6 +2,7 @@
 # ./run-team.sh [--vi|--en|--ja]   open the DEV Factory team (the lead stands by for your order)
 # ./run-team.sh check              show what is still missing
 # ./run-team.sh voice-vi           install the Vietnamese voices once (asks to confirm, then downloads ~1.2 GB)
+# ./run-team.sh voice-ja           check your local VOICEVOX engine for the Japanese voices (downloads nothing)
 #
 # This folder IS the project: run it from here. It never installs anything and never uses sudo.
 # Strict isolation (OS sandbox for the lead and every teammate) is NOT verified yet. The team therefore starts only
@@ -22,6 +23,7 @@ for a in "$@"; do
     --accept-unverified-isolation) ACCEPT=1 ;;
     check) CMD="check" ;;
     voice-vi) CMD="voice-vi" ;;
+    voice-ja) CMD="voice-ja" ;;
     *) args+=("$a") ;;
   esac
 done
@@ -83,6 +85,26 @@ if [ "$CMD" = "voice-vi" ]; then
   date -u +%FT%TZ > "$VHOME/installed.txt"
   say "Vietnamese voices are installed." "Đã có giọng tiếng Việt." "ベトナム語の音声を使えます。"
   exit 0
+fi
+
+if [ "$CMD" = "voice-ja" ]; then
+  # Japanese voices come from VOICEVOX, a separate program you run yourself; we only talk to it on this computer (127.0.0.1).
+  VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-ja}"
+  VPY="$(pick_python)" || { echo "ERROR: Python >= 3.10 is required." >&2; exit 21; }
+  if "$VPY" "$HERE/voice/voice_ja.py" check; then
+    mkdir -p "$VHOME"
+    date -u +%FT%TZ > "$VHOME/installed.txt"
+    say "Japanese voices are ready (VOICEVOX). Start VOICEVOX before the team speaks. Credit: VOICEVOX:<character name>." \
+        "Đã có giọng tiếng Nhật (VOICEVOX). Hãy bật VOICEVOX trước khi team nói. Ghi credit: VOICEVOX:<tên nhân vật>." \
+        "日本語の音声を使えます（VOICEVOX）。チームが話す前に VOICEVOX を起動してください。クレジット表記: VOICEVOX:<キャラクター名>"
+    exit 0
+  fi
+  echo "VOICEVOX is not running on this computer. Start it first, then run this command again. Any one of:" >&2
+  echo "  - the VOICEVOX app (https://voicevox.hiroshiba.jp/): open it, it serves 127.0.0.1:50021" >&2
+  echo "  - Docker: docker run --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest" >&2
+  echo "  - the engine alone: https://github.com/VOICEVOX/voicevox_engine" >&2
+  echo "Using the voices needs a credit (VOICEVOX:<character>) and each character has its own terms: https://voicevox.hiroshiba.jp/term/" >&2
+  exit 1
 fi
 
 # ---- start ----------------------------------------------------------------------------------------------------
