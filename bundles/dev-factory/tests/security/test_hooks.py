@@ -165,6 +165,21 @@ class TestAudit(HookBase):
         self.assertEqual((recs[0]["target"], recs[0]["agent_type"]), ("python", "qa-validator"))
         self.assertEqual(recs[1]["target"], "z.txt")
 
+    def test_peer_is_only_the_recipient_name(self):
+        logs = self.tmp / "logs"
+        env = {**self.env, "AGENT_TEAM_LOG_DIR": str(logs)}
+        self.run_hook("audit_log.py", {"tool_name": "SendMessage", "agent_type": "qa-validator",
+                                       "tool_input": {"to": "backend-engineer", "message": "FAKE-MESSAGE-TEXT"}}, env=env)
+        self.run_hook("audit_log.py", {"tool_name": "SendMessage", "tool_input": {"to": "x; rm -rf /", "message": "m"}}, env=env)
+        self.run_hook("audit_log.py", {"tool_name": "Agent", "tool_input": {"subagent_type": "research-agent", "prompt": "FAKE-PROMPT"}}, env=env)
+        blob = (logs / "tool-audit.jsonl").read_text(encoding="utf-8")
+        self.assertNotIn("FAKE-MESSAGE-TEXT", blob)
+        self.assertNotIn("FAKE-PROMPT", blob)
+        recs = [json.loads(l) for l in blob.splitlines()]
+        self.assertEqual(recs[0]["peer"], "backend-engineer")
+        self.assertNotIn("peer", recs[1])          # not a plain identifier: dropped
+        self.assertEqual(recs[2]["peer"], "research-agent")
+
     def test_no_log_dir_or_bad_input_never_blocks(self):
         self.assertEqual(self.run_hook("audit_log.py", {"tool_name": "Read"})[0], 0)
         self.assertEqual(self.run_hook("audit_log.py", None, raw="{bad")[0], 0)
