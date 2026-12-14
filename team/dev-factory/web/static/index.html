@@ -193,11 +193,13 @@ const RX = 10, ZB = 9, ZF = -7, WH = 4.4;
 const BR = {x0: 5.6, x1: RX, z0: 4.4, z1: ZB, door: 1.1};   // the Boss's private glass office, back-right corner
 const TX0 = -9.2, TX1 = 4.8, TCX = -2.3;                      // the team area (left of the Boss office), TCX = its centre line
 const POS = {}, USER = {id: "user", c: "#38bdf8", x: 7.7, z: 5.4, n: {en: "Boss", vi: "Sếp tổng", ja: "社長"}};
-// the Boss sits in his own glass office (back-right). The team faces the back wall in three rows: HEAD (the Lead in the centre, dispatcher and MCP curator beside), then build, then quality and release
+// the Boss sits in his own glass office (back-right). The team faces the back wall in three rows: the HEAD table nearest the Boss office (the Lead and the dispatcher, back row), then build (middle), then quality, release and the MCP curator (front row)
 const ROWS = {front: -4.8, mid: -1.1, back: 2.6};
-POS.lead = {x: TCX, z: ROWS.front}; POS.dispatcher = {x: TCX - 4.5, z: ROWS.front}; POS["mcp-curator"] = {x: TCX + 4.5, z: ROWS.front};
-[[TCX - 5.7, ROWS.mid], [TCX - 1.9, ROWS.mid], [TCX + 1.9, ROWS.mid], [TCX + 5.7, ROWS.mid], [TCX - 3.8, ROWS.back], [TCX, ROWS.back], [TCX + 3.8, ROWS.back]].forEach((p, i) => { POS[ROLES[i + 1].id] = {x: p[0], z: p[1]}; });
-const ZONES = [[-5.9, -3.0, "#e9dcc3"], [-2.0, .9, "#cfdcc9"], [1.6, 4.4, "#d3d9ec"]];   // [z0, z1, tint] floor mats under each row
+POS.lead = {x: TCX + 5.7, z: ROWS.back}; POS.dispatcher = {x: TCX + .9, z: ROWS.back};   // the head table = the row nearest the Boss office
+const SEATS = [TCX - 5.7, TCX - 1.9, TCX + 1.9, TCX + 5.7];
+ROLES.slice(1, 5).forEach((r, i) => { POS[r.id] = {x: SEATS[i], z: ROWS.mid}; });
+[...ROLES.slice(5, 8).map(r => r.id), "mcp-curator"].forEach((id, i) => { POS[id] = {x: SEATS[i], z: ROWS.front}; });
+const ZONES = [[-5.9, -3.0, "#d3d9ec"], [-2.0, .9, "#cfdcc9"], [1.6, 4.4, "#e9dcc3"]];   // [z0, z1, tint] floor mats under each row
 const SKIN = ["#f1c9a5", "#e0ac84", "#c68b62", "#f5d5b8", "#d9a37a", "#b87a52", "#f0c8a0", "#e3b08a"], HAIR = ["#2b2118", "#5a3825", "#1c1c1f", "#8a5a2b", "#3a2a1f", "#6b4a2f", "#17120f", "#a56b3a"];
 const status = {}; let hidden = false, seen = 0;
 const shown = () => view == null ? events : events.filter(e => !(Date.parse(e.at) > view));
@@ -205,6 +207,10 @@ function derive(){
   const now = view == null ? Date.now() : view, by = {}; ROLES.forEach(r => by[r.id] = {n: 0, work: false, last: []});
   for (const e of shown()){ const id = (e.agent_type || "").trim() || "lead"; const s = by[id] || (by[id] = {n: 0, work: false, last: []});
     s.n++; s.last.push(e); const ts = Date.parse(e.at); if (!isNaN(ts) && now - ts < 20000) s.work = true; }
+  const lk = {};
+  for (const e of shown()){ const ts = Date.parse(e.at); if (!e.peer || isNaN(ts) || ts > now || now - ts >= LINK_MS) continue;
+    const a = (e.agent_type || "").trim() || "lead", b = roleOf(e.peer); if (!b || a === b || !POS[a] || !POS[b]) continue; lk[a + ">" + b] = Math.max(lk[a + ">" + b] || 0, ts); }
+  links = Object.entries(lk).map(([k, ts]) => { const [a, b] = k.split(">"); return {a, b, ts}; });
   for (const id in by){ const old = status[id]; by[id].pick = old && old.pick; by[id].pickR = old && old.pickR; }
   const keepUser = status.user; for (const k in status) delete status[k]; Object.assign(status, by); if (keepUser) status.user = keepUser;
 }
@@ -355,9 +361,7 @@ function draw2d(t){
     labels.push([(d.r.n[lang] || d.r.n.en) + (st.n ? " · " + st.n : ""), X(px), Y(pz - .75), d.r.c, d.r.id === "lead", work]);
     st.pick = {x: X(px), y: Y(pz + .3), z: 0}; st.pickR = .75 * k;
   }
-  for (const r of ROLES.slice(1)){ const st = status[r.id]; if (!st.work) continue; const a = POS.lead, b = POS[r.id], u = (((s * .8 + b.x) % 1) + 1) % 1, ax = X(a.x), ay = Y(a.z), bx = X(b.x), by = Y(b.z);
-    g.strokeStyle = "rgba(16,185,129,.5)"; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.setLineDash([]);
-    g.fillStyle = "#10b981"; g.beginPath(); g.arc(ax + (bx - ax) * u, ay + (by - ay) * u, 4, 0, 6.2832); g.fill(); }
+  links2d(s, X, Y);
   for (const l of labels) chip(...l);
   const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
   if (lm) bubble2d(lm.text.replace(/\s+/g, " "), X(POS.lead.x), Y(POS.lead.z + 1.5)); if (um) bubble2d(um.text.replace(/\s+/g, " "), X(USER.x), Y(USER.z + 1.5));
@@ -365,6 +369,39 @@ function draw2d(t){
 function drawView(){ const box = $("vw"); box.textContent = "";
   for (const k of ["3d", "2d"]){ const b = document.createElement("button"); b.type = "button"; b.textContent = k.toUpperCase(); b.setAttribute("aria-pressed", String(k === mode));
     b.addEventListener("click", () => { mode = k; try { localStorage.setItem("viewMode", k); } catch (e) {} drawView(); $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; }); box.appendChild(b); } }
+/* ---------- who is talking to whom: dashed lines with message packets between the agents that really exchanged a message or a dispatch in the last 15 s ---------- */
+let links = [];
+const LINK_MS = 15000;
+function roleOf(name){ const q = String(name || "").trim().toLowerCase(); if (!q) return null;
+  if (["lead", "team-lead", "team_lead", "main"].includes(q)) return "lead";
+  const r = ROLES.find(x => x.id === q || x.n.en.split("·")[0].trim().toLowerCase() === q); return r ? r.id : null; }
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+function liveLinks(){ const now = view == null ? Date.now() : view; const out = [];
+  for (const l of links){ const age = now - l.ts; if (age < 0 || age >= LINK_MS) continue; out.push({a: l.a, b: l.b, fade: 1 - age / LINK_MS, col: ROLES.find(r => r.id === l.a).c}); } return out; }
+function envelope(x, y, w, col, a){   // a small letter: white body, coloured edge, V flap, soft glow
+  const h = w * .68; g.save(); g.globalAlpha = a; g.shadowColor = col; g.shadowBlur = 12; g.fillStyle = "#fff"; g.strokeStyle = col; g.lineWidth = 1.6;
+  g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 3); g.fill(); g.shadowBlur = 0; g.stroke();
+  g.beginPath(); g.moveTo(x - w / 2 + 1, y - h / 2 + 1); g.lineTo(x, y + h * .08); g.lineTo(x + w / 2 - 1, y - h / 2 + 1); g.stroke(); g.restore(); }
+function links2d(s, X, Y){
+  for (const l of liveLinks()){ const A = POS[l.a], B = POS[l.b], ax = X(A.x), ay = Y(A.z + .5), bx = X(B.x), by = Y(B.z + .5), d = Math.hypot(bx - ax, by - ay) || 1;
+    const mx = (ax + bx) / 2 - (by - ay) / d * d * .16, my = (ay + by) / 2 + (bx - ax) / d * d * .16;   // each direction bows to its own side, so a two-way chat shows as two lines
+    g.save(); g.strokeStyle = rgba(l.col, .35 + .5 * l.fade); g.lineWidth = 2.5; g.setLineDash([7, 6]); g.lineDashOffset = -s * 36; g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo(mx, my, bx, by); g.stroke(); g.restore();
+    for (let i = 0; i < 3; i++){ const u = (s * .5 + i / 3) % 1, q = 1 - u, px = q * q * ax + 2 * q * u * mx + u * u * bx, py = q * q * ay + 2 * q * u * my + u * u * by;
+      for (let t = 1; t <= 3; t++){ const v = Math.max(0, u - t * .018), r = 1 - v; g.fillStyle = rgba(l.col, .28 / t); g.beginPath(); g.arc(r * r * ax + 2 * r * v * mx + v * v * bx, r * r * ay + 2 * r * v * my + v * v * by, 3.6 - t * .6, 0, 6.2832); g.fill(); }
+      envelope(px, py, 17, l.col, Math.min(1, Math.sin(u * Math.PI) * 2)); }
+  }
+}
+function links3d(s){
+  for (const l of liveLinks()){ const A = POS[l.a], B = POS[l.b], dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1, bow = d * .12, arc = .7 + d * .09;
+    const at = u => { const side = Math.sin(u * Math.PI) * bow; return [A.x + dx * u - dz / d * side, 1.7 + Math.sin(u * Math.PI) * arc, A.z + dz * u + dx / d * side]; };
+    const pts = []; for (let i = 0; i <= 28; i++) pts.push(at(i / 28));
+    items.push({z: -60, draw(){ const pr = pts.map(project); if (pr.some(p => p.z < .3)) return;
+      g.save(); g.strokeStyle = rgba(l.col, .35 + .5 * l.fade); g.lineWidth = 2.5; g.setLineDash([7, 6]); g.lineDashOffset = -s * 36; g.beginPath(); pr.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.restore();
+      for (let i = 0; i < 3; i++){ const u = (s * .5 + i / 3) % 1, P = at(u), p = project(P), fl = project([P[0], .02, P[2]]);
+        g.fillStyle = "rgba(15,23,42,.16)"; g.beginPath(); g.ellipse(fl.x, fl.y, 8 * p.k / 38, 3.2 * p.k / 38, 0, 0, 6.2832); g.fill();   // the letter's shadow on the floor: it floats above the desks
+        for (let t = 1; t <= 3; t++){ const q = project(at(Math.max(0, u - t * .02))); g.fillStyle = rgba(l.col, .28 / t); g.beginPath(); g.arc(q.x, q.y, Math.max(1.5, (3.6 - t * .6) * p.k / 38), 0, 6.2832); g.fill(); }
+        envelope(p.x, p.y, Math.max(11, 19 * p.k / 38), l.col, Math.min(1, Math.sin(u * Math.PI) * 2)); } }}); }
+}
 function frame(t){
   if (mode === "2d"){ draw2d(t); requestAnimationFrame(frame); return; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -376,9 +413,7 @@ function frame(t){
   { const st = status.user = status.user || {n: 0, work: false, last: []}; st.pick = project([USER.x, 1.0, USER.z]); st.pickR = .8 * st.pick.k;
     const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
     if (lm) bubble(lm.text.replace(/\s+/g, " "), POS.lead.x, 2.55, POS.lead.z); if (um) bubble(um.text.replace(/\s+/g, " "), USER.x, 2.55, USER.z); }
-  for (const r of ROLES.slice(1)){ const st = status[r.id]; if (!st.work) continue; const b = POS[r.id], u = (((s * .8 + b.x) % 1) + 1) % 1;
-    const pa = project([POS.lead.x, 1.5, POS.lead.z]), pb = project([b.x, 1.5, b.z]); items.push({z: -50, draw(){ g.strokeStyle = "rgba(16,185,129,.45)"; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke(); g.setLineDash([]);
-      g.fillStyle = "#10b981"; g.beginPath(); g.arc(pa.x + (pb.x - pa.x) * u, pa.y + (pb.y - pa.y) * u, 4, 0, 6.2832); g.fill(); }}); }
+  links3d(s);
   { const p = project([0, 4.05, ZB]); if (p.z > .3 && camPos().z < ZB) items.push({z: 1e4, draw(){ g.font = "700 " + Math.max(12, 22 * p.k / 38) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DEV FACTORY", p.x, p.y); }}); }
   bg.forEach(f => f.draw()); items.sort((a, b) => b.z - a.z); items.forEach(f => f.draw());
   requestAnimationFrame(frame);
