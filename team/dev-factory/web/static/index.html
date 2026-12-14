@@ -135,7 +135,7 @@ let L = T.en, lang = "en", lastKey = "", events = [], chat = [], picked = null, 
 /* ---------- tiny 3D engine (no libraries): orbit camera, perspective, painter's algorithm ---------- */
 const cv = $("cv"), g = cv.getContext("2d");
 let W = 0, H = 0, dpr = 1;
-const cam = {yaw: .38, pitch: .5, dist: 19.5, tx: 0, ty: .9, tz: .6};
+const cam = {yaw: .38, pitch: .5, dist: 31, tx: 0, ty: .9, tz: 1.4};
 function resize(){ dpr = Math.min(devicePixelRatio || 1, 2); const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; }
 addEventListener("resize", resize);
 function project(p){
@@ -144,7 +144,7 @@ function project(p){
   const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
   const y1 = y * cp + z1 * sp, z2 = z1 * cp - y * sp + cam.dist;
   const f = Math.min(W, H * 1.35) * 1.05, k = f / Math.max(z2, .1);
-  return {x: W / 2 + x1 * k, y: H * .55 - y1 * k, z: z2, k};
+  return {x: W / 2 + x1 * k, y: H * .5 - y1 * k, z: z2, k};
 }
 function camPos(){ const D = cam.dist * Math.cos(cam.pitch); return {x: cam.tx - D * Math.sin(cam.yaw), z: cam.tz - D * Math.cos(cam.yaw)}; }
 const shade = (hex, s) => { const n = parseInt(hex.slice(1), 16); const c = v => Math.max(0, Math.min(255, Math.round(v * s))); return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`; };
@@ -189,13 +189,15 @@ function bubble(text, x, y, z){ const p = project([x, y, z]); if (p.z < .3) retu
 function shadow(cx, cz, sx, sz, a){ bgPoly([[cx - sx / 2, .01, cz - sz / 2], [cx + sx / 2, .01, cz - sz / 2], [cx + sx / 2, .01, cz + sz / 2], [cx - sx / 2, .01, cz + sz / 2]], "#000000", 1, a); }
 
 /* ---------- the office: room, furniture, people ---------- */
-const RX = 8, ZB = 7.5, ZF = -6, WH = 4.4;
-const POS = {}, USER = {id: "user", c: "#38bdf8", x: 5.1, z: -3.5, n: {en: "Boss", vi: "Sếp tổng", ja: "社長"}};
-// three rows, one department each, nobody overlaps: front = leadership (Lead, dispatcher, MCP curator, the Boss), middle = build, back = quality and release
-const ROWS = {front: -3.5, mid: .2, back: 3.9};
-POS.lead = {x: -5.1, z: ROWS.front}; POS.dispatcher = {x: -1.7, z: ROWS.front}; POS["mcp-curator"] = {x: 1.7, z: ROWS.front};
-[[-5.1, ROWS.mid], [-1.7, ROWS.mid], [1.7, ROWS.mid], [5.1, ROWS.mid], [-3.4, ROWS.back], [0, ROWS.back], [3.4, ROWS.back]].forEach((p, i) => { POS[ROLES[i + 1].id] = {x: p[0], z: p[1]}; });
-const ZONES = [[-4.75, -2.15, "#e9dcc3"], [-1.05, 1.55, "#cfdcc9"], [2.65, 5.25, "#d3d9ec"]];   // [z0, z1, tint] floor mats under each row
+const RX = 10, ZB = 9, ZF = -7, WH = 4.4;
+const BR = {x0: 5.6, x1: RX, z0: 4.4, z1: ZB, door: 1.1};   // the Boss's private glass office, back-right corner
+const TX0 = -9.2, TX1 = 4.8, TCX = -2.3;                      // the team area (left of the Boss office), TCX = its centre line
+const POS = {}, USER = {id: "user", c: "#38bdf8", x: 7.7, z: 5.4, n: {en: "Boss", vi: "Sếp tổng", ja: "社長"}};
+// the Boss sits in his own glass office (back-right). The team faces the back wall in three rows: HEAD (the Lead in the centre, dispatcher and MCP curator beside), then build, then quality and release
+const ROWS = {front: -4.8, mid: -1.1, back: 2.6};
+POS.lead = {x: TCX, z: ROWS.front}; POS.dispatcher = {x: TCX - 4.5, z: ROWS.front}; POS["mcp-curator"] = {x: TCX + 4.5, z: ROWS.front};
+[[TCX - 5.7, ROWS.mid], [TCX - 1.9, ROWS.mid], [TCX + 1.9, ROWS.mid], [TCX + 5.7, ROWS.mid], [TCX - 3.8, ROWS.back], [TCX, ROWS.back], [TCX + 3.8, ROWS.back]].forEach((p, i) => { POS[ROLES[i + 1].id] = {x: p[0], z: p[1]}; });
+const ZONES = [[-5.9, -3.0, "#e9dcc3"], [-2.0, .9, "#cfdcc9"], [1.6, 4.4, "#d3d9ec"]];   // [z0, z1, tint] floor mats under each row
 const SKIN = ["#f1c9a5", "#e0ac84", "#c68b62", "#f5d5b8", "#d9a37a", "#b87a52", "#f0c8a0", "#e3b08a"], HAIR = ["#2b2118", "#5a3825", "#1c1c1f", "#8a5a2b", "#3a2a1f", "#6b4a2f", "#17120f", "#a56b3a"];
 const status = {}; let hidden = false, seen = 0;
 const shown = () => view == null ? events : events.filter(e => !(Date.parse(e.at) > view));
@@ -221,9 +223,10 @@ function room(s){
     let k = 0; for (let z0 = ZF - off; z0 < ZB; z0 += len, k++){ const a = Math.max(z0, ZF), b = Math.min(z0 + len, ZB); if (b <= a) continue;
       bgPoly([[ix, 0, a], [ix + 1, 0, a], [ix + 1, 0, b], [ix, 0, b]], (ix + k) & 1 ? "#cfa878" : "#c79f6e", 1 + (hs(ix * 7 + k) - .5) * .06); } }
   // rug under the working area
-  bgPoly([[-6.8, .006, -4.95], [6.8, .006, -4.95], [6.8, .006, 5.5], [-6.8, .006, 5.5]], "#a9b8d3", 1);
-  bgPoly([[-6.6, .007, -4.75], [6.6, .007, -4.75], [6.6, .007, 5.3], [-6.6, .007, 5.3]], "#e4e9f4", 1);
-  ZONES.forEach(z => bgPoly([[-6.4, .008, z[0]], [6.4, .008, z[0]], [6.4, .008, z[1]], [-6.4, .008, z[1]]], z[2], 1));
+  bgPoly([[TX0 - .4, .006, -6.3], [TX1 + .4, .006, -6.3], [TX1 + .4, .006, 4.8], [TX0 - .4, .006, 4.8]], "#a9b8d3", 1);
+  bgPoly([[TX0 - .2, .007, -6.1], [TX1 + .2, .007, -6.1], [TX1 + .2, .007, 4.6], [TX0 - .2, .007, 4.6]], "#e4e9f4", 1);
+  ZONES.forEach(z => bgPoly([[TX0, .008, z[0]], [TX1, .008, z[0]], [TX1, .008, z[1]], [TX0, .008, z[1]]], z[2], 1));
+  bgPoly([[BR.x0, .008, BR.z0], [BR.x1, .008, BR.z0], [BR.x1, .008, BR.z1], [BR.x0, .008, BR.z1]], "#bcd3c4", 1);   // the Boss office floor
   const wallOK = {b: c.z < ZB, f: c.z > ZF, l: c.x > -RX, r: c.x < RX};
   if (wallOK.b){ wq("b", -RX, RX, 0, WH, "#f4efe5"); wq("b", -RX, RX, WH - .35, WH, "#dce5f2"); wq("b", -RX, RX, 0, .25, "#e4dccb");
     wq("b", -6.7, -2.1, 1.15, 3.55, "#c9ced8"); wq("b", -6.6, -2.2, 1.25, 3.45, "#fbfcfe");                       // whiteboard
@@ -235,25 +238,34 @@ function room(s){
     bgPoly(ring, "#334155", 1); bgPoly(inner, "#ffffff", 1);
     const ang = s * .05, ang2 = s * .6; bgPoly([[cl[0] - .015, cl[1], ZB], [cl[0] + Math.sin(ang) * .3 - .015, cl[1] + Math.cos(ang) * .3, ZB], [cl[0] + Math.sin(ang) * .3 + .015, cl[1] + Math.cos(ang) * .3, ZB], [cl[0] + .015, cl[1], ZB]], "#1f2937", 1);
     bgPoly([[cl[0] - .01, cl[1], ZB], [cl[0] + Math.sin(ang2) * .24 - .01, cl[1] + Math.cos(ang2) * .24, ZB], [cl[0] + Math.sin(ang2) * .24 + .01, cl[1] + Math.cos(ang2) * .24, ZB], [cl[0] + .01, cl[1], ZB]], "#1f2937", 1); }
-  if (wallOK.l){ wq("l", ZF, ZB, 0, WH, "#ece6da"); wq("l", ZF, ZB, WH - .35, WH, "#d3dcea"); wq("l", ZF, ZB, 0, .25, "#ddd4c2"); windowOn("l", -2.8, -.2, 1.3, 3.6); windowOn("l", 1.6, 4.2, 1.3, 3.6); windowOn("l", 5.2, 7, 1.3, 3.6); }
+  if (wallOK.l){ wq("l", ZF, ZB, 0, WH, "#ece6da"); wq("l", ZF, ZB, WH - .35, WH, "#d3dcea"); wq("l", ZF, ZB, 0, .25, "#ddd4c2"); windowOn("l", -5.6, -3.2, 1.3, 3.6); windowOn("l", -1.6, 1, 1.3, 3.6); windowOn("l", 2.6, 5.2, 1.3, 3.6); windowOn("l", 6.2, 8.4, 1.3, 3.6); }
   if (wallOK.r){ wq("r", ZF, ZB, 0, WH, "#ece6da"); wq("r", ZF, ZB, WH - .35, WH, "#d3dcea"); wq("r", ZF, ZB, 0, .25, "#ddd4c2");
     wq("r", -3.6, -1.9, 1.7, 3.1, "#ffffff"); wq("r", -3.45, -2.05, 1.85, 2.95, "#fcd34d"); wq("r", -3.45, -2.6, 1.85, 2.4, "#f97316");
     wq("r", -1.4, .3, 1.7, 3.1, "#ffffff"); wq("r", -1.25, .15, 1.85, 2.95, "#bfdbfe"); wq("r", -1.0, -.1, 2.0, 2.4, "#3b82f6"); wq("r", -.9, -.3, 2.5, 2.85, "#1d4ed8"); }
   if (wallOK.f){ wq("f", -RX, RX, 0, WH, "#f4efe5"); wq("f", -RX, RX, 0, .25, "#e4dccb"); }
   // static furniture against walls: bookshelf (right), long counter (back-left corner is the whiteboard side)
-  if (wallOK.r){ box(RX - .4, 0, 3.4, .7, 2.5, 3.4, "#9a7552", bg);
-    for (let r = 0; r < 4; r++){ for (let zz = 1.8, i = 0; zz < 5; i++){ const bw = .1 + hs(r * 31 + i) * .12; if (zz + bw > 5.05) break; const bh = .36 + hs(r * 17 + i * 3) * .16;
+  if (wallOK.r){ box(RX - .4, 0, 7, .7, 2.5, 3.4, "#9a7552", bg);
+    for (let r = 0; r < 4; r++){ for (let zz = 5.4, i = 0; zz < 8.6; i++){ const bw = .1 + hs(r * 31 + i) * .12; if (zz + bw > 8.65) break; const bh = .36 + hs(r * 17 + i * 3) * .16;
       const cols2 = ["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#0ea5e9", "#64748b"]; const y0 = .12 + r * .6, x = RX - .75;
-      bgPoly([[x, y0, zz], [x, y0, zz + bw], [x, y0 + bh, zz + bw], [x, y0 + bh, zz]], cols2[(r * 3 + i) % 7], 1); zz += bw + .02; } wq("r", 1.65, 5.15, .6 * (r + 1) - .04, .6 * (r + 1), "#7a5a3a"); } }
+      bgPoly([[x, y0, zz], [x, y0, zz + bw], [x, y0 + bh, zz + bw], [x, y0 + bh, zz]], cols2[(r * 3 + i) % 7], 1); zz += bw + .02; } wq("r", 5.25, 8.75, .6 * (r + 1) - .04, .6 * (r + 1), "#7a5a3a"); } }
   // soft shadows of everything on the floor
   for (const id in POS){ const p = POS[id]; shadow(p.x, p.z + .95, 1.9, 1.0, .1); shadow(p.x, p.z, .9, .9, .1); }
-  shadow(USER.x, USER.z + .95, 1.6, 1.0, .1); shadow(USER.x, USER.z, .9, .9, .1); shadow(-6.7, -2, 1.5, 2.7, .1); shadow(-5.6, -2, .9, 1.4, .08);
+  shadow(USER.x, USER.z + .95, 1.6, 1.0, .1); shadow(USER.x, USER.z, .9, .9, .1); shadow(-9.1, 6.5, 1.5, 2.7, .1); shadow(-7.8, 6.5, .9, 1.4, .08);
 }
 function plant(x, z, h){ shadow(x, z, .8, .8, .12); cyl(x, 0, z, .26, .38, "#b9855f", 10); cyl(x, .38, z, .22, .03, "#4a3425", 10);
   [[0, .75, 0, .3], [.17, .98, .05, .26], [-.16, .92, -.06, .25], [.03, 1.22, .03, .22], [-.05, 1.0, .18, .22]].forEach(([dx, dy, dz, r], i) => sphere(x + dx, dy * (h || 1) + .2, z + dz, r, ["#3f9d62", "#4cb272", "#358a55"][i % 3])); }
-function sofa(){ const x = -6.9, z = -2; box(x, 0, z, 1.0, .4, 2.6, "#6b7fa8"); box(x - .42, .4, z, .2, .6, 2.6, "#5d7096"); box(x, .4, z - 1.25, 1.0, .35, .18, "#5d7096"); box(x, .4, z + 1.25, 1.0, .35, .18, "#5d7096");
-  box(x + .05, .4, z - .5, .55, .14, .8, "#8aa0cc"); box(x + .05, .4, z + .5, .55, .14, .8, "#8aa0cc"); box(-5.6, 0, z, .8, .38, 1.4, "#b08a5e"); cyl(-5.6, .38, z + .3, .09, .12, "#ffffff", 8); }
+function sofa(){ const x = -9.1, z = 6.5; box(x, 0, z, 1.0, .4, 2.6, "#6b7fa8"); box(x - .42, .4, z, .2, .6, 2.6, "#5d7096"); box(x, .4, z - 1.25, 1.0, .35, .18, "#5d7096"); box(x, .4, z + 1.25, 1.0, .35, .18, "#5d7096");
+  box(x + .05, .4, z - .5, .55, .14, .8, "#8aa0cc"); box(x + .05, .4, z + .5, .55, .14, .8, "#8aa0cc"); box(-7.8, 0, z, .8, .38, 1.4, "#b08a5e"); cyl(-7.8, .38, z + .3, .09, .12, "#ffffff", 8); }
 function cooler(x, z){ shadow(x, z, .7, .7, .12); box(x, 0, z, .5, .9, .5, "#e5e7eb"); cyl(x, .9, z, .2, .5, "#93c5fd", 10); box(x, .9, z - .26, .2, .05, .02, "#2563eb"); }
+function glass(ax, az, bx, bz){ addPoly([[ax, 0, az], [bx, 0, bz], [bx, 2.6, bz], [ax, 2.6, az]], "#bfe3f5", 1, .2, 1.2); }
+function bossRoom(){
+  const {x0, x1, z0, z1, door} = BR, post = (x, z) => box(x, 0, z, .09, 2.6, .09, "#64748b");
+  for (let x = x0 + door; x < x1; x += 1.5){ const e = Math.min(x + 1.5, x1); glass(x, z0, e, z0); post(x, z0); }
+  for (let z = z0; z < z1; z += 1.5){ const e = Math.min(z + 1.5, z1); glass(x0, z, x0, e); post(x0, z); }
+  post(x0, z0); post(x1 - .05, z0); box(x0 + door / 2, 2.5, z0, door, .1, .09, "#64748b");
+  label({vi: "Phòng sếp", en: "Boss office", ja: "社長室"}[lang] || "Boss office", x0, 3.2, z0 + 2.2, USER.c, true, false);
+  box(USER.x, 0, USER.z + 2.2, 2.4, .02, 1.6, "#a9b8d3");   // rug in front of the Boss desk
+}
 function workstation(r, i, p, s, o){
   o = o || {};
   const px = p.x, pz = p.z, st = status[r.id] || (status[r.id] = {n: 0, work: false, last: []}), work = st.work, wide = o.wide || 1.7;
@@ -299,26 +311,30 @@ function bubble2d(text, x, y){
 }
 function draw2d(t){
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const s = t / 1000, m = 22, k = Math.max(8, Math.min((W - 2 * m) / 16.4, (H - 2 * m) / 13.9));
-  const X = x => W / 2 + x * k, Y = z => H / 2 - (z - .75) * k, R = (x0, z0, x1, z1) => [X(x0), Y(z1), (x1 - x0) * k, (z1 - z0) * k];
+  const s = t / 1000, m = 22, k = Math.max(8, Math.min((W - 2 * m) / 20.8, (H - 2 * m - 70) / 16.8));
+  const X = x => W / 2 + x * k, Y = z => (H - 70) / 2 + m / 2 - (z - 1) * k, R = (x0, z0, x1, z1) => [X(x0), Y(z1), (x1 - x0) * k, (z1 - z0) * k];
   const fillR = (x0, z0, x1, z1, c, rad) => { g.fillStyle = c; g.beginPath(); g.roundRect(...R(x0, z0, x1, z1), rad || 0); g.fill(); };
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#e9eef7"); gr.addColorStop(1, "#d3dcea"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   g.save(); g.shadowColor = "rgba(15,23,42,.25)"; g.shadowBlur = 20; fillR(-RX - .3, ZF - .3, RX + .3, ZB + .3, "#e6dfd0"); g.restore();
   for (let ix = -RX; ix < RX; ix++) fillR(ix, ZF, ix + 1, ZB, (ix & 1) ? "#cfa878" : "#c79f6e");
   g.strokeStyle = "rgba(90,60,30,.18)"; g.lineWidth = 1; for (let ix = -RX; ix <= RX; ix++){ g.beginPath(); g.moveTo(X(ix), Y(ZB)); g.lineTo(X(ix), Y(ZF)); g.stroke(); }
-  fillR(-6.8, -4.95, 6.8, 5.5, "#a9b8d3", 6); fillR(-6.6, -4.75, 6.6, 5.3, "#e4e9f4", 4); ZONES.forEach(z => fillR(-6.4, z[0], 6.4, z[1], z[2], 3));
+  fillR(TX0 - .4, -6.3, TX1 + .4, 4.8, "#a9b8d3", 6); fillR(TX0 - .2, -6.1, TX1 + .2, 4.6, "#e4e9f4", 4); ZONES.forEach(z => fillR(TX0, z[0], TX1, z[1], z[2], 3));
+  fillR(BR.x0, BR.z0, BR.x1, BR.z1, "#bcd3c4", 3); fillR(USER.x - 1.2, USER.z + 1.4, USER.x + 1.2, USER.z + 3, "#a9b8d3", 3);
   // walls with windows, whiteboard, clock, bookshelf
   fillR(-RX - .3, ZB, RX + .3, ZB + .3, "#f4efe5"); fillR(-RX - .3, ZF - .3, RX + .3, ZF, "#f4efe5"); fillR(-RX - .3, ZF, -RX, ZB, "#ece6da"); fillR(RX, ZF, RX + .3, ZB, "#ece6da");
   for (const [a, b] of [[-1.3, 1.5], [2.4, 5.2]]) fillR(a, ZB + .02, b, ZB + .28, "#a9d6f5");
-  for (const [a, b] of [[-2.8, -.2], [1.6, 4.2], [5.2, 7]]) fillR(-RX - .28, a, -RX - .02, b, "#a9d6f5");
+  for (const [a, b] of [[-5.6, -3.2], [-1.6, 1], [2.6, 5.2], [6.2, 8.4]]) fillR(-RX - .28, a, -RX - .02, b, "#a9d6f5");
   fillR(-6.7, ZB + .02, -2.1, ZB + .28, "#c9ced8"); const cols = ["#fde68a", "#fbcfe8", "#bbf7d0", "#bfdbfe"]; for (let i = 0; i < 9; i++) fillR(-6.5 + i * .5, ZB + .06, -6.5 + i * .5 + .38, ZB + .22, cols[i % 4]);
   g.fillStyle = "#334155"; g.beginPath(); g.arc(X(6.5), Y(ZB + .15), .13 * k, 0, 6.2832); g.fill();
-  fillR(RX - .75, 1.7, RX, 5.1, "#9a7552", 3); for (let i = 0; i < 12; i++) fillR(RX - .65, 1.8 + i * .27, RX - .12, 1.8 + i * .27 + .2, ["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6"][i % 5]);
+  fillR(RX - .75, 5.3, RX, 8.7, "#9a7552", 3); for (let i = 0; i < 12; i++) fillR(RX - .65, 5.4 + i * .27, RX - .12, 5.4 + i * .27 + .2, ["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6"][i % 5]);
   g.font = "700 " + Math.max(11, k * .5) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DEV FACTORY", X(0), Y(ZB - .55));
   // sofa, table, plants, cooler
-  fillR(-7.4, -3.3, -6.4, -.7, "#6b7fa8", 6); fillR(-7.4, -3.3, -7.15, -.7, "#5d7096", 4); fillR(-6.3, -2.7, -5.3, -1.3, "#b08a5e", 4);
-  for (const [px, pz] of [[-7.2, 6.8], [7.2, 6.9], [-7.2, -5.3], [7.0, -5.3]]){ g.fillStyle = "#3f9d62"; g.beginPath(); g.arc(X(px), Y(pz), .42 * k, 0, 6.2832); g.fill(); g.fillStyle = "#4cb272"; g.beginPath(); g.arc(X(px - .1), Y(pz + .1), .26 * k, 0, 6.2832); g.fill(); }
-  g.fillStyle = "#93c5fd"; g.beginPath(); g.arc(X(6.4), Y(6.6), .26 * k, 0, 6.2832); g.fill();
+  fillR(-9.6, 5.2, -8.6, 7.8, "#6b7fa8", 6); fillR(-9.6, 5.2, -9.35, 7.8, "#5d7096", 4); fillR(-8.2, 5.8, -7.4, 7.2, "#b08a5e", 4);
+  for (const [px, pz] of [[-9.3, -6.2], [9.3, -6.2], [5.0, 3.6], [6.2, 8.3]]){ g.fillStyle = "#3f9d62"; g.beginPath(); g.arc(X(px), Y(pz), .42 * k, 0, 6.2832); g.fill(); g.fillStyle = "#4cb272"; g.beginPath(); g.arc(X(px - .1), Y(pz + .1), .26 * k, 0, 6.2832); g.fill(); }
+  g.fillStyle = "#93c5fd"; g.beginPath(); g.arc(X(-6.4), Y(8.3), .26 * k, 0, 6.2832); g.fill();
+  // the Boss's glass office: two glass walls and a door gap
+  g.save(); g.strokeStyle = "rgba(96,165,214,.95)"; g.lineWidth = 4; g.beginPath(); g.moveTo(X(BR.x0), Y(BR.z0)); g.lineTo(X(BR.x0), Y(BR.z1)); g.moveTo(X(BR.x0 + BR.door), Y(BR.z0)); g.lineTo(X(BR.x1), Y(BR.z0)); g.stroke(); g.restore();
+  g.font = "700 " + Math.max(10, k * .4) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.fillText({vi: "Phòng sếp", en: "Boss office", ja: "社長室"}[lang] || "Boss office", X(BR.x0 + (BR.x1 - BR.x0) / 2), Y(BR.z0 + .35));
   // workstations
   const desks = ROLES.map((r, i) => ({r, i, p: POS[r.id], o: r.id === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : {wide: 1.7, chair: "#3b4a66"}}));
   desks.push({r: {id: "user", c: USER.c, n: USER.n}, i: 9, p: USER, o: {wide: 1.5, chair: "#475569", laptop: true}});
@@ -354,7 +370,7 @@ function frame(t){
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#e9eef7"); gr.addColorStop(1, "#d3dcea"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   bg = []; items = []; const s = t / 1000;
-  room(s); plant(-7.2, 6.8, 1); plant(7.2, 6.9, 1.1); plant(-7.2, -5.3, .9); plant(7.0, -5.3, 1); sofa(); cooler(6.4, 6.6);
+  room(s); plant(-9.3, -6.2, .9); plant(9.3, -6.2, 1); plant(5.0, 3.6, 1.1); plant(6.2, 8.3, 1); sofa(); cooler(-6.4, 8.3); bossRoom();
   for (const r of ROLES) workstation(r, ROLES.indexOf(r), POS[r.id], s, r.id === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : null);
   workstation({id: "user", c: USER.c, n: USER.n}, 7, USER, s, {laptop: true, wide: 1.5, chair: "#475569"});
   { const st = status.user = status.user || {n: 0, work: false, last: []}; st.pick = project([USER.x, 1.0, USER.z]); st.pickR = .8 * st.pick.k;
@@ -372,7 +388,7 @@ cv.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY}; m
 cv.addEventListener("pointermove", e => { if (!drag || mode === "2d") return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
   cam.yaw -= dx * .006; cam.pitch = Math.max(.12, Math.min(1.35, cam.pitch + dy * .004)); drag = {x: e.clientX, y: e.clientY}; });
 cv.addEventListener("pointerup", e => { drag = null; if (moved < 5) pick(e); });
-cv.addEventListener("wheel", e => { if (mode === "2d") return; e.preventDefault(); cam.dist = Math.max(8, Math.min(32, cam.dist * (e.deltaY > 0 ? 1.08 : .92))); }, {passive: false});
+cv.addEventListener("wheel", e => { if (mode === "2d") return; e.preventDefault(); cam.dist = Math.max(8, Math.min(42, cam.dist * (e.deltaY > 0 ? 1.08 : .92))); }, {passive: false});
 function pick(e){ const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null;
   for (const ro of ROLES.concat([USER])){ const st = status[ro.id]; if (st && st.pick && Math.hypot(st.pick.x - x, st.pick.y - y) < st.pickR && (!best || st.pick.z < status[best.id].pick.z)) best = ro; }
   picked = best ? best.id : null; card(); }
