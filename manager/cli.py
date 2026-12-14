@@ -92,6 +92,42 @@ MSG = {
 }
 
 
+REPAIR = {
+    "vi": {"HEALTHY": "Team nguyên vẹn, không có gì cần sửa chữa.", "CANCELLED": "Đã hủy, không thay đổi gì.",
+           "STALE_LOCK": "Lần thao tác trước bị dừng giữa chừng và để lại khóa. Hãy đóng mọi cửa sổ team rồi chạy lại; nếu vẫn vậy, xóa file khóa trong ~/.claude/agent-team/locks.",
+           "done": "Đã sửa chữa xong.", "restored": "Đã khôi phục file thiếu: {n}", "kept": "Giữ nguyên {n} file bạn đã sửa (không ghi đè): {files}. Muốn đưa về bản gốc, hãy gỡ team (giữ dữ liệu) rồi cài lại.",
+           "config": "Còn cần cấu hình thêm (ví dụ giọng nói hoặc đăng nhập Claude); đây không phải lỗi sửa chữa. Mở team để xem chi tiết.",
+           "mismatch": "Bộ cài này không phải đúng bản đang cài. Hãy chọn Cập nhật thay vì Sửa chữa.", "failed": "Sửa chữa không thành công"},
+    "en": {"HEALTHY": "The team is intact, nothing to repair.", "CANCELLED": "Cancelled, nothing changed.",
+           "STALE_LOCK": "A previous operation stopped half-way and left a lock. Close every team window and run again; if it persists, delete the lock file in ~/.claude/agent-team/locks.",
+           "done": "Repair finished.", "restored": "Restored missing files: {n}", "kept": "Kept {n} file(s) you edited (not overwritten): {files}. To bring them back to the original, uninstall the team (keeping the data) and install again.",
+           "config": "More setup is still needed (for example the voice or the Claude login); this is not a repair error. Open the team for details.",
+           "mismatch": "This installer is not the installed version. Choose Update instead of Repair.", "failed": "Repair failed"},
+    "ja": {"HEALTHY": "チームは正常です。修復するものはありません。", "CANCELLED": "キャンセルしました。変更はありません。",
+           "STALE_LOCK": "前回の操作が途中で止まり、ロックが残っています。チームのウィンドウをすべて閉じてやり直してください。直らない場合は ~/.claude/agent-team/locks のロックファイルを削除します。",
+           "done": "修復が完了しました。", "restored": "不足していたファイルを復元しました: {n}", "kept": "編集されたファイル {n} 件はそのまま残しました（上書きしません）: {files}。元に戻すには、チームをアンインストール（データは保持）してから再インストールしてください。",
+           "config": "追加の設定が必要です（音声や Claude のログインなど）。修復のエラーではありません。チームを開いて確認してください。",
+           "mismatch": "このインストーラーは現在のバージョンと一致しません。修復ではなく更新を選んでください。", "failed": "修復に失敗しました"},
+}
+
+
+def repair_summary(r: dict, loc: str) -> str:
+    """What the repair did, in plain words (the raw JSON stays available with --json)."""
+    m = REPAIR[loc]
+    st = r.get("status")
+    if st in ("HEALTHY", "CANCELLED", "STALE_LOCK"):
+        return m[st]
+    lines = []
+    if r.get("restored"):
+        lines.append(m["restored"].format(n=len(r["restored"])))
+    if r.get("conflicts_kept"):
+        lines.append(m["kept"].format(n=len(r["conflicts_kept"]), files=", ".join(r["conflicts_kept"][:5])))
+    lines.append(m["done"])
+    if st == "CONFIG_REQUIRED":
+        lines.append(m["config"])
+    return "\n".join(lines)
+
+
 def _loc(home: Path) -> str:
     """The language chosen in the installer (stored with the installed team); Vietnamese when nothing is stored."""
     try:
@@ -461,7 +497,7 @@ def main(argv=None) -> int:
         elif args.cmd == "repair":
             from .repair import repair_factory
             r = repair_factory(home, args.bundle, args.lock, confirm=_proceed, allow_unsigned=args.allow_unsigned, locale=_loc(home))
-            print(json.dumps(r, ensure_ascii=False, indent=2, default=str))
+            print(repair_summary(r, _loc(home)))
         elif args.cmd == "rollback":
             from .rollback import rollback_factory
             print(json.dumps(rollback_factory(home, confirm=_proceed, locale=_loc(home)), ensure_ascii=False, indent=2))
@@ -503,6 +539,9 @@ def main(argv=None) -> int:
             return 0
         if e.code == "SESSION_ACTIVE":
             print(t(home, "busy"), file=sys.stderr)
+            return 1
+        if e.code == "BUNDLE_MISMATCH":
+            print(REPAIR[_loc(home)]["mismatch"], file=sys.stderr)
             return 1
         print(f"{e.code}: {e.message}", file=sys.stderr)
         return 1
