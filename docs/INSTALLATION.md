@@ -36,7 +36,7 @@ Nếu báo `permission denied`, chạy `bash install.sh`.
 
 | Mục | Làm gì |
 |---|---|
-| `[1]` Cài DEV Team - Team Builder | Cài team. Bộ cài in ra những gì sẽ ghi rồi cài luôn, không hỏi thêm |
+| `[1]` Cài DEV Team - Team Builder | Cài team. Bộ cài in ra những gì sẽ ghi rồi cài luôn, không hỏi thêm; cuối cùng thiết lập giọng nói (xem dưới) |
 | `[2]` Mở DEV Team | Mở team (xem [USAGE.md](USAGE.md)) |
 | `[3]` Cập nhật DEV Team / bộ cài đặt | Xem [UPDATE.md](UPDATE.md) |
 | `[4]` Sửa chữa / Tiếp tục DEV Team | Khôi phục file thiếu, làm tiếp một lần cài dở |
@@ -45,6 +45,17 @@ Nếu báo `permission denied`, chạy `bash install.sh`.
 | `[0]` Thoát | |
 
 Muốn cài thẳng, bỏ qua menu: `./install.sh --install`.
+
+### Giọng nói khi cài
+
+Cuối bước `[1]`, bộ cài thiết lập luôn **giọng nói** của team theo ngôn ngữ bạn đã chọn ở đầu. Đây là phần tùy chọn: không thiết lập được cũng **không làm hỏng việc cài**, bộ cài chỉ in lệnh để làm sau.
+
+| Ngôn ngữ | Bộ cài làm gì |
+|---|---|
+| Tiếng Việt, English | Chạy `run-team.sh voice-vi`: liệt kê những gì sẽ tải (khoảng 1,2 GB, từ PyPI và Hugging Face), **hỏi xác nhận một lần** `[y/N]`; trả lời `N` hoặc Enter thì không tải gì |
+| 日本語 | Chạy `run-team.sh voice-ja`: kiểm tra **VOICEVOX** bạn đang chạy ở `127.0.0.1:50021`, in dòng credit rồi ghi nhận. Chưa bật VOICEVOX thì chỉ in cách bật |
+
+Xong thì kiểm tra `voice` của team chuyển sang `PASSED`. Giọng đã thiết lập từ trước thì bước này tự bỏ qua. Muốn không bao giờ chạy bước này: đặt `AGENT_TEAM_SKIP_VOICE=1` trước `./install.sh`. Làm sau bằng tay: `bash bundles/dev-factory/run-team.sh --vi voice-vi` (hoặc `--ja voice-ja`). Chi tiết giọng tiếng Nhật và giấy phép: [USAGE.md](USAGE.md).
 
 ## 4. Bộ cài làm gì và cài vào đâu
 
@@ -73,7 +84,7 @@ Lệnh `agent-team` của Manager nằm ở `~/.claude/agent-team/manager/bin/ag
 | `CONFIG_REQUIRED` | Còn thứ cần cấu hình (đăng nhập Claude, giọng nói, kiểm chứng cách ly). Giọng nói tiếng Việt: `bash run-team.sh voice-vi`; tiếng Nhật: bật VOICEVOX rồi `bash run-team.sh --ja voice-ja` (xem [USAGE.md](USAGE.md)) |
 | `ERROR` | Có kiểm tra bắt buộc thất bại; xem file bằng chứng trong `~/.claude/agent-team/logs/` rồi chạy lại bộ cài hoặc chọn `[4]` |
 
-Hiện nay team **chưa thể đạt `READY`**, vì lớp cách ly nghiêm ngặt (sandbox) chưa được kiểm chứng. Đây là hành vi đúng theo thiết kế. Team vẫn mở được ở chế độ **chạy thử** có cảnh báo, xem [USAGE.md](USAGE.md) và [SECURITY.md](SECURITY.md).
+Hiện nay team **chưa thể đạt `READY`**, vì lớp cách ly nghiêm ngặt (sandbox) chưa được kiểm chứng. Đây là hành vi đúng theo thiết kế. Team vẫn mở được: trước khi chạy, team hỏi bạn đúng một câu có cho phép Claude truy cập đầy đủ máy tính không (mặc định là có), xem [USAGE.md](USAGE.md) và [SECURITY.md](SECURITY.md).
 
 Cài lại khi đã cài sẵn là an toàn: bộ cài báo "đã cài sẵn", chỉ tạo lại shortcut bị thiếu.
 

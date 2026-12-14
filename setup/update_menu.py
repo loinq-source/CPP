@@ -75,17 +75,9 @@ def factory_state(home: Path | None = None) -> str | None:
 
 
 def open_factory(workspace: str | None, **kw) -> int:
-    out, inp, S = kw.get("out", print), kw.get("inp", input), kw.get("S")
-    extra: list[str] = []
-    state = factory_state(kw.get("home"))
-    if state in ("CONFIG_REQUIRED", "BLOCKED") and S:
-        # Not READY (strict isolation unverified): offer a clearly labelled trial run. State is never changed.
-        out(S["trial_warning"])
-        if inp(S["trial_prompt"]).strip().lower() not in ("y", "yes", "c", "có", "はい"):
-            out(S["cancelled"])
-            return 1
-        extra = ["--trial-unverified"]
-    return call(["start", "dev-factory", *(["--workspace", workspace] if workspace else []), *extra], kw.get("home"), out)
+    """Open the team. The Manager asks the one question (may this team access the whole computer? Enter = yes) when the team is not READY;
+    nothing is asked here."""
+    return call(["start", "dev-factory", *(["--workspace", workspace] if workspace else [])], kw.get("home"), kw.get("out", print))
 
 
 def save_language(locale: str, home: Path | None = None, out=print, S=None) -> bool:

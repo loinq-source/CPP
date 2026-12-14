@@ -320,5 +320,59 @@ class TestQualityGateAndEntrypoint(unittest.TestCase):
             self.assertFalse(any("dangerously" in a or "bypass" in a for a in args))
 
 
+    def _run_team(self, args, stdin, extra_env=None):
+        """Run run-team.sh from a temporary copy with a fake `claude`; returns (result, whether claude was started)."""
+        import shutil as sh
+        import tempfile
+        bash = sh.which("bash")
+        if not bash or "WindowsApps" in bash:
+            self.skipTest("bash unavailable (or only the WSL stub)")
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d0:
+            d = os.path.realpath(d0)            # macOS temp folders are symlinks; run-team.sh resolves them and wants to be inside HOME
+            home = Path(d) / "home"
+            team = home / "dev-factory"
+            sh.copytree(HOOKS.parents[1], team, ignore=sh.ignore_patterns("__pycache__", "tests", ".git", ".chat"))
+            fake = Path(d) / "bin"
+            fake.mkdir()
+            (fake / "claude").write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$CLAUDE_ARGS_OUT"\n', encoding="utf-8", newline="\n")
+            (fake / "claude").chmod(0o755)
+            out = Path(d) / "args.txt"
+            env = {k: v for k, v in os.environ.items() if not k.startswith("AGENT_TEAM_")}
+            env.update(HOME=str(home), PATH=str(fake) + os.pathsep + os.environ["PATH"], CLAUDE_ARGS_OUT=out.as_posix(),
+                       AGENT_TEAM_PYTHON=sys.executable, **(extra_env or {}))
+            r = subprocess.run([bash, (team / "run-team.sh").as_posix(), *args], capture_output=True, text=True, env=env,
+                               cwd=str(team), input=stdin, encoding="utf-8")
+            return r, out.is_file()
+
+    def test_the_one_question_defaults_to_yes_and_a_no_cancels(self):
+        r, started = self._run_team(["--en", "--accept-unverified-isolation"], "\n")          # Enter
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(started)
+        self.assertEqual(r.stdout.count("[Y/n]"), 1)                                           # exactly one question
+        self.assertNotIn("[y/N]", r.stdout)
+        r, started = self._run_team(["--en", "--accept-unverified-isolation"], "n\n")
+        self.assertEqual(r.returncode, 1)
+        self.assertFalse(started)
+
+    def test_no_second_question_when_the_manager_already_asked(self):
+        r, started = self._run_team(["--en", "--accept-unverified-isolation"], "", {"AGENT_TEAM_CONSENTED": "1"})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(started)
+        self.assertNotIn("[Y/n]", r.stdout)
+
+    def test_without_a_terminal_and_without_the_flag_the_team_does_not_start(self):
+        r, started = self._run_team(["--en"], "")
+        self.assertEqual(r.returncode, 64)
+        self.assertFalse(started)
+
+    def test_every_message_follows_the_language(self):
+        for flag, word in (("--vi", "Bạn có cho phép Claude"), ("--en", "Do you allow Claude"), ("--ja", "許可しますか")):
+            r, _ = self._run_team([flag, "--accept-unverified-isolation"], "\n")
+            self.assertIn(word, r.stdout, flag)
+            self.assertNotIn("Language / ", r.stdout)           # a flag means no language question
+        r, _ = self._run_team(["--vi"], "")
+        self.assertIn("Chưa chạy", r.stderr)                    # even the refusal is in the chosen language
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

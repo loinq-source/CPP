@@ -40,11 +40,11 @@ def _proceed(preview: dict) -> bool:
 
 CONSENT = {
     "vi": "Team DEV Factory sẽ chạy Claude Code bằng quyền tài khoản của bạn, trong thư mục đã chọn. Máy chưa có sandbox nên team có thể truy cập mọi thứ mà tài khoản của bạn truy cập được "
-          "(hook và luật chỉ là lớp bảo vệ thứ hai). Đừng dùng thư mục chứa bí mật.\nBạn có xác nhận cho team này truy cập toàn bộ máy tính để làm việc không? [y/N] ",
+          "(hook và luật chỉ là lớp bảo vệ thứ hai). Đừng dùng thư mục chứa bí mật.\nBạn có cho phép Claude truy cập đầy đủ máy tính để team làm việc không? [Y/n] ",
     "en": "The DEV Factory team runs Claude Code with your account's rights, in the folder you chose. There is no sandbox here, so the team can reach everything your account can reach "
-          "(hooks and rules are only a second layer). Do not use a folder with secrets.\nDo you confirm that this team may access the whole computer to do its work? [y/N] ",
+          "(hooks and rules are only a second layer). Do not use a folder with secrets.\nDo you allow Claude to access the whole computer so the team can work? [Y/n] ",
     "ja": "DEV Factory チームはあなたのアカウント権限で、選んだフォルダー内で Claude Code を実行します。サンドボックスが無いため、アカウントがアクセスできるものすべてに届き得ます"
-          "（フック等は第二の防御層にすぎません）。機密のあるフォルダーは使わないでください。\nこのチームが作業のためにコンピューター全体へアクセスすることを承認しますか？ [y/N] ",
+          "（フック等は第二の防御層にすぎません）。機密のあるフォルダーは使わないでください。\nチームが作業できるよう、Claude にコンピューター全体へのアクセスを許可しますか？ [Y/n] ",
 }
 
 
@@ -144,7 +144,7 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "start":
             sp.add_argument("--workspace", help="folder inside your home; asked interactively (default ~/DevFactory) when omitted")
             sp.add_argument("--trial-unverified", action="store_true",
-                            help="run although the Factory is not READY (isolation unverified); asks for typed acceptance")
+                            help="run although the Factory is not READY (isolation unverified) and skip the question: you already accept that the team may access the whole computer")
         if name in ("update", "repair"):
             sp.add_argument("--bundle", required=True, help="path to a verified bundle dir")
             sp.add_argument("--lock", required=True, help="path to bundle.lock.json")
@@ -386,9 +386,9 @@ def main(argv=None) -> int:
                     return 1
             inst = Registry(check_install_target(home)).get()
             if not trial and sys.stdin.isatty() and inst and inst["state"] in ("CONFIG_REQUIRED", "BLOCKED"):
-                # The one and only question of the whole flow (install and update ask nothing).
+                # The one and only question of the whole flow (install and update ask nothing). Enter = yes.
                 lang = inst.get("locale") if inst.get("locale") in CONSENT else "vi"
-                if input(CONSENT[lang]).strip().lower() not in ("y", "yes", "c", "co", "có"):
+                if input(CONSENT[lang]).strip().lower() not in ("", "y", "yes", "c", "co", "có", "はい"):
                     print("Cancelled.")
                     return 1
                 trial = True

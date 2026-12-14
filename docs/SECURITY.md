@@ -1,6 +1,6 @@
 # Security model and honest limits
 
-> **Tóm tắt cho người dùng:** hiện chưa có sandbox cấp hệ điều hành cho team, nên team chỉ chạy ở chế độ *chạy thử* với cảnh báo. Team có thể chạm tới những gì tài khoản của bạn chạm được; hook và luật chỉ là lớp phụ. Đừng mở team trong thư mục chứa bí mật hay dữ liệu quan trọng. Phần dưới là chi tiết kỹ thuật (tiếng Anh). Xem thêm [README](../README.md) và [USAGE](USAGE.md).
+> **Tóm tắt cho người dùng:** hiện chưa có sandbox cấp hệ điều hành cho team, nên trước khi chạy team hỏi bạn một câu (có cho phép Claude truy cập đầy đủ máy tính không, mặc định là có). Team có thể chạm tới những gì tài khoản của bạn chạm được; hook và luật chỉ là lớp phụ. Đừng mở team trong thư mục chứa bí mật hay dữ liệu quan trọng. Phần dưới là chi tiết kỹ thuật (tiếng Anh). Xem thêm [README](../README.md) và [USAGE](USAGE.md).
 
 **Layers (strongest first)**
 1. OS sandbox / permissions for the Main Session and every teammate — **NOT implemented or verified** (P0 PoC needs macOS and an interactive Claude Code session). Until proven, strict mode is `BLOCKED` and the Factory cannot reach `READY`.

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 from pathlib import Path
 
 from manager.install import InstallError, NeedConfirm, install_factory
@@ -10,6 +11,7 @@ from manager.utils import ManagerError
 
 
 def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | None = None) -> dict | None:
+    real_home = home is None      # a real run (not a test with a temporary home): the voice step may start a program
     home = home or Path.home()
     allow_unsigned = True      # no signing step (decided by the user); digests are still verified
 
@@ -62,4 +64,36 @@ def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | Non
          for p in desk.glob(n + ".*") if p.is_file()]
     if made:
         out(S["shortcuts_made"] + "\n" + "\n".join(f"  - {Path(p).name}" for p in made))
+    if r["status"] in ("READY", "CONFIG_REQUIRED", "ALREADY_INSTALLED") and real_home and os.environ.get("AGENT_TEAM_SKIP_VOICE") != "1":
+        voice_step(root, locale, S, out, home)
     return r
+
+
+def voice_step(root: Path, locale: str, S: dict, out=print, home: Path | None = None) -> bool:
+    """After the team is installed: set up its voice for the chosen language by running the team's own `run-team.sh voice-vi|voice-ja`.
+    vi and en use the local VieNeu-TTS (it lists what it downloads and asks once); ja checks the VOICEVOX you run. Optional: a voice that is
+    not set up never fails the install, and the one command to do it later is printed. Returns True when the voice is registered."""
+    from manager.install import refresh_voice_check, voice_check
+    from manager.security import check_install_target
+    from manager.utils import find_bash
+    paths = check_install_target(home or Path.home())
+    kind = "voice-ja" if locale == "ja" else "voice-vi"
+    later = S["voice_later"].format(cmd=f"bash bundles/dev-factory/run-team.sh --{locale} {kind}")
+    if voice_check(paths.models, locale)["status"] == "PASSED":
+        out(S["voice_have"])
+        return True
+    script, bash = root / "bundles" / "dev-factory" / "run-team.sh", find_bash()
+    if not script.is_file() or not bash:
+        out(later)
+        return False
+    out(S["voice_step"])
+    try:
+        rc = subprocess.call([bash, script.as_posix(), f"--{locale}", kind])    # stdin/stdout inherited: its own question can be answered
+    except OSError:
+        rc = 1
+    if rc == 0:
+        refresh_voice_check(paths, locale)
+        out(S["voice_done"])
+        return True
+    out(later)
+    return False

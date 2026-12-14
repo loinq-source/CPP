@@ -15,16 +15,16 @@ Có ba cách, kết quả giống nhau:
 
 `--workspace` là thư mục làm việc của team: phải nằm **trong thư mục home của bạn** (không phải chính home, không phải `~/.claude`). Team chỉ đọc và ghi trong thư mục này. Bản team được chép vào `<workspace>/dev-factory/`; thư mục có sẵn không bị ghi đè.
 
-### Hai câu hỏi lúc mở
+### Ngôn ngữ và một câu hỏi lúc mở
 
-1. **Cảnh báo chạy thử.** Vì cách ly nghiêm ngặt (sandbox) chưa được kiểm chứng, team chưa đạt `READY` và bộ cài hỏi: *"Chạy thử với rủi ro trên? [y/N]"*. Chạy thử nghĩa là Lead và các teammate chỉ được bảo vệ bởi hộp thoại quyền, luật cấm và hook. **Không dùng với thư mục có bí mật hay dữ liệu quan trọng.** Trạng thái cài đặt không bị đổi thành `READY`.
-2. **Xác nhận truy cập máy.** Team hỏi: *"Bạn có xác nhận cho team này truy cập toàn bộ máy tính để làm việc không? [y/N]"*. Câu hỏi này hiện ở **mỗi lần mở** và không được nhớ.
+1. **Chọn ngôn ngữ** (chỉ khi bạn mở bằng terminal và không chỉ định `--vi`/`--en`/`--ja`): `[1]` Tiếng Việt, `[2]` English, `[3]` 日本語. Bấm Enter để giữ ngôn ngữ đang dùng (mặc định tiếng Việt). Mọi thông báo của lệnh mở team sau đó đều theo ngôn ngữ này. Ngôn ngữ cũng đổi được ngay trên trang web.
+2. **Một câu hỏi duy nhất:** *"Bạn có cho phép Claude truy cập đầy đủ máy tính để team làm việc không? [Y/n]"*. **Enter hoặc `y` = cho phép** (mặc định); `n` = hủy. Câu hỏi hiện ở **mỗi lần mở** và không được nhớ. Phía trên nó có một đoạn nói rõ: vì chưa có sandbox, team có thể truy cập mọi thứ tài khoản của bạn truy cập được, hook và luật chỉ là lớp phụ, nên **đừng mở team trong thư mục chứa bí mật hay dữ liệu quan trọng.** Câu hỏi chỉ hỏi một lần dù bạn mở bằng menu, shortcut hay chạy `run-team.sh` trực tiếp. Không có terminal (chạy trong script) thì team không chạy.
 
-Sau đó Claude Code mở trong terminal với team, và trình duyệt mở trang web của team.
+Sau đó Claude Code mở trong terminal với team, và trình duyệt mở trang web của team. Trạng thái cài đặt không bị đổi thành `READY` dù bạn trả lời có.
 
 ### Hộp thoại quyền
 
-Ở chế độ chạy thử, Claude Code hỏi bạn trước khi làm nhiều việc (chạy lệnh, ghi file...). Hộp thoại này hiện **trong cửa sổ terminal**, không phải trên trang web. Nếu trang web im lặng và Team Lead không trả lời, hãy nhìn vào terminal xem có hộp thoại nào đang chờ bạn duyệt không.
+Claude Code vẫn hỏi bạn trước khi làm nhiều việc (chạy lệnh, ghi file...). Hộp thoại này hiện **trong cửa sổ terminal**, không phải trên trang web. Nếu trang web im lặng và Team Lead không trả lời, hãy nhìn vào terminal xem có hộp thoại nào đang chờ bạn duyệt không.
 
 ## 2. Trang web của team
 
@@ -94,14 +94,14 @@ bash run-team.sh voice-ja     # đăng ký giọng đọc tiếng Nhật VOICEVO
 VOICEVOX là một chương trình riêng, bạn tự bật; bộ cài **không tải gì** về. Cách làm:
 
 1. Bật VOICEVOX bằng một trong ba cách: ứng dụng ([voicevox.hiroshiba.jp](https://voicevox.hiroshiba.jp/)), Docker (`docker run --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest`) hoặc engine rời ([VOICEVOX/voicevox_engine](https://github.com/VOICEVOX/voicevox_engine)). Nó lắng nghe ở `127.0.0.1:50021`.
-2. Chạy `bash run-team.sh --ja voice-ja`. Lệnh kiểm tra engine, liệt kê giọng của team tìm thấy, in dòng credit rồi ghi nhận; kiểm tra `voice` của Manager cho tiếng Nhật chuyển sang `PASSED`. Engine không trả lời thì không ghi gì và lệnh chỉ cách bật.
+2. Chạy `bash run-team.sh --ja voice-ja`. Nếu bạn chọn tiếng Nhật khi cài, bộ cài đã chạy lệnh này giúp bạn ở cuối bước cài; chỉ cần chạy lại khi lúc đó VOICEVOX chưa bật. Lệnh kiểm tra engine, liệt kê giọng của team tìm thấy, in dòng credit rồi ghi nhận; kiểm tra `voice` của Manager cho tiếng Nhật chuyển sang `PASSED`. Engine không trả lời thì không ghi gì và lệnh chỉ cách bật.
 3. Dùng giọng nào cũng **phải ghi credit**, ví dụ `VOICEVOX:九州そら`, và mỗi nhân vật có điều khoản riêng: https://voicevox.hiroshiba.jp/term/.
 
 Các giọng đọc cục bộ (tiếng Việt, tiếng Nhật) là tùy chọn và tách khỏi nút "Giọng nói" trên trang web (nút đó dùng giọng của trình duyệt). Xem [team/dev-factory/voice/README.md](../team/dev-factory/voice/README.md). Giọng tiếng Nhật mới thử với engine giả, **chưa thử với VOICEVOX thật**.
 
 ## Nguồn
 
-- Cách mở team, hai câu hỏi xác nhận, cờ và lệnh: [team/dev-factory/run-team.sh](../team/dev-factory/run-team.sh), [manager/launch.py](../manager/launch.py), [setup/update_menu.py](../setup/update_menu.py) (hàm `open_factory`), [locales/vi.json](../locales/vi.json)
+- Cách mở team, chọn ngôn ngữ, câu hỏi xác nhận, cờ và lệnh: [team/dev-factory/run-team.sh](../team/dev-factory/run-team.sh), [manager/launch.py](../manager/launch.py), [setup/update_menu.py](../setup/update_menu.py) (hàm `open_factory`), [locales/vi.json](../locales/vi.json)
 - Trang web (chat, 2D/3D, thanh thời gian, đường truyền tin, đa ngôn ngữ, giọng nói): [team/dev-factory/web/static/index.html](../team/dev-factory/web/static/index.html), [team/dev-factory/web/server.py](../team/dev-factory/web/server.py)
 - Ghi người nhận tin cho đường truyền tin (chỉ tên, không có nội dung): [team/dev-factory/.claude/hooks/audit_log.py](../team/dev-factory/.claude/hooks/audit_log.py)
 - Cài đặt agent, MCP, ngôn ngữ: [docs/ARCHITECTURE.md](ARCHITECTURE.md) (các mục "Agent settings", "Language switch")

@@ -27,6 +27,9 @@ Bộ cài không chạy bằng quyền Administrator. Mở một PowerShell thư
 ### `agent-team: error: unrecognized arguments: --trial-unverified`
 Lệnh `agent-team` trên máy là một **bản Manager cũ**, không hiểu cờ mà menu mới gửi. Cập nhật Manager: `./install.sh` → `[3] → [2]`. Nếu sau đó vẫn lỗi, file `~/.claude/agent-team/manager/bin/agent-team` có thể là bản cũ không thuộc bộ cài này (bộ cài cố ý không ghi đè file lạ). Kiểm tra: dòng đầu có `python -m agent_team` là bản cũ. Sao lưu rồi thay bằng bản của bộ cài (xem hàm `install_manager` trong [manager/install.py](../manager/install.py)), hoặc gỡ và cài lại Manager.
 
+### Mở team lên thấy chữ tiếng Anh / không hiểu gì
+Chạy `run-team.sh` trong terminal sẽ hiện câu chọn ngôn ngữ (`[1]` Tiếng Việt, `[2]` English, `[3]` 日本語); Enter giữ ngôn ngữ đang dùng. Bản cũ của `run-team.sh` chỉ dịch một câu hỏi và để các dòng còn lại bằng tiếng Anh: cập nhật team (`[3] → [1]`). Chỉ định thẳng bằng `bash run-team.sh --vi` (hoặc `--en`, `--ja`). Phần giao diện của chính Claude Code (khung nhập, hộp thoại quyền) do Claude Code quyết định ngôn ngữ, không phải bộ cài này.
+
 ### Trang web báo `forbidden` (HTTP 403)
 Bạn mở `http://127.0.0.1:8787/` **không có mã truy cập**. Dùng đúng địa chỉ có `?t=...` in ra terminal (dòng `Open:`). Mã chỉ đúng cho một lần chạy; mở lại team thì có mã mới.
 
@@ -39,6 +42,9 @@ Kiểm tra theo thứ tự:
 2. Bảng **Sự kiện thật** trên trang có dòng mới không? Nếu có, Lead đang làm việc.
 3. Lead có thể đang chuẩn hóa yêu cầu thành brief và chờ bạn duyệt trong chat.
 4. Cửa sổ terminal của team còn mở không? Khi nó đóng, máy chủ web dừng theo.
+
+### Bộ cài báo "Chưa cài giọng nói" ở cuối bước cài
+Không phải lỗi: giọng nói là tùy chọn và việc cài team đã xong. Bộ cài in sẵn lệnh để làm sau (`bash bundles/dev-factory/run-team.sh --<ngôn ngữ> voice-vi` hoặc `voice-ja`). Muốn bỏ hẳn bước này, đặt `AGENT_TEAM_SKIP_VOICE=1`.
 
 ### `VOICEVOX is not reachable` khi chạy `voice-ja`
 VOICEVOX chưa chạy, hoặc chạy ở cổng khác. Bật ứng dụng VOICEVOX (hoặc Docker/engine) rồi chạy lại. Cổng khác 50021: đặt `AGENT_TEAM_VOICEVOX_URL=http://127.0.0.1:<cổng>`. Địa chỉ không phải máy này bị từ chối có chủ đích. Xem [USAGE.md](USAGE.md).

@@ -51,7 +51,7 @@ def start_factory(home, workspace, *, runner=None, environ=None, trial: bool = F
     paths = check_install_target(home, environ)
     inst = Registry(paths).get()
     if trial and inst and inst["state"] in TRIAL_STATES:
-        pass  # trial run: state stays honest (never changed to READY); run-team.sh asks for typed acceptance
+        pass  # trial run: state stays honest (never changed to READY); the one question was already answered by the caller
     elif not inst or inst["state"] != "READY":
         state = inst["state"] if inst else "NOT_INSTALLED"
         bad = [f"{c['id']}={c['status']}" for c in (inst or {}).get("checks", [])
@@ -71,8 +71,10 @@ def start_factory(home, workspace, *, runner=None, environ=None, trial: bool = F
     env = dict(os.environ if environ is None else environ)
     if not trial:
         env["AGENT_TEAM_MANAGER_TOKEN"] = secrets.token_hex(16)
+        env.pop("AGENT_TEAM_CONSENTED", None)
     else:
         env.pop("AGENT_TEAM_MANAGER_TOKEN", None)
+        env["AGENT_TEAM_CONSENTED"] = "1"      # the caller already asked the one question (or the user passed --trial-unverified): run-team.sh must not ask again
     env["AGENT_TEAM_WORKSPACE"] = str(ws)
     team_dir = materialize_team(rdir, ws, ent["files"])
     env["CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"] = "1"

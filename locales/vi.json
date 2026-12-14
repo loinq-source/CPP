@@ -8,10 +8,6 @@
   "error": "Lỗi",
   "result": "Kết quả",
   "workspace_prompt": "Đường dẫn workspace (thư mục con trong HOME, bỏ trống để hủy): ",
-  "unsigned_warning": "CẢNH BÁO: đang cho phép bundle CHƯA KÝ (chỉ dành cho phát triển).",
-  "trial_warning": "CẢNH BÁO — CHẠY THỬ: DEV Team CHƯA đạt READY vì cách ly nghiêm ngặt (sandbox/ACL) chưa được kiểm chứng. Chạy thử nghĩa là Lead và teammate chỉ được bảo vệ bởi hộp thoại quyền, luật deny và hook (lớp phụ, không phải sandbox). KHÔNG dùng với thư mục có bí mật hay dữ liệu quan trọng. Trạng thái cài đặt vẫn giữ nguyên, không bị đổi thành READY.",
-  "trial_prompt": "Chạy thử với rủi ro trên? [y/N] ",
-  "unsigned_consent_prompt": "Bundle này CHƯA được ký số (chưa có khóa tin cậy) nên chưa xác minh được nguồn gốc. Chỉ tiếp tục nếu bạn tin file này do chính bạn tải/biên dịch. Cho phép cài bản chưa ký? [y/N] ",
   "data_retained_prompt": "Phát hiện dữ liệu Factory cũ. [R] dùng lại / [S] giữ riêng / khác: hủy: ",
   "uninstall_menu": "GỠ CÀI ĐẶT\n[1] Gỡ DEV Team\n[2] Gỡ bộ cài đặt (thư mục này)\n[0] Quay lại",
   "purge_prompt": "Gõ 'purge' để XÓA luôn data/backup của Factory (Enter để giữ lại): ",
@@ -23,5 +19,9 @@
   "claude_pick_nodialog": "Không mở được cửa sổ chọn thư mục. Dùng thư mục tìm thấy tự động: {path}. Enter để đồng ý, 0 để hủy.",
   "claude_pick_wrong": "Thư mục đã chọn không phải .claude của tài khoản này. Thử lại.",
   "language_saved": "Đã lưu ngôn ngữ: {name}. Lần chạy team tới sẽ dùng ngôn ngữ này.",
-  "language_not_installed": "Chưa cài team nên chưa lưu được ngôn ngữ; chọn [1] để cài trước."
+  "language_not_installed": "Chưa cài team nên chưa lưu được ngôn ngữ; chọn [1] để cài trước.",
+  "voice_step": "GIỌNG NÓI (tùy chọn): cài giọng đọc cho team. Tiếng Việt/Anh: liệt kê những gì sẽ tải rồi hỏi xác nhận một lần. Tiếng Nhật: kiểm tra VOICEVOX bạn đang chạy.",
+  "voice_have": "Giọng nói đã được cài sẵn.",
+  "voice_done": "Đã cài giọng nói cho team.",
+  "voice_later": "Chưa cài giọng nói (không ảnh hưởng việc dùng team). Cài sau bằng lệnh: {cmd}"
 }

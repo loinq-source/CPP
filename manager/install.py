@@ -297,6 +297,37 @@ def _run(cmd, timeout=30):
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
 
 
+def voice_check(models: Path, locale: str) -> dict:
+    """The `voice` check. vi/en: VieNeu-TTS installed by `run-team.sh voice-vi` into models/voice-vi; PASSED only when that install finished
+    (installed.txt) and its venv interpreter exists (quality is not judged here). ja: VOICEVOX is a program the user runs, registered by
+    `run-team.sh voice-ja` once the engine answered (installed.txt)."""
+    def entry(status, evidence):
+        return {"id": "voice", "required": True, "status": status, "evidence": evidence}
+    if locale == "ja":
+        ok = (models / "voice-ja" / "installed.txt").is_file()
+        return entry("PASSED" if ok else "CONFIG_REQUIRED", "voice engine for 'ja' " + (
+            "registered (VOICEVOX, local; start it before the team speaks)" if ok else
+            "not registered; start VOICEVOX, then run `./run-team.sh voice-ja`"))
+    vdir = models / "voice-vi"
+    vpy = [vdir / "venv" / "Scripts" / "python.exe", vdir / "venv" / "bin" / "python"]
+    ok = locale in ("vi", "en") and (vdir / "installed.txt").is_file() and any(q.is_file() for q in vpy)
+    return entry("PASSED" if ok else "CONFIG_REQUIRED", f"voice engine for '{locale}' " + (
+        "installed (VieNeu-TTS, local)" if ok else "not installed; run `./run-team.sh voice-vi`"))
+
+
+def refresh_voice_check(paths: Paths, locale: str) -> str | None:
+    """Re-evaluate only the voice check after the voice was set up following the install, and store it. Returns the new state
+    (None when no team is installed). Other checks are not re-run: they describe the install itself."""
+    reg = Registry(paths)
+    inst = reg.get()
+    if not inst or inst.get("state") not in ("READY", "CONFIG_REQUIRED"):
+        return None
+    checks = [c for c in inst.get("checks", []) if c["id"] != "voice"] + [voice_check(paths.models, locale)]
+    state = derive_state(checks)
+    reg.update(state, "voice set up", checks=checks, locale=locale)
+    return state
+
+
 def default_checks(ctx: dict) -> list[dict]:
     rel = ctx["release_dir"]
     out = []
@@ -332,20 +363,7 @@ def default_checks(ctx: dict) -> list[dict]:
             add("claude_cli", True, "FAILED", f"{type(e).__name__}")
             add("claude_auth", True, "CONFIG_REQUIRED", "auth status unavailable")
 
-    # VieNeu-TTS (vi; en via its code-switching) is installed by `run-team.sh voice-vi` into <instance>/models/voice-vi; Japanese uses VOICEVOX (see below).
-    # PASSED only when the install finished (installed.txt) and its venv interpreter exists; quality is not judged here.
-    vdir = ctx["paths"].models / "voice-vi"
-    vpy = [vdir / "venv" / "Scripts" / "python.exe", vdir / "venv" / "bin" / "python"]
-    ok = ctx["locale"] in ("vi", "en") and (vdir / "installed.txt").is_file() and any(p.is_file() for p in vpy)
-    if ctx["locale"] == "ja":   # VOICEVOX is a program the user runs; it is registered by `run-team.sh voice-ja` once the engine answered
-        ok = (ctx["paths"].models / "voice-ja" / "installed.txt").is_file()
-        add("voice", True, "PASSED" if ok else "CONFIG_REQUIRED",
-            "voice engine for 'ja' " + ("registered (VOICEVOX, local; start it before the team speaks)" if ok else
-                "not registered; start VOICEVOX, then run `./run-team.sh voice-ja`"))
-    else:
-        add("voice", True, "PASSED" if ok else "CONFIG_REQUIRED",
-            f"voice engine for '{ctx['locale']}' " + ("installed (VieNeu-TTS, local)" if ok else
-                "not installed; run `./run-team.sh voice-vi`"))
+    out.append(voice_check(ctx["paths"].models, ctx["locale"]))
     web = (rel / "web" / "server.py").is_file() and (rel / "web" / "static" / "index.html").is_file()   # the localhost page shipped with the team (no build step)
     add("web_app", True, "PASSED" if web else "CONFIG_REQUIRED", "team web page " + ("bundled (localhost, no build needed)" if web else "missing"))
     mcp = read_json(rel / "mcp" / "servers.json", {"servers": []})

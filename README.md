@@ -2,14 +2,13 @@
 
 Bộ cài **DEV Team – Team Builder** (`dev-factory`) cho [Claude Code](https://code.claude.com/docs/en/overview). Cài xong bạn có một team làm việc cùng bạn: **1 Team Lead + 9 teammate**. Team nhận yêu cầu qua một trang web trên máy bạn (chat, văn phòng 2D/3D) và dùng để nghiên cứu, thiết kế rồi tạo ra các team khác.
 
-> **Đây là bản phát triển, chưa phát hành chính thức.** Gói cài chưa được ký số và lớp cách ly nghiêm ngặt (sandbox) chưa được kiểm chứng, nên team chỉ chạy ở chế độ **chạy thử** có cảnh báo. Đọc mục [Lưu ý an toàn](#lưu-ý-an-toàn) trước khi dùng.
+> **Đây là bản phát triển.** Lớp cách ly nghiêm ngặt (sandbox) chưa được kiểm chứng, nên trước khi chạy team hỏi bạn **đúng một câu**: có cho phép Claude truy cập đầy đủ máy tính để team làm việc không (mặc định là có). Đọc mục [Lưu ý an toàn](#lưu-ý-an-toàn) trước khi dùng.
 
 ## Phiên bản hiện tại
 
 | | |
 |---|---|
 | Phiên bản team | **1.0.0**, kênh `dev` (số phiên bản được giữ nguyên có chủ đích; bản cài tự thay file khi nội dung đổi) |
-| Chữ ký gói cài | Chưa ký (kiểm tra toàn vẹn bằng digest trong `bundle.lock.json`) |
 | Hệ điều hành | **macOS** (mục tiêu chính). Windows 10/11 cài và quản lý được qua `install.ps1`, xem [docs/INSTALLATION.md](docs/INSTALLATION.md) |
 | Claude Code đã thử | 2.1.345 |
 | Lịch sử thay đổi | [team/dev-factory/CHANGELOG.md](team/dev-factory/CHANGELOG.md) |
@@ -32,11 +31,11 @@ cd CPP
 
 Trong menu: chọn ngôn ngữ (VI / EN / JA), chọn thư mục `.claude` của bạn khi cửa sổ hiện ra, rồi chọn **`[1] Cài DEV Team`**. Cài đặt chạy luôn, không hỏi thêm. Muốn cài thẳng không qua menu: `./install.sh --install`.
 
-Bộ cài đặt mọi thứ vào `~/.claude/agent-team/` và đặt một shortcut **RunTeam** ra Desktop. Gói cài (`bundles/`) đã có sẵn trong repo nên không cần dựng thêm. Nếu `./install.sh` báo `permission denied`, chạy `bash install.sh`.
+Bộ cài đặt mọi thứ vào `~/.claude/agent-team/` và đặt một shortcut **RunTeam** ra Desktop. Cuối bước cài, bộ cài còn **thiết lập giọng nói** theo ngôn ngữ bạn đã chọn (tùy chọn, bỏ qua được): tiếng Việt/Anh tải giọng đọc sau khi hỏi xác nhận một lần; tiếng Nhật kiểm tra VOICEVOX bạn đang chạy. Gói cài (`bundles/`) đã có sẵn trong repo nên không cần dựng thêm. Nếu `./install.sh` báo `permission denied`, chạy `bash install.sh`.
 
 ## Mở team
 
-Chọn **`[2] Mở DEV Team`** trong menu (hoặc bấm shortcut RunTeam trên Desktop). Team chưa đạt trạng thái `READY` nên sẽ hiện cảnh báo chạy thử; gõ `y` nếu bạn chấp nhận. Sau đó mở trang **http://127.0.0.1:8787/** (địa chỉ đầy đủ kèm mã truy cập được in trong terminal) và gõ yêu cầu cho Team Lead.
+Chọn **`[2] Mở DEV Team`** trong menu (hoặc bấm shortcut RunTeam trên Desktop). Terminal cho bạn **chọn ngôn ngữ** (Enter = ngôn ngữ đang dùng) rồi hỏi **một câu duy nhất**: *"Bạn có cho phép Claude truy cập đầy đủ máy tính để team làm việc không? [Y/n]"*. Bấm Enter (hoặc `y`) để chạy, gõ `n` để hủy. Sau đó mở trang **http://127.0.0.1:8787/** (địa chỉ đầy đủ kèm mã truy cập được in trong terminal) và gõ yêu cầu cho Team Lead.
 
 Hướng dẫn dùng trang web và quy trình tạo team: [docs/USAGE.md](docs/USAGE.md).
 
@@ -64,7 +63,7 @@ Chi tiết: [docs/UNINSTALL.md](docs/UNINSTALL.md).
 
 ## Lưu ý an toàn
 
-Khi chạy thử, team **không nằm trong sandbox**: nó chỉ được bảo vệ bởi hộp thoại quyền, luật cấm và hook (lớp phụ). Team có thể chạm tới những gì tài khoản của bạn chạm được. **Không mở team trong thư mục chứa bí mật hoặc dữ liệu quan trọng.** Mô hình bảo mật và giới hạn: [docs/SECURITY.md](docs/SECURITY.md).
+Hiện team **không nằm trong sandbox**: nó chỉ được bảo vệ bởi hộp thoại quyền, luật cấm và hook (lớp phụ). Team có thể chạm tới những gì tài khoản của bạn chạm được. **Không mở team trong thư mục chứa bí mật hoặc dữ liệu quan trọng.** Mô hình bảo mật và giới hạn: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Gặp lỗi?
 
@@ -102,7 +101,7 @@ Mọi thông tin trong README này lấy từ mã nguồn và tài liệu của 
 **Trong repo**
 - Menu và luồng cài, cập nhật, gỡ: [setup/main.py](setup/main.py), [setup/install_menu.py](setup/install_menu.py), [setup/update_menu.py](setup/update_menu.py), [setup/uninstall_menu.py](setup/uninstall_menu.py), [locales/vi.json](locales/vi.json)
 - Lệnh của Manager: [manager/cli.py](manager/cli.py), vị trí cài và shortcut: [manager/install.py](manager/install.py)
-- Phiên bản, chữ ký, digest: [bundle.lock.json](bundle.lock.json), [team/dev-factory/manifest.json](team/dev-factory/manifest.json), [team/dev-factory/version.json](team/dev-factory/version.json)
+- Phiên bản, digest: [bundle.lock.json](bundle.lock.json), [team/dev-factory/manifest.json](team/dev-factory/manifest.json), [team/dev-factory/version.json](team/dev-factory/version.json)
 - Thành phần team (Lead + 9 teammate) và lịch sử: [team/dev-factory/manifest.json](team/dev-factory/manifest.json), [team/dev-factory/CHANGELOG.md](team/dev-factory/CHANGELOG.md)
 - Lệnh mở team và cờ: [team/dev-factory/run-team.sh](team/dev-factory/run-team.sh)
 

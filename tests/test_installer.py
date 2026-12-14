@@ -199,6 +199,61 @@ class TestInstall(Base):
         self.assertEqual(voice(True)["status"], "PASSED")
         self.assertIn("VOICEVOX", voice(True)["evidence"])
 
+    def _voice_fixture(self, locale):
+        from manager.install import voice_check
+        home = Path(tempfile.mkdtemp(prefix="home-", dir=self.tmp))
+        (home / ".claude").mkdir()
+        paths = Paths(os.path.realpath(home))
+        paths.root.mkdir(parents=True, exist_ok=True)
+        reg = Registry(paths)
+        reg.update("CONFIG_REQUIRED", "t", locale=locale, checks=[
+            {"id": "strict_isolation", "required": True, "status": "BLOCKED", "evidence": "x"}, voice_check(paths.models, locale)])
+        root = Path(tempfile.mkdtemp(prefix="setup-", dir=self.tmp))
+        (root / "bundles" / "dev-factory").mkdir(parents=True)
+        (root / "bundles" / "dev-factory" / "run-team.sh").write_text("#!/bin/bash\n", encoding="utf-8")
+        S = json.loads((ROOT / "locales" / "vi.json").read_text(encoding="utf-8"))
+        return paths, reg, root, S
+
+    def test_install_sets_up_the_voice_for_the_chosen_language_and_refreshes_the_check(self):
+        from setup import install_menu
+        for locale, kind in (("ja", "voice-ja"), ("vi", "voice-vi"), ("en", "voice-vi")):
+            paths, reg, root, S = self._voice_fixture(locale)
+            calls, said = [], []
+
+            def fake_call(cmd, **kw):
+                calls.append(cmd)
+                d = paths.models / kind
+                (d / "venv" / "bin").mkdir(parents=True, exist_ok=True)
+                (d / "venv" / "bin" / "python").write_text("fake", encoding="utf-8")   # what a finished vi install leaves
+                (d / "installed.txt").write_text("fake", encoding="utf-8")
+                return 0
+            with mock.patch("manager.security.check_install_target", return_value=paths), \
+                 mock.patch("setup.install_menu.subprocess.call", fake_call):
+                self.assertTrue(install_menu.voice_step(root, locale, S, said.append, paths.home))
+            self.assertEqual(len(calls), 1, locale)
+            self.assertEqual(calls[0][1:], [(root / "bundles" / "dev-factory" / "run-team.sh").as_posix(), f"--{locale}", kind])
+            v = {c["id"]: c for c in reg.get()["checks"]}["voice"]
+            self.assertEqual(v["status"], "PASSED", locale)
+            self.assertEqual(reg.get()["state"], "CONFIG_REQUIRED")      # isolation is still BLOCKED: the voice never makes it READY
+            # run again: already set up, so the command is not started a second time
+            with mock.patch("manager.security.check_install_target", return_value=paths), \
+                 mock.patch("setup.install_menu.subprocess.call", fake_call):
+                self.assertTrue(install_menu.voice_step(root, locale, S, said.append, paths.home))
+            self.assertEqual(len(calls), 1, locale)
+
+    def test_a_voice_that_is_not_set_up_never_fails_the_install(self):
+        from setup import install_menu
+        paths, reg, root, S = self._voice_fixture("ja")
+        said = []
+        with mock.patch("manager.security.check_install_target", return_value=paths), \
+             mock.patch("setup.install_menu.subprocess.call", return_value=1):
+            self.assertFalse(install_menu.voice_step(root, "ja", S, said.append, paths.home))
+        self.assertEqual({c["id"]: c for c in reg.get()["checks"]}["voice"]["status"], "CONFIG_REQUIRED")
+        self.assertIn("run-team.sh --ja voice-ja", said[-1])             # the one command to do it later
+        with mock.patch("manager.security.check_install_target", return_value=paths), \
+             mock.patch("setup.install_menu.subprocess.call", side_effect=OSError("no bash")):
+            self.assertFalse(install_menu.voice_step(root, "ja", S, said.append, paths.home))
+
     def test_ready_only_when_all_required_pass(self):
         self.assertEqual(derive_state([{"required": True, "status": "PASSED"}, {"required": True, "status": "BLOCKED"}]),
                          "CONFIG_REQUIRED")
@@ -466,10 +521,11 @@ class TestLaunchAndPolicy(Base):
         class P:
             def wait(self): return 0
         def runner(cmd, env, cwd):
-            calls.update(cmd=cmd, cwd=cwd, tok=env.get("AGENT_TEAM_MANAGER_TOKEN"))
+            calls.update(cmd=cmd, cwd=cwd, tok=env.get("AGENT_TEAM_MANAGER_TOKEN"), consent=env.get("AGENT_TEAM_CONSENTED"))
             return P()
         self.assertEqual(start_factory(self.home, ws, runner=runner, environ={"AGENT_TEAM_MANAGER_TOKEN": "x"}, trial=True), 0)
-        self.assertIsNone(calls["tok"])                              # no Manager token: run-team.sh asks for typed acceptance
+        self.assertIsNone(calls["tok"])                              # no Manager token
+        self.assertEqual(calls["consent"], "1")                      # the one question was already answered: run-team.sh does not ask again
         self.assertIn("--accept-unverified-isolation", calls["cmd"])
         self.assertEqual(Registry(self.paths).get()["state"], r["state"])   # state never promoted
 

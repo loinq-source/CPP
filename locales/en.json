@@ -8,10 +8,6 @@
   "error": "Error",
   "result": "Result",
   "workspace_prompt": "Workspace path (a subfolder of HOME; empty to cancel): ",
-  "unsigned_warning": "WARNING: UNSIGNED bundles are allowed (development only).",
-  "trial_warning": "WARNING — TRIAL RUN: the DEV Team is NOT READY because strict isolation (sandbox/ACL) is unverified. In a trial the Lead and teammates are protected only by permission prompts, deny rules and hooks (a second layer, not a sandbox). Do NOT use a folder with secrets or important data. The install state stays as it is; it is never changed to READY.",
-  "trial_prompt": "Run the trial with this risk? [y/N] ",
-  "unsigned_consent_prompt": "This bundle is NOT digitally signed (no trust root exists yet), so its origin cannot be verified. Continue only if you trust where you got this folder. Allow the unsigned bundle? [y/N] ",
   "data_retained_prompt": "Previous Factory data found. [R] reuse / [S] keep separate / other: cancel: ",
   "uninstall_menu": "UNINSTALL\n[1] Remove the DEV Team\n[2] Remove the installer (this folder)\n[0] Back",
   "purge_prompt": "Type 'purge' to also DELETE Factory data/backups (Enter to keep them): ",
@@ -23,5 +19,9 @@
   "claude_pick_nodialog": "The folder window could not open. Using the folder found automatically: {path}. Enter to accept, 0 to cancel.",
   "claude_pick_wrong": "That is not the .claude folder of this account. Try again.",
   "language_saved": "Language saved: {name}. The next team run uses it.",
-  "language_not_installed": "The team is not installed, so the language cannot be saved yet; choose [1] to install first."
+  "language_not_installed": "The team is not installed, so the language cannot be saved yet; choose [1] to install first.",
+  "voice_step": "VOICE (optional): set up the team's voice. Vietnamese/English: it lists what it downloads and asks once. Japanese: it checks the VOICEVOX you run.",
+  "voice_have": "The voice is already set up.",
+  "voice_done": "The team's voice is set up.",
+  "voice_later": "The voice is not set up (the team works without it). Set it up later with: {cmd}"
 }
