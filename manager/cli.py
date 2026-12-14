@@ -37,7 +37,7 @@ def _confirm(preview: dict) -> bool:
     if os.environ.get("AGENT_TEAM_ASSUME_YES") == "1":
         return True
     if not sys.stdin.isatty():
-        print("Refusing: confirmation needs an interactive terminal.", file=sys.stderr)
+        print(_m("no_tty"), file=sys.stderr)
         return False
     print(_summary(preview))
     return input(UNINSTALL_ASK[_loc(_home())]).strip().lower() in YES
@@ -45,7 +45,7 @@ def _confirm(preview: dict) -> bool:
 
 def _proceed(preview: dict) -> bool:
     """Install / update / repair / rollback run without a question (the user decided: one consent only, asked when the team starts)."""
-    print("Applying: " + ", ".join(f"{k}={v}" for k, v in preview.items() if isinstance(v, (str, int)) and k in ("action", "from", "to", "version", "target"))[:200])
+    print(_m("applying") + ": " + ", ".join(f"{k}={v}" for k, v in preview.items() if isinstance(v, (str, int)) and k in ("action", "from", "to", "version", "target"))[:200])
     return True
 
 
@@ -126,6 +126,38 @@ def repair_summary(r: dict, loc: str) -> str:
     if st == "CONFIG_REQUIRED":
         lines.append(m["config"])
     return "\n".join(lines)
+
+
+ML = {
+    "vi": {"no_tty": "Từ chối: bước xác nhận cần một cửa sổ terminal tương tác.", "applying": "Đang áp dụng", "ver_head": "DEV Team - Team Builder (dev-factory)",
+           "ver_version": "phiên bản", "ver_state": "trạng thái", "ver_digest": "mã băm", "ver_check": "kiểm tra", "ver_setup": "bộ cài",
+           "ver_same": "(cùng bản: đã mới nhất)", "ver_diff": "(khác bản: chọn Cập nhật trong Quản lý)", "ver_has": "{src} có phiên bản {v} ",
+           "ver_unread": "{src} (không đọc được bundle.lock.json)", "ver_nosrc": "Chưa nhớ thư mục bộ cài (Cập nhật sẽ hỏi)",
+           "found": "Tìm thấy thư mục bộ cài: {p}", "pick_win": "Chọn thư mục bộ cài trong một cửa sổ", "cancel": "Hủy", "pick_title": "Chọn thư mục bộ cài (có install.ps1 và bundles)",
+           "not_pkg": "Thư mục đó không phải bộ cài.", "manage": "\nDEV TEAM - QUẢN LÝ\n[1] Phiên bản / trạng thái\n[2] Cập nhật\n[3] Sửa chữa\n[4] Quay về bản trước\n[5] Gỡ cài đặt\n[0] Đóng",
+           "rolled": "Đã quay về bản trước: {frm} → {to} ({status}).", "updated_to": "{frm} → {to}: {status}", "kept": "  giữ lại (đã sửa): {k}",
+           "not_confirmed": "Chưa xác nhận: {m}"},
+    "en": {"no_tty": "Refusing: confirmation needs an interactive terminal.", "applying": "Applying", "ver_head": "DEV Team - Team Builder (dev-factory)",
+           "ver_version": "version", "ver_state": "state", "ver_digest": "digest", "ver_check": "check", "ver_setup": "setup",
+           "ver_same": "(same build: up to date)", "ver_diff": "(different build: choose Update in Manage)", "ver_has": "{src} has version {v} ",
+           "ver_unread": "{src} (cannot read its bundle.lock.json)", "ver_nosrc": "Setup folder not remembered (Update will ask for it)",
+           "found": "Installer folder found: {p}", "pick_win": "Pick the installer folder in a window", "cancel": "Cancel", "pick_title": "Choose the installer folder (contains install.ps1 and bundles)",
+           "not_pkg": "That folder is not an installer package.", "manage": "\nDEV TEAM - MANAGE\n[1] Version / status\n[2] Update\n[3] Repair\n[4] Roll back\n[5] Uninstall\n[0] Close",
+           "rolled": "Rolled back: {frm} → {to} ({status}).", "updated_to": "{frm} → {to}: {status}", "kept": "  kept (modified): {k}",
+           "not_confirmed": "Not confirmed: {m}"},
+    "ja": {"no_tty": "拒否しました: 確認にはインタラクティブなターミナルが必要です。", "applying": "適用中", "ver_head": "DEV Team - Team Builder (dev-factory)",
+           "ver_version": "バージョン", "ver_state": "状態", "ver_digest": "ダイジェスト", "ver_check": "チェック", "ver_setup": "インストーラー",
+           "ver_same": "（同じビルド：最新です）", "ver_diff": "（異なるビルド：管理で更新を選択）", "ver_has": "{src} のバージョンは {v} ",
+           "ver_unread": "{src}（bundle.lock.json を読み取れません）", "ver_nosrc": "インストーラーフォルダーが未記憶です（更新時に尋ねます）",
+           "found": "インストーラーフォルダーが見つかりました: {p}", "pick_win": "ウィンドウでインストーラーフォルダーを選ぶ", "cancel": "キャンセル", "pick_title": "インストーラーフォルダーを選択（install.ps1 と bundles を含む）",
+           "not_pkg": "そのフォルダーはインストーラーではありません。", "manage": "\nDEV TEAM - 管理\n[1] バージョン / 状態\n[2] 更新\n[3] 修復\n[4] 元に戻す\n[5] 削除\n[0] 閉じる",
+           "rolled": "元に戻しました: {frm} → {to}（{status}）。", "updated_to": "{frm} → {to}: {status}", "kept": "  保持（変更済み）: {k}",
+           "not_confirmed": "未確認: {m}"},
+}
+
+
+def _m(key: str, home: Path | None = None, **kw) -> str:
+    return ML[_loc(home or _home())][key].format(**kw)
 
 
 def _loc(home: Path) -> str:
@@ -313,11 +345,11 @@ def find_setup_packages(home: Path, paths=None) -> list[Path]:
 def choose_setup_package(home: Path, paths=None) -> Path | None:
     found = find_setup_packages(home, paths)
     if len(found) == 1:
-        print(f"Installer folder found: {found[0]}")
+        print(_m("found", p=found[0]))
         return found[0]
     for i, p in enumerate(found, 1):
         print(f"  [{i}] {p}")
-    print(f"  [{len(found) + 1}] Pick the installer folder in a window\n  [0] Cancel")
+    print(f"  [{len(found) + 1}] {_m('pick_win')}\n  [0] {_m('cancel')}")
     while True:
         c = input("> ").strip()
         if c == "0":
@@ -325,12 +357,12 @@ def choose_setup_package(home: Path, paths=None) -> Path | None:
         if c.isdigit() and 1 <= int(c) <= len(found):
             return found[int(c) - 1]
         if c == str(len(found) + 1):
-            got = pick_folder("Choose the installer folder (contains install.ps1 and bundles)")
+            got = pick_folder(_m("pick_title"))
             if got and (Path(got) / "bundle.lock.json").is_file() and (Path(got) / "bundles" / "dev-factory").is_dir():
                 return Path(got)
-            print("That folder is not an installer package.")
+            print(_m("not_pkg"))
             continue
-        print("Invalid choice.")
+        print(MSG[_loc(home)]["invalid"])
 
 
 def _version(home: Path) -> int:
@@ -342,22 +374,22 @@ def _version(home: Path) -> int:
         print(t(home, "notinst"))
         return 1
     active = read_json(paths.active_json, {})
-    print(f"DEV Team - Team Builder (dev-factory)\n  version : {inst.get('version') or active.get('version')}\n  state   : {inst.get('state')}")
+    print(f"{_m('ver_head', home)}\n  {_m('ver_version', home)} : {inst.get('version') or active.get('version')}\n  {_m('ver_state', home)} : {inst.get('state')}")
     digest = active.get("digest") or ""
-    print(f"  digest  : {digest[:16]}")
+    print(f"  {_m('ver_digest', home)} : {digest[:16]}")
     for c in inst.get("checks", []):
-        print(f"  check   : {c['id']} = {c['status']}")
+        print(f"  {_m('ver_check', home)} : {c['id']} = {c['status']}")
     src = load_setup_source(paths)
     if src:
         try:
             lock = json.loads((src / "bundle.lock.json").read_text(encoding="utf-8"))
             newest = next(b for b in lock["bundles"] if b["id"] == "dev-factory")
             same = newest["digest"] == digest
-            print(f"  setup   : {src} has version {newest['version']} " + ("(same build: up to date)" if same else "(different build: choose Update in Manage)"))
+            print(f"  {_m('ver_setup', home)} : " + _m("ver_has", home, src=src, v=newest["version"]) + _m("ver_same" if same else "ver_diff", home))
         except (OSError, ValueError, StopIteration, KeyError):
-            print(f"  setup   : {src} (cannot read its bundle.lock.json)")
+            print(f"  {_m('ver_setup', home)} : " + _m("ver_unread", home, src=src))
     else:
-        print("  setup   : Setup folder not remembered (Update will ask for it)")
+        print(f"  {_m('ver_setup', home)} : " + _m("ver_nosrc", home))
     return 0
 
 
@@ -425,7 +457,7 @@ def _manage(home: Path) -> int:
     from .install import load_setup_source
     paths = check_install_target(home)
     while True:
-        print("\nDEV TEAM - MANAGE\n[1] Version / status\n[2] Update\n[3] Repair\n[4] Roll back\n[5] Uninstall\n[0] Close")
+        print(_m("manage", home))
         try:
             c = input("> ").strip()
         except (EOFError, KeyboardInterrupt):
@@ -447,7 +479,7 @@ def _manage(home: Path) -> int:
         elif c == "5":
             main(["uninstall", "dev-factory"])
         else:
-            print("Invalid choice.")
+            print(MSG[_loc(home)]["invalid"])
 
 
 def main(argv=None) -> int:
@@ -492,7 +524,8 @@ def main(argv=None) -> int:
         elif args.cmd == "update":
             from .update import update_factory
             r = update_factory(args.bundle, args.lock, home, confirm=_proceed, allow_unsigned=args.allow_unsigned, locale=_loc(home))
-            print(json.dumps({k: v for k, v in r.items() if k != "checks"}, ensure_ascii=False, indent=2))
+            if r.get("status") != "CANCELLED":
+                print(_m("updated_to", home, frm=r.get("from"), to=r.get("to"), status=r.get("status")))
             print(t(home, "updated") if r.get("status") != "CANCELLED" else t(home, "cancelled"))
         elif args.cmd == "repair":
             from .repair import repair_factory
@@ -500,7 +533,8 @@ def main(argv=None) -> int:
             print(repair_summary(r, _loc(home)))
         elif args.cmd == "rollback":
             from .rollback import rollback_factory
-            print(json.dumps(rollback_factory(home, confirm=_proceed, locale=_loc(home)), ensure_ascii=False, indent=2))
+            r = rollback_factory(home, confirm=_proceed, locale=_loc(home))
+            print(MSG[_loc(home)]["cancelled"] if r.get("status") == "CANCELLED" else _m("rolled", home, frm=r.get("from"), to=r.get("to"), status=r.get("status")))
         elif args.cmd == "uninstall":
             from .uninstall import uninstall_factory
             loc = _loc(home)
@@ -513,7 +547,7 @@ def main(argv=None) -> int:
                     print("  " + {"vi": "Còn lại (dữ liệu của bạn): ", "en": "Still on disk (your data): ", "ja": "残っているもの（データ）: "}[loc]
                           + str(check_install_target(home).team))
                 for k in r.get("kept", []):
-                    print("  kept (modified): " + k)
+                    print(_m("kept", home, k=k))
             elif r.get("status") == "NOT_INSTALLED":
                 print(MSG[loc]["notinst"])
             else:
@@ -531,7 +565,7 @@ def main(argv=None) -> int:
         elif args.cmd == "menu":
             return _menu(home)
     except NeedConfirm as e:
-        print(f"Not confirmed: {e.message}", file=sys.stderr)
+        print(_m("not_confirmed", home, m=e.message), file=sys.stderr)
         return 3
     except ManagerError as e:
         if e.code == "NOT_NEWER":                     # not an error: the installed team already is this build

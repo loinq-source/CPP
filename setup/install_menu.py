@@ -3,11 +3,47 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
 from manager.install import InstallError, NeedConfirm, install_factory
 from manager.utils import ManagerError
+
+
+PREVIEW_KEYS = (("team", "pv_team"), ("version", "pv_version"), ("scope", "pv_scope"), ("install_root", "pv_root"), ("manager", "pv_manager"),
+                ("files", "pv_files"), ("signature", "pv_signature"), ("locale", "pv_locale"), ("shortcut", "pv_shortcut"))
+
+
+def render_preview(preview: dict, S: dict) -> str:
+    """The install preview as readable lines in the chosen language (not raw JSON)."""
+    vals = {"UNSIGNED_ALLOWED": S.get("sig_unsigned"), "USER / GLOBAL (fixed; registry value: public)": S.get("scope_val")}
+    lines = [f"  {S.get(k, key)}: {vals.get(str(preview[key])) or preview[key]}" for key, k in PREVIEW_KEYS if key in preview and preview[key] not in (None, "")]
+    if preview.get("will_not_touch"):
+        nt = {"existing agents/skills": S.get("nt_agents"), "credentials": S.get("nt_cred")}
+        lines.append(f"  {S.get('pv_not_touch', 'Will not touch')}: " + ", ".join(nt.get(x) or x for x in preview["will_not_touch"]))
+    return "\n".join(lines)
+
+
+def check_line(c: dict, S: dict, locale: str) -> str:
+    """A not-PASSED health check in the chosen language; an unknown check falls back to the Manager's own text."""
+    tpl = S.get(f"ck_{c['id']}_{c['status']}")
+    status = S.get(f"st_{c['status']}", c["status"])
+    if tpl:
+        return f"  - {tpl.format(lang=locale, cmd='./run-team.sh ' + ('voice-ja' if locale == 'ja' else 'voice-vi'))} [{status}]"
+    return f"  - {c['id']}: {status} ({c['evidence']})"
+
+
+WARNINGS = ((r"previous data kept at (.+)", "w_data"), (r"manager files kept .*?: (.+)", "w_manager"),
+            (r"adapter skill name conflict.*", "w_adapter"), (r"shortcut (.+?) exists and is not owned.*", "w_shortcut"))
+
+
+def warning_line(w: str, S: dict) -> str:
+    for pat, key in WARNINGS:
+        m = re.fullmatch(pat, w)
+        if m and key in S:
+            return "  ! " + S[key].format(x=m.group(1) if m.groups() else "")
+    return f"  ! {w}"
 
 
 def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | None = None) -> dict | None:
@@ -17,7 +53,7 @@ def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | Non
 
     def confirm(preview: dict) -> bool:
         out(S["setup_title"])
-        out(json.dumps(preview, ensure_ascii=False, indent=2))
+        out(render_preview(preview, S))
         return True            # no question here: the single consent is asked when the team starts
 
     data_policy = None
@@ -25,7 +61,7 @@ def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | Non
         try:
             r = install_factory(root / "bundles" / "dev-factory", root / "bundle.lock.json", home,
                                 allow_unsigned=allow_unsigned, confirm=confirm, locale=locale,
-                                data_policy=data_policy, allow_network=False, log=lambda m: out(f"  … {m}"))
+                                data_policy=data_policy, allow_network=False, log=lambda m: out("  … " + S.get("log_" + m, m)))
         except NeedConfirm as e:
             if e.code == "DATA_RETAINED":
                 c = inp(S["data_retained_prompt"]).strip().lower()
@@ -54,9 +90,9 @@ def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | Non
     out(f"{S['result']}: {r['status']}")
     for c in r.get("checks", []):
         if c["status"] != "PASSED":
-            out(f"  - {c['id']}: {c['status']} ({c['evidence']})")
+            out(check_line(c, S, locale))
     for w in r.get("warnings", []):
-        out(f"  ! {w}")
+        out(warning_line(w, S))
     from manager.install import desktop_folder
     desk = desktop_folder(home or Path.home())
     made = [p for p in (r.get("preview", {}) or {}).get("shortcuts", []) if Path(p).is_file()] or \

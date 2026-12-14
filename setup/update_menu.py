@@ -14,10 +14,10 @@ def manager_cli(home: Path | None = None) -> Path:
     return manager_dir(home) / "bin" / ("agent-team.cmd" if sys.platform == "win32" else "agent-team")
 
 
-def call(args: list[str], home: Path | None = None, out=print) -> int:
+def call(args: list[str], home: Path | None = None, out=print, S: dict | None = None) -> int:
     cli = manager_cli(home)
     if not cli.is_file():
-        out("Manager is not installed. Run Setup first.")
+        out((S or {}).get("mgr_run_setup", "Manager is not installed. Run Setup first."))
         return 1
     # stdin/stdout are inherited so the Manager can ask for confirmation itself.
     if sys.platform == "win32":
@@ -25,7 +25,7 @@ def call(args: list[str], home: Path | None = None, out=print) -> int:
     return subprocess.call(["bash", str(cli), *args])
 
 
-def refresh_manager(home: Path | None = None, out=print) -> bool:
+def refresh_manager(home: Path | None = None, out=print, S: dict | None = None) -> bool:
     """Bring the installed Manager up to the version in THIS package before it is asked to update, repair or remove anything.
     Without this an old Manager (installed long ago) runs the old logic: it refuses same-version updates and can leave sessions stuck.
     Files the user changed are kept. Quiet when the Manager is not installed. Returns True when it ran."""
@@ -46,22 +46,22 @@ def refresh_manager(home: Path | None = None, out=print) -> bool:
             journal.rollback(paths.root)
             raise
     if res.get("conflicts"):
-        out(f"(Manager files you changed were kept: {res['conflicts']})")
+        out((S or {}).get("mgr_kept_note", "(Manager files you changed were kept: {files})").format(files=res["conflicts"]))
     return True
 
 
 def update(root: Path, **kw) -> int:
-    refresh_manager(kw.get("home"), kw.get("out", print))
+    refresh_manager(kw.get("home"), kw.get("out", print), kw.get("S"))
     return call(["update", "dev-factory", "--bundle", str(root / "bundles" / "dev-factory"),
                  "--lock", str(root / "bundle.lock.json"), *(["--allow-unsigned"] if kw.get("allow_unsigned") else [])],
-                kw.get("home"), kw.get("out", print))
+                kw.get("home"), kw.get("out", print), kw.get("S"))
 
 
 def repair(root: Path, **kw) -> int:
-    refresh_manager(kw.get("home"), kw.get("out", print))
+    refresh_manager(kw.get("home"), kw.get("out", print), kw.get("S"))
     return call(["repair", "dev-factory", "--bundle", str(root / "bundles" / "dev-factory"),
                  "--lock", str(root / "bundle.lock.json"), *(["--allow-unsigned"] if kw.get("allow_unsigned") else [])],
-                kw.get("home"), kw.get("out", print))
+                kw.get("home"), kw.get("out", print), kw.get("S"))
 
 
 def factory_state(home: Path | None = None) -> str | None:
@@ -77,8 +77,8 @@ def factory_state(home: Path | None = None) -> str | None:
 def open_factory(workspace: str | None, **kw) -> int:
     """Open the team. The Manager asks the one question (may this team access the whole computer? Enter = yes) when the team is not READY;
     nothing is asked here."""
-    refresh_manager(kw.get("home"), kw.get("out", print))   # an old installed Manager would run old logic (e.g. refuse an older project copy)
-    return call(["start", "dev-factory", *(["--workspace", workspace] if workspace else [])], kw.get("home"), kw.get("out", print))
+    refresh_manager(kw.get("home"), kw.get("out", print), kw.get("S"))   # an old installed Manager would run old logic (e.g. refuse an older project copy)
+    return call(["start", "dev-factory", *(["--workspace", workspace] if workspace else [])], kw.get("home"), kw.get("out", print), kw.get("S"))
 
 
 def save_language(locale: str, home: Path | None = None, out=print, S=None) -> bool:

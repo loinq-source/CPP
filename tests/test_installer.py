@@ -705,7 +705,7 @@ class TestWindowsSupport(Base):
                 mock.patch("manager.cli.main", lambda argv: calls.append(argv) or 0), \
                 mock.patch("manager.cli._manage", lambda h: calls.append("manage") or 0):
             self.assertEqual(cli._menu(self.home), 0)
-        self.assertIn("version : 1.0.0", out.getvalue())
+        self.assertIn("phiên bản : 1.0.0", out.getvalue())
         self.assertEqual(calls, [["start", "dev-factory"], "manage"])
 
     def test_reinstall_recreates_missing_shortcuts_without_touching_unowned(self):
@@ -790,7 +790,7 @@ class TestWindowsSupport(Base):
              mock.patch("manager.cli._home", lambda: self.home):
             cli.main(["start", "dev-factory", "--workspace", str(self.home / "DevFactory")])
         self.assertEqual(len(asked), 1)
-        self.assertIn("toàn bộ máy tính", asked[0])               # the one question: may the team use the whole computer
+        self.assertIn("đầy đủ máy tính", asked[0])               # the one question: may the team use the whole computer
         self.assertEqual(started, [True])
         asked.clear(); started.clear()
         with mock.patch("builtins.input", lambda p="": "n"), mock.patch("sys.stdin.isatty", lambda: True), \
@@ -833,10 +833,10 @@ class TestWindowsSupport(Base):
         with redirect_stdout(out), mock.patch("manager.cli._home", return_value=self.home):
             self.assertEqual(cli.main(["version", "dev-factory"]), 0)
         text = out.getvalue()
-        self.assertIn("version : 1.0.0", text)
-        self.assertIn("state   : CONFIG_REQUIRED", text)
+        self.assertIn("phiên bản : 1.0.0", text)
+        self.assertIn("trạng thái : CONFIG_REQUIRED", text)
         self.assertIn("stub = BLOCKED", text)
-        self.assertIn("Setup folder not remembered", text)
+        self.assertIn("Chưa nhớ thư mục bộ cài", text)
 
     def test_find_bash_never_uses_wsl_launcher(self):
         with mock.patch("manager.utils.sys.platform", "win32"):
@@ -951,9 +951,9 @@ class TestWhatTheUserHit(Base):
         from setup import update_menu, uninstall_menu
         self.install()
         seen = []
-        with mock.patch("setup.update_menu.refresh_manager", lambda h=None, out=print: seen.append("refresh") or True), \
-                mock.patch("setup.update_menu.call", lambda a, h=None, out=print: seen.append(a[0]) or 0), \
-                mock.patch("setup.uninstall_menu.call", lambda a, h=None, out=print: seen.append(a[0]) or 0):
+        with mock.patch("setup.update_menu.refresh_manager", lambda h=None, out=print, S=None: seen.append("refresh") or True), \
+                mock.patch("setup.update_menu.call", lambda a, h=None, out=print, S=None: seen.append(a[0]) or 0), \
+                mock.patch("setup.uninstall_menu.call", lambda a, h=None, out=print, S=None: seen.append(a[0]) or 0):
             update_menu.update(ROOT, home=self.home, allow_unsigned=True)
             update_menu.repair(ROOT, home=self.home, allow_unsigned=True)
             seq = iter(["1", "y", "n"])

@@ -47,13 +47,13 @@ def main(inp=input, out=print, home: Path | None = None, install_only: bool = Fa
             out(S["update_menu"])
             u = inp("> ").strip()
             if u == "1":
-                update_menu.update(ROOT, home=home, out=out, allow_unsigned=allow_unsigned)
+                update_menu.update(ROOT, home=home, out=out, allow_unsigned=allow_unsigned, S=S)
             elif u == "2":
                 update_menu.update_installer(out, inp, home, S)
             elif u != "0":
                 out(S["invalid"])
         elif c == "4":
-            update_menu.repair(ROOT, home=home, out=out, allow_unsigned=allow_unsigned)
+            update_menu.repair(ROOT, home=home, out=out, allow_unsigned=allow_unsigned, S=S)
         elif c == "5":
             uninstall_menu.run(ROOT, S, inp, out, home)
         elif c == "6":
