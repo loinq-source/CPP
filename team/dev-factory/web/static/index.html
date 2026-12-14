@@ -52,7 +52,7 @@ header b{margin-right:4px}.pill{margin-right:auto}
 #vc{display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:5px 14px;color:var(--ink);font-weight:500}#vc:hover{background:#e2e8f0}#vc[aria-pressed="true"]{background:#2563eb;border-color:#2563eb;color:#fff}#vc:disabled{opacity:.5;cursor:not-allowed}
 #rsbtn{display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:5px 14px;color:var(--ink);font-weight:500}#rsbtn:hover{background:#fee2e2;border-color:#fecaca}#rsbtn:disabled{opacity:.6;cursor:default}
 #cfgbtn{display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:5px 14px;color:var(--ink);font-weight:500}#cfgbtn:hover{background:#e2e8f0}
-#cfg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}#cfg.open{display:flex}
+#cfg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}#cfg.open{display:flex}
 #cfgp{background:#fff;border-radius:18px;width:min(900px,100%);height:min(640px,100%);display:grid;grid-template-columns:210px 1fr;grid-template-rows:auto 1fr;box-shadow:0 24px 70px rgba(15,23,42,.35);overflow:hidden}
 #cfgp header{grid-column:1/3}
 #cfgx{margin-left:auto;background:#f1f5f9;color:var(--ink);padding:5px 14px}
@@ -78,7 +78,7 @@ header b{margin-right:4px}.pill{margin-right:auto}
 .sw input:checked+span{background:#10b981}.sw input:checked+span:after{left:21px}.sw input:focus-visible+span{outline:2px solid var(--acc)}
 .sw.lock span{opacity:.55;cursor:not-allowed}
 #mcpbtn{display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:5px 14px;color:var(--ink);font-weight:500}#mcpbtn:hover{background:#e2e8f0}
-#mcpd{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:11;padding:20px}#mcpd.open{display:flex}
+#mcpd{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:61;padding:20px}#mcpd.open{display:flex}
 #mcpp{background:#fff;border-radius:18px;width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(15,23,42,.35);overflow:hidden}
 #mcpp header{border-radius:0}#mcpx{margin-left:auto;background:#f1f5f9;color:var(--ink);padding:5px 14px}
 #mcpb{overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:10px}
@@ -128,6 +128,11 @@ header b{margin-right:4px}.pill{margin-right:auto}
 header{animation:fadeDown .45s ease both;position:relative;z-index:30}#stage,aside{animation:fadeIn .6s ease .1s both}
 button,.pill span,#mnb,#tg,#vc,#rsbtn{transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease,filter .18s ease}
 button:not(:disabled):hover{transform:translateY(-1px)}button:not(:disabled):active{transform:translateY(0) scale(.96)}
+#usg{display:none;position:fixed;left:0;top:0;width:min(330px,calc(100vw - 16px));z-index:60;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(30,41,59,.18);font-size:13px;line-height:1.45;color:var(--ink);pointer-events:none}
+#usg.open{display:block;animation:menuIn .18s ease;transform-origin:top left}#usg h4{margin:0 0 8px;font-size:13px}#usg .w{margin-top:10px}#usg .w:first-of-type{margin-top:0}#usg .row{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+#usg .bar{height:8px;border-radius:99px;background:#e2e8f0;margin:5px 0 4px;overflow:hidden}#usg .bar i{display:block;height:100%;border-radius:99px;background:#84cc16;transition:width .4s ease}
+#usg .bar i.u2{background:#eab308}#usg .bar i.u3{background:#f97316}#usg .bar i.u4{background:#dc2626}#usg .sm{color:var(--soft);font-size:12px}#usg .ft{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);color:var(--soft);font-size:12px}
+.pill span#p5{cursor:help}
 #nt{position:relative}#ntb{position:relative;background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:6px 10px;line-height:1;color:var(--ink)}#ntb:hover{background:#e2e8f0}#ntb svg{display:block;transition:transform .25s ease;transform-origin:50% 0}#ntb:hover svg{transform:rotate(14deg)}
 #ntb .dot{position:absolute;top:3px;right:4px;width:9px;height:9px;border-radius:50%;background:#ef4444;border:2px solid #fff;display:none}#nt.has #ntb .dot{display:block}#nt.has #ntb{border-color:#fecaca}
 #ntl{display:none;position:fixed;left:0;top:0;width:min(340px,calc(100vw - 16px));z-index:50;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(30,41,59,.15);font-size:13px;line-height:1.45;color:var(--ink)}#nt.open #ntl{display:block;animation:menuIn .22s cubic-bezier(.2,.9,.3,1.2)}
@@ -147,7 +152,8 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style></head><body>
 <header><b>DEV&nbsp;FACTORY</b><span id="sub"></span>
-<div class="pill"><span id="p1"></span><span id="p2"></span><span id="p3"></span><span id="p4"></span><span id="p5" hidden></span></div>
+<div class="pill"><span id="p1"></span><span id="p2"></span><span id="p3"></span><span id="p4"></span><span id="p5" hidden tabindex="0" aria-describedby="usg"></span></div>
+<div id="usg" role="tooltip"></div>
 <div id="nt"><button id="ntb" type="button" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot"></span></button><div id="ntl" role="dialog" aria-label=""></div></div>
 <div id="vw" role="group" aria-label="View"></div>
 <div id="lg" role="group" aria-label="Language"></div>
@@ -200,7 +206,8 @@ const ROLES = [
   {id:"qa-validator", c:"#f87171", n:{en:"Thao · QA", vi:"Thảo · Kiểm tra", ja:"タオ · 品質"}},
   {id:"release-engineer", c:"#22d3ee", n:{en:"Dat · Release", vi:"Đạt · Phát hành", ja:"ダット · リリース"}},
   {id:"dispatcher", c:"#a3e635", n:{en:"Quan · Dispatcher", vi:"Quân · Điều phối", ja:"クアン · 進行管理"}},
-  {id:"mcp-curator", c:"#fb923c", n:{en:"Phong · MCP", vi:"Phong · Công cụ MCP", ja:"フォン · MCP"}}
+  {id:"mcp-curator", c:"#fb923c", n:{en:"Phong · MCP", vi:"Phong · Công cụ MCP", ja:"フォン · MCP"}},
+  {id:"staff-creator", c:"#e879f9", n:{en:"Mai · Staffing", vi:"Mai · Tạo nhân viên", ja:"マイ · スタッフ"}}
 ];
 const tok = new URLSearchParams(location.search).get("t") || "";
 const $ = id => document.getElementById(id);
@@ -292,7 +299,7 @@ const TX0 = -9.2, TX1 = 4.8, TCX = -2.3;                      // the team area (
 const POS = {}, USER = {id: "user", c: "#38bdf8", x: 7.7, z: 5.4, n: {en: "Boss", vi: "Sếp tổng", ja: "社長"}};
 // the Boss sits in his own glass office (back-right). The team faces the back wall in three rows: the HEAD table nearest the Boss office (the Lead and the dispatcher, back row), then build (middle), then quality, release and the MCP curator (front row)
 const ROWS = {front: -5.1, mid: -1.3, back: 2.6};
-POS.lead = {x: TCX + 5.7, z: ROWS.back}; POS.dispatcher = {x: TCX + .9, z: ROWS.back};   // the head table = the row nearest the Boss office
+POS.lead = {x: TCX + 5.7, z: ROWS.back}; POS.dispatcher = {x: TCX + .9, z: ROWS.back}; POS["staff-creator"] = {x: TCX - 3.9, z: ROWS.back};   // the head table = the row nearest the Boss office
 const SEATS = [TCX - 6.0, TCX - 2.0, TCX + 2.0, TCX + 6.0];
 ROLES.slice(1, 5).forEach((r, i) => { POS[r.id] = {x: SEATS[i], z: ROWS.mid}; });
 [...ROLES.slice(5, 8).map(r => r.id), "mcp-curator"].forEach((id, i) => { POS[id] = {x: SEATS[i], z: ROWS.front}; });
@@ -546,7 +553,42 @@ let usage = {windows: {}};
 function drawUsage(){ const e = $("p5"); if (!e) return; const ws = Object.entries(usage.windows || {}); if (!ws.length){ e.hidden = true; return; }
   const [k, v] = ws.sort((a, b) => b[1].pct - a[1].pct)[0], d = new Date(v.resets_at * 1000);
   e.hidden = false; e.textContent = L.us + " " + Math.round(v.pct) + "%"; const pc = Math.round(v.pct); e.className = "us " + (pc >= 90 ? "u4" : pc >= 80 ? "u3" : pc >= 50 ? "u2" : pc >= 20 ? "u1" : "u0");
-  e.title = ws.map(([n, x]) => (n === "five_hour" ? "5h" : "7d") + " " + Math.round(x.pct) + "% · " + L.us_t + " " + new Date(x.resets_at * 1000).toLocaleString()).join("\n"); }
+  e.removeAttribute("title"); if ($("usg").classList.contains("open")) drawUsageTip(); }
+/* Hover (or keyboard focus, or tap) on the usage pill: a card with every window, how much is used and left, when it comes back, and what the Lead does about it. */
+const UG = {
+    en: {t: "Claude usage limit (plan)", five: "5-hour session", seven: "Weekly (7 days)", used: "used", left: "left", back: "Resets", inn: "in", upd: "Updated", ago: "ago", now: "just now",
+      none: "Claude Code has not sent the limits yet. They appear after the first reply.", miss: "Not reported by Claude Code.", model: "Lead model", lv: "The Lead posts in the chat at 80%, 95% and 100%.", stop: "At 100% the team pauses until the window resets.", plan: "Only plans with limits report them.",
+      d: "d", h: "h", m: "m"},
+    vi: {t: "Hạn mức dùng Claude (gói)", five: "Phiên 5 giờ", seven: "Theo tuần (7 ngày)", used: "đã dùng", left: "còn lại", back: "Hồi lúc", inn: "còn", upd: "Cập nhật", ago: "trước", now: "vừa xong",
+      none: "Claude Code chưa gửi hạn mức. Sẽ hiện sau câu trả lời đầu tiên.", miss: "Claude Code không báo mục này.", model: "Model của Lead", lv: "Lead sẽ báo trong chat khi đạt 80%, 95% và 100%.", stop: "Hết 100% thì team tạm dừng đến khi hạn mức hồi.", plan: "Chỉ các gói có giới hạn mới báo hạn mức.",
+      d: " ngày", h: " giờ", m: " phút"},
+    ja: {t: "Claude の利用上限（プラン）", five: "5時間ごと", seven: "週間（7日）", used: "使用", left: "残り", back: "回復", inn: "あと", upd: "更新", ago: "前", now: "たった今",
+      none: "Claude Code から上限がまだ届いていません。最初の返信のあと表示されます。", miss: "Claude Code からは報告されていません。", model: "リードのモデル", lv: "80%、95%、100% に達するとリードがチャットでお知らせします。", stop: "100% になると、回復までチームは一時停止します。", plan: "上限のあるプランでのみ表示されます。",
+      d: "日", h: "時間", m: "分"}
+};
+function spanTxt(secs, G){ secs = Math.max(0, Math.round(secs)); const d = Math.floor(secs / 86400), h = Math.floor(secs % 86400 / 3600), m = Math.floor(secs % 3600 / 60);
+  return [d ? d + G.d : "", h ? h + G.h : "", (m || !(d || h)) ? m + G.m : ""].filter(Boolean).join(" "); }
+function stamp(ms){ const [loc, zone] = TZ[lang] || TZ.en, now = new Date(), t = new Date(ms), f = o => new Intl.DateTimeFormat(loc, {timeZone: zone, ...o}), key = d => f({year: "numeric", month: "numeric", day: "numeric"}).format(d);
+  try { return key(now) === key(t) ? clock(ms) : f({weekday: "short", day: "2-digit", month: "2-digit"}).format(t) + " " + clock(ms); } catch (e) { return clock(ms); } }
+function drawUsageTip(){ const G = UG[lang] || UG.en, box = $("usg"), mk = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
+  const parts = [mk("h4", "", G.t)], ws = usage.windows || {}, nowS = Date.now() / 1000;
+  if (!Object.keys(ws).length) parts.push(mk("div", "sm", G.none));
+  for (const [key, name] of [["five_hour", G.five], ["seven_day", G.seven]]){ const v = ws[key], w = mk("div", "w");
+    if (!v){ const r0 = mk("div", "row"); r0.append(mk("span", "", name)); w.append(r0, mk("div", "sm", G.miss)); parts.push(w); continue; }
+    const pc = Math.max(0, Math.min(100, Math.round(v.pct))), lv = pc >= 90 ? "u4" : pc >= 80 ? "u3" : pc >= 50 ? "u2" : "u1", row = mk("div", "row"), bar = mk("div", "bar"), fill = mk("i", lv);
+    fill.style.width = pc + "%"; bar.append(fill); row.append(mk("span", "", name), mk("span", "", pc + "% " + G.used));
+    w.append(row, bar, mk("div", "sm", (100 - pc) + "% " + G.left + " · " + G.back + " " + stamp(v.resets_at * 1000) + " (" + G.inn + " " + spanTxt(v.resets_at - nowS, G) + ")")); parts.push(w); }
+  const ft = mk("div", "ft"), lines = [];
+  if (usage.t) lines.push(G.upd + " " + (nowS - usage.t < 5 ? G.now : spanTxt(nowS - usage.t, G) + " " + G.ago));
+  if (mdl && mdl.lead) lines.push(G.model + ": " + mdl.lead);
+  lines.push(G.lv, G.stop, G.plan); lines.forEach((l, i) => { if (i) ft.append(document.createElement("br")); ft.append(document.createTextNode(l)); }); parts.push(ft);
+  box.replaceChildren(...parts); }
+(function(){ const p = $("p5"), tip = $("usg");
+  const open = () => { if (p.hidden) return; drawUsageTip(); tip.classList.add("open"); const r = p.getBoundingClientRect(), w = tip.offsetWidth || 330; tip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px"; tip.style.top = (r.bottom + 8) + "px"; };
+  const shut = () => tip.classList.remove("open");
+  p.addEventListener("mouseenter", open); p.addEventListener("mouseleave", shut); p.addEventListener("focus", open); p.addEventListener("blur", shut);
+  p.addEventListener("click", () => tip.classList.contains("open") ? shut() : open()); document.addEventListener("keydown", e => { if (e.key === "Escape") shut(); });
+  setInterval(() => { if (tip.classList.contains("open")) drawUsageTip(); }, 30000); })();
 async function loadUsage(){ try { const r = await fetch("/api/usage", {headers: {"X-Token": tok}}); if (r.ok){ const u = await r.json(); if (JSON.stringify(u) !== JSON.stringify(usage)){ usage = u; drawUsage(); } } } catch (e) {} }
 function pills(){ const m = $("p4"); if (m){ m.textContent = memo.count + " " + L.mem; m.className = memo.count ? "on" : ""; m.title = L.mem_t + (memo.notes.length ? "\n" + memo.notes.slice(0, 8).map(n => "• " + n.title + " (x" + n.uses + ")").join("\n") : ""); } const n = Object.values(status).filter(s => s.work).length; $("p1").textContent = L.real; $("p2").textContent = events.length + " " + L.ev_n; $("p3").textContent = chat.length + " " + L.msgs; $("p3").className = chat.length ? "on" : ""; $("p2").className = n ? "on" : ""; }
 /* ---------- voice: reads the Lead's new replies aloud with the browser's own speech voices (nothing is sent anywhere) ---------- */
@@ -773,6 +815,17 @@ function drawCfg(){
     sw(m.enabled, m.locked, on => setCfg({kind: "mcp", agent: a.id, server: m.server, enabled: on}))); box.appendChild(r); }
   box.appendChild(el("div", "err", cfgErr)); box.appendChild(el("div", "note", L.cfg_note));
 }
+const MCP_SUM = {
+  playwright: {vi: "Điều khiển trình duyệt thật: mở trang, bấm, gõ, chụp màn hình và đọc cấu trúc trang", ja: "実際のブラウザを操作します：ページを開く、クリック、入力、スクリーンショット、ページ構造の読み取り"},
+  context7: {vi: "Tra tài liệu mới nhất và ví dụ mã của thư viện và framework", ja: "ライブラリやフレームワークの最新ドキュメントとコード例を調べます"},
+  fetch: {vi: "Lấy một trang web công khai và trả về dạng văn bản sạch", ja: "公開Webページを取得し、きれいなテキストで返します"},
+  figma: {vi: "Đọc file thiết kế Figma: bố cục, thành phần, biến và token (máy chủ từ xa cũng có thể ghi vào canvas)", ja: "Figmaのデザインを読み取ります：レイアウト、コンポーネント、変数、トークン（リモートサーバーはキャンバスへの書き込みも可能）"},
+  postgres: {vi: "Xem cấu trúc cơ sở dữ liệu và chạy truy vấn chỉ đọc cho backend", ja: "データベースのスキーマを確認し、バックエンド向けに読み取り専用クエリを実行します"},
+  sentry: {vi: "Đọc lỗi, vết chạy và bản phát hành từ hệ thống theo dõi lỗi", ja: "エラートラッカーからエラー、トレース、リリースを読み取ります"},
+  github: {vi: "Kho mã, issue, pull request và lần chạy workflow", ja: "リポジトリ、issue、プルリクエスト、ワークフローの実行"},
+  blender: {vi: "Cho trợ lý điều khiển Blender: xem cảnh, tạo và sửa vật thể, vật liệu, kết xuất một góc nhìn", ja: "アシスタントがBlenderを操作します：シーンの確認、オブジェクトとマテリアルの作成・編集、ビューのレンダリング"}
+};
+const mcpSum = s => (MCP_SUM[s.id] && MCP_SUM[s.id][lang]) || s.summary;
 let mcp = null, mcpErr = "", mcpLang = "";
 const roleName = id => { const r = ROLES.find(x => x.id === id); return r ? (r.n[lang] || id) : id; };
 async function loadMcp(){ try { const r = await fetch("/api/mcp", {headers: {"X-Token": tok}}); if (!r.ok){ mcp = null; mcpErr = L.mcp_fail + " (HTTP " + r.status + ")"; } else { mcp = await r.json(); mcpErr = ""; } }
@@ -786,7 +839,7 @@ function drawMcp(){
   if (!mcp.servers.length) box.appendChild(el("div", "note", L.mcp_empty));
   for (const s of mcp.servers){ const on = s.status === "connected", c = el("div", "mc" + (on ? " on" : ""));
     const h = el("h3", "", s.name), bd = el("span", "bd" + (on ? (s.loaded && s.enabled ? " ok" : " wait") : ""), !on ? L.mcp_av : !s.enabled ? L.mcp_off_b : s.loaded ? L.mcp_ready : L.mcp_restart); h.appendChild(bd); c.appendChild(h);
-    c.appendChild(el("p", "", s.summary));
+    c.appendChild(el("p", "", mcpSum(s)));
     const fr = el("div", "fr", L.mcp_for + ": "); for (const r of s.roles) fr.appendChild(el("i", "", roleName(r))); c.appendChild(fr);
     if (s.secrets.length) c.appendChild(el("div", "nt", L.mcp_env + " " + s.secrets.join(", ")));
     else if (s.transport === "http") c.appendChild(el("div", "nt", L.mcp_signin));

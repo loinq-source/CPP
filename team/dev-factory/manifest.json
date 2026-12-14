@@ -54,6 +54,11 @@
       "id": "mcp-curator",
       "role": "teammate",
       "path": ".claude/agents/mcp-curator.md"
+    },
+    {
+      "id": "staff-creator",
+      "role": "teammate",
+      "path": ".claude/agents/staff-creator.md"
     }
   ],
   "team_skills_path": ".claude/skills/",

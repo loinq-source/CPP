@@ -53,6 +53,7 @@ CAST = {
     "qa-validator": "波音リツ",           # 女性 29, strict
     "release-engineer": "青山龍星",       # 男性 28, calm
     "dispatcher": "剣崎雌雄",            # 男性 33, even-handed
+    "staff-creator": "春日部つむぎ",
     "mcp-curator": "白上虎太郎",          # 男性 33, shares a voice
 }
 
@@ -86,7 +87,7 @@ URLS = {"wheel": GH + "/voicevox_core/releases/download/" + CORE + "/", "ort": G
 # role -> voice of the pack (name as the models report it). 5 female + 5 male, all different.
 CAST_CORE = {
     "lead": "男声1", "research-agent": "女声2", "skill-engineer": "女声1", "team-architect": "男声2", "backend-engineer": "玄野武宏",
-    "frontend-engineer": "女声3", "qa-validator": "女声4", "release-engineer": "男声3", "dispatcher": "剣崎雌雄", "mcp-curator": "女声5",
+    "frontend-engineer": "女声3", "qa-validator": "女声4", "release-engineer": "男声3", "dispatcher": "剣崎雌雄", "mcp-curator": "女声5", "staff-creator": "女声1",
 }
 CREDIT_NEMO = "VOICEVOX Nemo"
 # Speaking speed per role (VOICEVOX speedScale, 1.0 = normal). The Lead talks 0.5 faster than normal.

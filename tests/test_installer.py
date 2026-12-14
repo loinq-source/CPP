@@ -118,7 +118,7 @@ class TestBundle(Base):
     def test_lead02_manifest_has_nine_no_leader(self):  # LEAD-02
         m = json.loads((self.bundle / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(m["team_lead"]["kind"], "main-session")
-        self.assertEqual(len(m["agents"]), 9)
+        self.assertEqual(len(m["agents"]), 10)
         self.assertFalse(any("leader" in a["id"] for a in m["agents"]))
 
     def test_secret_file_in_bundle_rejected(self):
@@ -273,9 +273,9 @@ class TestInstall(Base):
         self.assertTrue((self.paths.manager / ".venv").is_dir())
         self.assertTrue(self.paths.ledger.is_file())
         inv = json.loads(next((t / "profiles").glob("*/inventory.json")).read_text(encoding="utf-8"))
-        self.assertEqual(len(inv["skills"]), 14)
-        self.assertEqual(len(inv["acl"]["teammates"]), 9)
-        self.assertEqual(len(inv["acl"]["lead"]["may_invoke"]), 14)
+        self.assertEqual(len(inv["skills"]), 15)
+        self.assertEqual(len(inv["acl"]["teammates"]), 10)
+        self.assertEqual(len(inv["acl"]["lead"]["may_invoke"]), 15)
         self.assertFalse(inv["mapping_verified"])
         hs = json.loads(next((t / "profiles").glob("*/settings.json")).read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in hs["hooks"].values() for m in ev for h in m["hooks"]]

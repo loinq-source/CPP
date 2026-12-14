@@ -31,7 +31,7 @@ Only text the user asked to speak goes to the engine, never workspace content or
 ## Japanese: VOICEVOX Core (offline pack)
 `./run-team.sh voice-ja` lists what it downloads (pinned wheel, ONNX Runtime, Open JTalk dictionary, voice models `n0.vvm` and `4.vvm`), prints the terms and credit, asks `[y/N]` once, then installs into `models/voice-ja/core/` (own venv, every file checked against a pinned SHA-256 and size). After that it works offline and needs no other program. `voice_ja.py selftest` speaks all ten voices.
 
-**Cast** (5 female, 5 male, all different): lead 男声1 (speaks at 1.5x speed, `SPEED` in `voice_ja.py`), research 女声2, skill 女声1, architect 男声2, backend 玄野武宏, frontend 女声3, QA 女声4, release 男声3, dispatcher 剣崎雌雄, MCP curator 女声5 (VOICEVOX:Nemo, 玄野武宏, 剣崎雌雄).
+**Cast** (5 female, 5 male, all different): lead 男声1 (speaks at 1.5x speed, `SPEED` in `voice_ja.py`), research 女声2, skill 女声1, architect 男声2, backend 玄野武宏, frontend 女声3, QA 女声4, release 男声3, dispatcher 剣崎雌雄, MCP curator 女声5, staff creator 女声1 (shared) (VOICEVOX:Nemo, 玄野武宏, 剣崎雌雄).
 
 **Licence:** voice use **requires a credit** (`VOICEVOX Nemo`, `VOICEVOX:剣崎雌雄`, `VOICEVOX:玄野武宏`); commercial and non-commercial use are allowed, no reverse engineering. Terms: [voicevox.hiroshiba.jp/term](https://voicevox.hiroshiba.jp/term/). `voice-ja` prints the credit line.
 

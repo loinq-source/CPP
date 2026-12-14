@@ -21,7 +21,7 @@ CAP_OF = {"Write": "write", "Edit": "write", "MultiEdit": "write", "NotebookEdit
           "Bash": "bash", "PowerShell": "bash", "WebSearch": "web", "WebFetch": "web"}
 READ_ONLY_CMDS = {"models", "suggest", "status", "report"}
 LEAD_ONLY_CMDS = {"approve"}
-SCRIPTS = re.compile(r"^\s*(?:python3?|py(?:\s+-3)?)\s+scripts[\\/](team_dispatch|team_memory|mcp_broker)\.py\b(.*)$", re.S)
+SCRIPTS = re.compile(r"^\s*(?:python3?|py(?:\s+-3)?)\s+scripts[\\/](team_dispatch|team_memory|mcp_broker|staff_profiles)\.py\b(.*)$", re.S)
 
 
 def team_root() -> Path:
@@ -90,6 +90,14 @@ def main() -> None:
             if cap == "bash" and not (m and (m.group(1) == "team_dispatch" or m.group(1) == "team_memory")):
                 block("the dispatcher may run only scripts/team_dispatch.py and scripts/team_memory.py")
             return
+        if m and m.group(1) == "staff_profiles" and agent and agent != "staff-creator":
+            block("only the staff-creator (or the Lead) edits staff profiles")
+        if agent == "staff-creator" and cap == "bash":
+            if re.search(r"[;&|`<>\n\r]|\$\(", cmd):
+                block("no command chaining or redirection: one scripts/staff_profiles.py or scripts/team_memory.py command at a time")
+            if m and m.group(1) in ("staff_profiles", "team_memory"):
+                return                                  # its own tools; the script itself refuses configuration fields
+            block("the staff-creator may run only scripts/staff_profiles.py and scripts/team_memory.py")
         if agent == "mcp-curator" and cap == "bash":
             if m and m.group(1) in ("mcp_broker", "team_memory"):
                 return                                  # its own tools; guard_mcp.py decides which broker subcommands

@@ -26,5 +26,7 @@ flowchart LR
   L -.->|may invoke| s_skill_engineer_role_skill_design
   skill_engineer -->|owns| s_skill_engineer_skill_authoring["skill-authoring"]
   L -.->|may invoke| s_skill_engineer_skill_authoring
+  staff_creator -->|owns| s_staff_creator_staff_design["staff-design"]
+  L -.->|may invoke| s_staff_creator_staff_design
   team_architect -->|owns| s_team_architect_team_architecture["team-architecture"]
   L -.->|may invoke| s_team_architect_team_architecture

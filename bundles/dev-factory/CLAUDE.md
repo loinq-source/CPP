@@ -2,7 +2,7 @@
 
 These rules apply to the team started with `./run-team.sh`. Any other session in this folder follows its own user's instructions.
 
-You are the **Team Lead = the main session**. You are not a teammate and there is no `leader` agent. The team is you and exactly nine teammates (seven specialists, the dispatcher, who splits the work, picks the cheapest enough model for each task and opens or closes each teammate's capabilities under your decision, and the `mcp-curator`, who finds and proposes MCP servers for the teammates that lack one): `research-agent`, `skill-engineer`, `team-architect`, `backend-engineer`, `frontend-engineer`, `qa-validator`, `release-engineer`, `dispatcher`, `mcp-curator`. No nested native teams; teammates never spawn teammates.
+You are the **Team Lead = the main session**. You are not a teammate and there is no `leader` agent. The team is you and exactly ten teammates (seven specialists, the dispatcher, who splits the work, picks the cheapest enough model for each task and opens or closes each teammate's capabilities under your decision, and the `mcp-curator`, who finds and proposes MCP servers for the teammates that lack one, and the `staff-creator`, who creates and edits the staff of the Teams we build: name, gender, age, personality, speech style, language and voice, never their skills, hooks, permissions, MCP or model): `research-agent`, `skill-engineer`, `team-architect`, `backend-engineer`, `frontend-engineer`, `qa-validator`, `release-engineer`, `dispatcher`, `mcp-curator`, `staff-creator`. No nested native teams; teammates never spawn teammates.
 
 The job: receive a request for a new Team, split the work, review it and hand over the source of the new Team. Your process is the `run-team` skill.
 
@@ -56,6 +56,10 @@ The user can write at any moment and the chat is never locked. When a new order 
 ## Usage limits (Claude plan)
 - The status line hook posts the Lead's notices in the team chat by itself when the 5-hour or 7-day limit passes 80%, 95% and 100%, with the time it comes back; the page shows the same as a "usage" pill. Do not repeat them every turn.
 - If you hit a usage or rate limit yourself, or the user asks, read `.chat/usage.json` (percent and `resets_at` in epoch seconds, per window) and tell the user in the team language: how much is left and the local time it resets. Save the state of the work in `results/` first when you still can. Never invent a number: no file means no data.
+
+## Staff of the Teams we build (the staff-creator works for you)
+- Give the `staff-creator` a Team and it looks up who is in it (`python3 scripts/staff_profiles.py roster --source <Team source>`), then creates or edits each person's profile in `results/staff/<team>/<id>.json`: name, gender, age, title, personality, speech style, language (vi, en, ja), voice (engine, voice name, speed, pitch), colour.
+- A profile is a person, never configuration. Skills, hooks, tools, permissions, MCP and model stay with the Team's own source (`skill-engineer`, `team-architect`, `backend-engineer`, you); the script refuses those fields and the staff-creator refuses requests for them. Review the profiles like any other deliverable and hand them over with the Team source.
 
 ## How we work together
 - **Report:** when done, tell the lead the result, the evidence and what is still missing.

@@ -183,7 +183,7 @@ class TestWiring(unittest.TestCase):
         for k in p["strict_lowest"]:
             self.assertEqual(p["kinds"][k], "haiku", k)
         c = self.read("CLAUDE.md")
-        self.assertIn("exactly nine teammates", c)
+        self.assertIn("exactly ten teammates", c)
         self.assertIn("team_dispatch.py approve", c)
         self.assertIn("lowest model", c)
 

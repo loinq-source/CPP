@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import validate_team as vt  # noqa: E402
 
 TEAMMATES = ["research-agent", "skill-engineer", "team-architect", "backend-engineer",
-             "frontend-engineer", "qa-validator", "release-engineer", "dispatcher", "mcp-curator"]
+             "frontend-engineer", "qa-validator", "release-engineer", "dispatcher", "mcp-curator", "staff-creator"]
 
 
 def skills_of(agent: str) -> list[str]:
@@ -61,8 +61,8 @@ class TestAgents(unittest.TestCase):
         lead = sorted(d.name for d in (ROOT / ".claude" / "skills").iterdir() if d.is_dir() and d.name not in owned and d.name != "run-team")
         self.assertEqual(lead, ["team-brief", "team-orchestration"])
         all_ids = lead + [s for a in TEAMMATES for s in skills_of(a)]
-        self.assertEqual(len(all_ids), 14)          # 11 + the dispatcher's two + the curator's one
-        self.assertEqual(len(set(all_ids)), 14)
+        self.assertEqual(len(all_ids), 15)          # 11 + the dispatcher's two + the curator's one + the staff-creator's one
+        self.assertEqual(len(set(all_ids)), 15)
 
     def test_fac05_skills_are_not_renamed_copies(self):
         paths = [p for p in (ROOT / ".claude" / "skills").glob("*/SKILL.md") if p.parent.name != "run-team"]

@@ -17,7 +17,7 @@ Hợp đồng API/WebSocket từ backend; manifest/inventory để vẽ sơ đ�
 ## Các bước
 1. Định nghĩa kiểu TypeScript cho sự kiện từ hợp đồng; không tự bịa loại sự kiện.
 2. Dựng màn hình: tạo Team, sơ đồ bộ phận/Agent, trạng thái Research/Skill/QA, evidence, diff, test report, hộp phê duyệt.
-3. Sơ đồ 2D có animation và góc nhìn 3D (Three.js) sinh từ manifest; gắn nhãn rõ "Thiết kế" vs "Đang chạy".
+3. Sơ đồ 2D có animation và góc nhìn 3D (Three.js) sinh từ manifest; gắn nhãn rõ "Thiết kế" vs "Đang chạy". Cần dựng model 3D hoặc quyết định thiết kế: đọc `references/3d-and-design.md` (ngân sách, vật liệu, camera, token, tương phản) và ghi nguồn.
 4. Trạng thái "đang chạy" chỉ khi có sự kiện runtime thật (process/event đã xác minh); nếu mất kết nối thì hiển thị UNKNOWN, không đoán.
 5. Phê duyệt (xóa P1, publish...) phải đi qua kênh tin cậy của backend; UI không tự quyết định.
 6. Không lưu token/secret ở localStorage hoặc log; i18n qua file locale vi/en/ja.

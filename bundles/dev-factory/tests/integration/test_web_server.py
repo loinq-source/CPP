@@ -286,7 +286,7 @@ class TestAgentSettings(unittest.TestCase):
         inv = self.inv()
         ids = [a["id"] for a in inv["agents"]]
         self.assertEqual(ids[0], "lead")
-        self.assertEqual(len(ids), 10)
+        self.assertEqual(len(ids), 11)
         lead = inv["agents"][0]
         self.assertGreaterEqual(len(lead["skills"]), 12)                       # the Lead may use every Skill
         rs = next(a for a in inv["agents"] if a["id"] == "research-agent")

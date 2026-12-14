@@ -76,7 +76,7 @@ class TestVoiceJa(unittest.TestCase):
 
     def test_cast_covers_every_teammate_and_the_lead(self):
         roles = {"lead", "research-agent", "skill-engineer", "team-architect", "backend-engineer", "frontend-engineer",
-                 "qa-validator", "release-engineer", "dispatcher", "mcp-curator"}
+                 "qa-validator", "release-engineer", "dispatcher", "mcp-curator", "staff-creator"}
         self.assertEqual(set(voice_ja.CAST), roles)
 
     def test_resolve_picks_the_normal_style_and_skips_missing_characters(self):
@@ -171,8 +171,8 @@ class TestPack(unittest.TestCase):
     def test_cast_is_five_female_five_male_and_all_different(self):
         self.assertEqual(set(voice_ja.CAST_CORE), set(voice_ja.CAST))
         voices = list(voice_ja.CAST_CORE.values())
-        self.assertEqual(len(set(voices)), 10)
-        self.assertEqual(sum(v.startswith("女声") for v in voices), 5)
+        self.assertEqual(len(set(voices)), 10)                          # the staff-creator shares 女声1 with the skill-engineer
+        self.assertEqual(sum(v.startswith("女声") for v in voices), 6)
         self.assertEqual(sum(v.startswith("男声") or v in ("玄野武宏", "剣崎雌雄") for v in voices), 5)
 
     def test_credit_line(self):

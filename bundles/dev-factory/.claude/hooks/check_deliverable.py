@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROLES = ("research-agent", "skill-engineer", "team-architect", "backend-engineer",
-         "frontend-engineer", "qa-validator", "release-engineer", "dispatcher", "mcp-curator")
+         "frontend-engineer", "qa-validator", "release-engineer", "dispatcher", "mcp-curator", "staff-creator")
 MAX_RETURNS = 3
 
 
