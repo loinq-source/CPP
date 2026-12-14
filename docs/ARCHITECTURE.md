@@ -7,7 +7,7 @@ Installer (main)                    Persistent Manager (~/.claude/agent-team/man
  bundles/dev-factory (generated)     verifies digest + structure BEFORE anything is copied
  bundle.lock.json (digest pin)
                                     Factory release (~/.claude/agent-team/teams/dev-factory/releases/<ver>)
-                                     1 Main Session (CLAUDE.md + .claude/skills/run-team) + 7 teammates + 11 skills
+                                     1 Main Session (CLAUDE.md + .claude/skills/run-team) + 9 teammates + 14 skills (+ run-team)
                                      runtime/<key>/.venv   profiles/<key>/{inventory,settings}.json
                                      data/ backups/ (kept on uninstall by default)
 ```
@@ -21,7 +21,7 @@ Installer (main)                    Persistent Manager (~/.claude/agent-team/man
 
 ## Team folder layout (CCP style)
 The Factory source is a project folder run directly with `./run-team.sh`:
-`CLAUDE.md` (team rules), `.claude/agents/<role>.md` (7 teammates; frontmatter `tools`, `skills`, `model`, `color`),
+`CLAUDE.md` (team rules), `.claude/agents/<role>.md` (9 teammates; frontmatter `tools`, `skills`, `model`, `color`),
 `.claude/skills/<skill>/SKILL.md` (flat; `run-team` = the lead's process, `disable-model-invocation: true`),
 `.claude/team.settings.json` (Agent Teams flag, permissions allow/ask/deny, hooks), `.claude/hooks/` (path/bash guards,
 audit log, `check_deliverable.py` quality gate on `TaskCompleted`/`TeammateIdle`), `.claude/languages/{vi,en,ja}.md`,
@@ -41,7 +41,7 @@ Chat text is the user's request, but it cannot grant forbidden actions (P1 delet
 Not verified: a real Claude session using the chat tool (only the protocol, hook and page are tested with fakes).
 
 ## Agent settings (Skills and MCP per agent)
-The web page has an "Agent settings" window: for the Lead and each of the 7 teammates it lists the Skills the agent owns and the MCP servers of the session, each with an on/off switch, plus a global switch per MCP connection.
+The web page has an "Agent settings" window: for the Lead and each of the 9 teammates it lists the Skills the agent owns and the MCP servers of the session, each with an on/off switch, plus a global switch per MCP connection.
 - Stored in the workspace (`.chat/config.json`, written by `web/config.py`), never in the team release. It records only what is switched OFF.
 - Enforced by the PreToolUse hook `.claude/hooks/guard_config.py` (matcher `Skill|mcp__.*`) on the next tool call. The same hook enforces the role rule: a teammate may only call Skills listed in its own agent file (Claude Code does not apply the `skills:` field to teammates, so this is a real check, not a convention).
 - Limits: switches can only turn things OFF. A Skill outside an agent's role cannot be added from the page; `run-team` and the Lead's `chat` MCP are locked on. MCP servers shown are those in the generated `.chat/mcp.json` (names only; commands and env values are never read or shown). The hook is a preference/role layer, so an unreadable config means "nothing switched off".

@@ -1,95 +1,113 @@
 # Agent Team Setup
 
-Bộ cài **DEV Team – Team Builder** (`dev-factory`) cho Claude Code. Setup mang sẵn một Team có 1 Main Session (Team Lead) + 7 teammate; Team này dùng để nghiên cứu, thiết kế và tạo ra các Team khác theo yêu cầu của bạn.
+Bộ cài **DEV Team – Team Builder** (`dev-factory`) cho [Claude Code](https://code.claude.com/docs/en/overview). Cài xong bạn có một team làm việc cùng bạn: **1 Team Lead + 9 teammate**. Team nhận yêu cầu qua một trang web trên máy bạn (chat, văn phòng 2D/3D) và dùng để nghiên cứu, thiết kế rồi tạo ra các team khác.
 
-> **Trạng thái hiện tại: bản phát triển (chưa phát hành).** Bundle chưa được ký, Factory chưa qua kiểm chứng runtime. Xem mục "Giới hạn hiện tại" trước khi dùng.
+> **Đây là bản phát triển, chưa phát hành chính thức.** Gói cài chưa được ký số và lớp cách ly nghiêm ngặt (sandbox) chưa được kiểm chứng, nên team chỉ chạy ở chế độ **chạy thử** có cảnh báo. Đọc mục [Lưu ý an toàn](#lưu-ý-an-toàn) trước khi dùng.
 
-## 1. Yêu cầu
+## Phiên bản hiện tại
 
-- macOS (mục tiêu MVP). Windows/Linux chưa được nghiệm thu.
-- Python ≥ 3.10, `bash`, Git.
-- Claude Code (CLI tương tác) đã đăng nhập: `claude auth status`.
-- Không cần `sudo`. Setup không sửa `~/.claude/settings.json`, `CLAUDE.md`, Agent/Skill có sẵn của bạn.
-
-## 2. Cài đặt
-
-Dùng **bản Installer đầy đủ** (có thư mục `bundles/dev-factory`). Clone nhánh `main` chỉ dành cho phát triển; cần dựng bundle trước:
-
-```bash
-python3 packaging/build_installer.py        # chỉ khi làm từ source
-```
-
-Chạy Setup:
-
-```bash
-bash install.sh
-```
-
-1. Chọn ngôn ngữ (VI / EN / JA).
-2. Chọn `[1] Setup DEV Team - Team Builder`, cài đặt chạy luôn, không hỏi gì. Câu hỏi duy nhất là lúc mở team: "Bạn có xác nhận cho team này truy cập toàn bộ máy tính để làm việc không? [y/N]". Cập nhật và sửa chữa cũng không hỏi; chỉ việc gỡ (xóa) mới bắt gõ xác nhận.
-3. Setup cài Manager và Factory vào `~/.claude/agent-team/` và báo trạng thái kèm bằng chứng từng kiểm tra.
-
-Bundle chưa ký (bản phát triển) bị từ chối mặc định. Chỉ khi chấp nhận rủi ro mới bật: `AGENT_TEAM_ALLOW_UNSIGNED=1 bash install.sh`.
-
-Trạng thái sau cài:
-
-| Trạng thái | Ý nghĩa |
+| | |
 |---|---|
-| `READY` | Mọi kiểm tra bắt buộc đạt, có thể mở Factory |
-| `CONFIG_REQUIRED` | Thiếu thứ bạn cần cấu hình (đăng nhập Claude, voice, web-app, kiểm chứng cách ly) |
-| `ERROR` | Có kiểm tra bắt buộc thất bại |
+| Phiên bản team | **1.0.0**, kênh `dev` (số phiên bản được giữ nguyên có chủ đích; bản cài tự thay file khi nội dung đổi) |
+| Chữ ký gói cài | Chưa ký (kiểm tra toàn vẹn bằng digest trong `bundle.lock.json`) |
+| Hệ điều hành | **macOS** (mục tiêu chính). Windows 10/11 cài và quản lý được qua `install.ps1`, xem [docs/INSTALLATION.md](docs/INSTALLATION.md) |
+| Claude Code đã thử | 2.1.345 |
+| Lịch sử thay đổi | [team/dev-factory/CHANGELOG.md](team/dev-factory/CHANGELOG.md) |
 
-## 3. Mở Factory và tạo một Team
+Xem phiên bản đang cài trên máy: `~/.claude/agent-team/manager/bin/agent-team status dev-factory`.
 
-Khi `READY`, mở từ menu `[2] Open DEV Team` hoặc bằng lệnh:
+## Yêu cầu
 
-```bash
-~/.claude/agent-team/manager/bin/agent-team start dev-factory --workspace ~/Projects/my-project
-```
+- macOS, **Python ≥ 3.10**, `bash`, Git.
+- Claude Code đã cài và đăng nhập (kiểm tra: `claude auth status`).
+- Không cần `sudo`. Bộ cài không sửa `~/.claude/settings.json`, `CLAUDE.md` hay Agent/Skill có sẵn của bạn.
 
-`--workspace` phải là thư mục con trong HOME của bạn (không phải HOME, không phải `~/.claude`). Factory chỉ đọc/ghi trong thư mục này.
-
-Trong phiên Claude Code, nói với Team Lead bạn muốn Team gì (ví dụ: "Tạo Team DEV gồm Backend, Frontend, QA cho dự án SaaS Python"). Quy trình:
-
-1. **Brief** – Lead chuẩn hóa yêu cầu, bạn duyệt.
-2. **Cơ cấu** – chọn role thực sự cần, bạn duyệt.
-3. **Research + Agent** – nghiên cứu có nguồn, tạo định nghĩa Agent cho từng role.
-4. **Skill** – tạo Skill riêng cho từng role, kèm test case.
-5. **QA** độc lập, rồi **bàn giao**: source Team mới + sơ đồ + báo cáo kiểm tra.
-
-Team mới nằm ở thư mục bạn chọn, độc lập với Factory. Đẩy lên Git, phát hành hay cài đặt luôn cần bạn xác nhận từng bước.
-
-## 4. Cập nhật, sửa chữa, gỡ
-
-Từ menu Setup hoặc bằng CLI (đường dẫn tuyệt đối, dùng được cả khi đã xóa thư mục Setup):
+## Cài đặt
 
 ```bash
-M=~/.claude/agent-team/manager/bin/agent-team
-$M status dev-factory
-$M update dev-factory --bundle <bundle> --lock <bundle.lock.json>
-$M repair dev-factory --bundle <bundle> --lock <bundle.lock.json>
-$M rollback dev-factory
-$M uninstall dev-factory            # giữ data/ và backups/
-$M uninstall dev-factory --purge    # xóa cả data/backups sau khi xác nhận riêng
+git clone https://github.com/loinq-source/CPP.git
+cd CPP
+./install.sh                             # mở menu cài đặt
 ```
 
-Cài, cập nhật, sửa chữa chạy không hỏi; thao tác xóa (gỡ) vẫn hiện xem trước và cần bạn gõ xác nhận; không có cờ `--yes`. Gỡ Factory không động tới cấu hình Claude của bạn, Manager hay các Team đã tạo. Gỡ bộ Setup: `bash scripts/remove_setup.sh`.
+Trong menu: chọn ngôn ngữ (VI / EN / JA), chọn thư mục `.claude` của bạn khi cửa sổ hiện ra, rồi chọn **`[1] Cài DEV Team`**. Cài đặt chạy luôn, không hỏi thêm. Muốn cài thẳng không qua menu: `./install.sh --install`.
 
-## 5. Giới hạn hiện tại
+Bộ cài đặt mọi thứ vào `~/.claude/agent-team/` và đặt một shortcut **RunTeam** ra Desktop. Gói cài (`bundles/`) đã có sẵn trong repo nên không cần dựng thêm. Nếu `./install.sh` báo `permission denied`, chạy `bash install.sh`.
 
-- **Chưa mở được Factory:** kiểm tra `strict_isolation` đang `BLOCKED` vì chưa chạy PoC sandbox/ACL cho Main Session và teammate, nên Factory chưa lên `READY`. Đây là hành vi đúng theo thiết kế, không tự hạ chuẩn.
-- Voice (VI/EN/JA) và Web App 2D/3D chưa có; hai mục này cũng giữ trạng thái `CONFIG_REQUIRED`.
-- Chưa có chữ ký/trust root cho bundle; chưa kiểm thử trên macOS thật.
-- Broker duyệt xóa P0/P1/P2 cho Agent, hook và một phần Skill chuyên sâu chưa hoàn tất.
-- Chưa tách nhánh `team/dev-factory`; source Factory đang ở `team/dev-factory/` trên `main`.
+## Mở team
 
-Chi tiết yêu cầu và danh sách kiểm thử: `AGENT_TEAM_SETUP_PROJECT_R06.md`, `docs/R06_REQUIREMENTS_MATRIX.md`.
+Chọn **`[2] Mở DEV Team`** trong menu (hoặc bấm shortcut RunTeam trên Desktop). Team chưa đạt trạng thái `READY` nên sẽ hiện cảnh báo chạy thử; gõ `y` nếu bạn chấp nhận. Sau đó mở trang **http://127.0.0.1:8787/** (địa chỉ đầy đủ kèm mã truy cập được in trong terminal) và gõ yêu cầu cho Team Lead.
 
-## 6. Phát triển
+Hướng dẫn dùng trang web và quy trình tạo team: [docs/USAGE.md](docs/USAGE.md).
+
+## Cập nhật
 
 ```bash
-python3 tests/test_installer.py          # test Installer/Manager
-python3 team/dev-factory/scripts/validate_team.py team/dev-factory
+cd CPP && git pull                       # lấy bản mới của bộ cài
+./install.sh                             # menu [3] Cập nhật
 ```
 
-Cấu trúc: `install.sh`/`install.ps1` (menu duy nhất), `setup/`, `manager/` (Manager lâu dài), `packaging/` (dựng và xác minh bundle), `schemas/`, `team/dev-factory/` (source Factory), `bundles/` (sinh tự động, không sửa tay).
+- `[3] → [1]` cập nhật **DEV Team**. Dữ liệu và bản sao lưu của bạn không bị ghi đè.
+- `[3] → [2]` cập nhật **bộ cài đặt (Manager)**.
+- Hỏng hoặc thiếu file: `[4] Sửa chữa`. Quay lại bản trước: `agent-team rollback dev-factory`.
+
+Chi tiết: [docs/UPDATE.md](docs/UPDATE.md).
+
+## Gỡ cài đặt
+
+Chạy `./install.sh` rồi chọn **`[5] Gỡ cài đặt`**:
+
+- `[1] Gỡ DEV Team`: xóa team, **giữ lại** `data/` và `backups/`. Gõ `purge` khi được hỏi nếu muốn xóa luôn cả hai.
+- `[2] Gỡ bộ cài đặt`: chỉ xóa thư mục bộ cài này (gõ `remove-setup` để xác nhận). Team đã cài và các team bạn tạo ra không bị động tới.
+
+Chi tiết: [docs/UNINSTALL.md](docs/UNINSTALL.md).
+
+## Lưu ý an toàn
+
+Khi chạy thử, team **không nằm trong sandbox**: nó chỉ được bảo vệ bởi hộp thoại quyền, luật cấm và hook (lớp phụ). Team có thể chạm tới những gì tài khoản của bạn chạm được. **Không mở team trong thư mục chứa bí mật hoặc dữ liệu quan trọng.** Mô hình bảo mật và giới hạn: [docs/SECURITY.md](docs/SECURITY.md).
+
+## Gặp lỗi?
+
+Xem [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). Các lỗi hay gặp: `permission denied` khi chạy `install.sh`, `unrecognized arguments: --trial-unverified`, trang web không mở.
+
+## Tài liệu chi tiết
+
+| Tài liệu | Nội dung |
+|---|---|
+| [docs/INSTALLATION.md](docs/INSTALLATION.md) | Cài đặt từng bước (macOS, Windows), nơi file được cài, trạng thái sau cài |
+| [docs/USAGE.md](docs/USAGE.md) | Mở team, trang web (chat, 2D/3D, phòng Sếp, đường truyền tin), tạo một team mới |
+| [docs/UPDATE.md](docs/UPDATE.md) | Cập nhật, sửa chữa, quay lại bản trước |
+| [docs/UNINSTALL.md](docs/UNINSTALL.md) | Gỡ team, gỡ bộ cài, xóa dữ liệu |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Lỗi thường gặp và cách xử lý |
+| [docs/SECURITY.md](docs/SECURITY.md) | Mô hình bảo mật và giới hạn |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Kiến trúc kỹ thuật cho người phát triển |
+| [docs/R06_REQUIREMENTS_MATRIX.md](docs/R06_REQUIREMENTS_MATRIX.md) | Ma trận yêu cầu và kiểm thử |
+| [team/dev-factory/CHANGELOG.md](team/dev-factory/CHANGELOG.md) | Lịch sử thay đổi của team |
+| [team/dev-factory/voice/README.md](team/dev-factory/voice/README.md) | Giọng nói tiếng Việt (tùy chọn) |
+
+## Phát triển
+
+```bash
+python3 tests/test_installer.py                                   # test bộ cài và Manager
+python3 team/dev-factory/scripts/validate_team.py team/dev-factory  # kiểm tra cấu trúc team
+python3 packaging/build_installer.py                              # dựng lại bundles/ và bundle.lock.json
+```
+
+`bundles/` và `bundle.lock.json` là file **sinh tự động**, không sửa tay; sửa trong `team/dev-factory/` rồi dựng lại. Cấu trúc thư mục: `install.sh` / `install.ps1` (menu cài đặt), `setup/` (các menu), `manager/` (Manager cài lâu dài), `packaging/` (dựng và xác minh gói), `schemas/`, `team/dev-factory/` (source của team), `docs/`.
+
+## Nguồn
+
+Mọi thông tin trong README này lấy từ mã nguồn và tài liệu của chính repo; bên ngoài là tài liệu chính thức của các công cụ được dùng.
+
+**Trong repo**
+- Menu và luồng cài, cập nhật, gỡ: [setup/main.py](setup/main.py), [setup/install_menu.py](setup/install_menu.py), [setup/update_menu.py](setup/update_menu.py), [setup/uninstall_menu.py](setup/uninstall_menu.py), [locales/vi.json](locales/vi.json)
+- Lệnh của Manager: [manager/cli.py](manager/cli.py), vị trí cài và shortcut: [manager/install.py](manager/install.py)
+- Phiên bản, chữ ký, digest: [bundle.lock.json](bundle.lock.json), [team/dev-factory/manifest.json](team/dev-factory/manifest.json), [team/dev-factory/version.json](team/dev-factory/version.json)
+- Thành phần team (Lead + 9 teammate) và lịch sử: [team/dev-factory/manifest.json](team/dev-factory/manifest.json), [team/dev-factory/CHANGELOG.md](team/dev-factory/CHANGELOG.md)
+- Lệnh mở team và cờ: [team/dev-factory/run-team.sh](team/dev-factory/run-team.sh)
+
+**Bên ngoài**
+- Claude Code: https://code.claude.com/docs/en/overview
+- Python: https://www.python.org/downloads/
+- Git: https://git-scm.com/downloads, Git for Windows: https://gitforwindows.org/
+- Kho mã của dự án: https://github.com/loinq-source/CPP

@@ -1,11 +1,50 @@
-# Uninstall
+# Gỡ cài đặt
 
-Three independent operations:
+Có ba thao tác độc lập. Chạy `./install.sh` rồi chọn **`[5] Gỡ cài đặt`**.
 
-| Operation | Removes | Keeps |
-|---|---|---|
-| Remove installer (menu: Uninstall > installer, or Manage shortcut for the Team) | the Setup bundle directory only | Manager, Factory, generated Teams |
-| Uninstall Factory (`agent-team uninstall dev-factory`) | releases, runtime, models, profiles, active pointer, owned shortcut (by ledger + hash) | `data/`, `backups/`, Manager, adapter skill, `~/.claude` config, generated Teams |
-| `--purge` | additionally `data/` and `backups/` of the Factory, after a second, separate confirmation | still keeps generated Teams and source you were handed |
+| Thao tác | Menu | Xóa | Giữ lại |
+|---|---|---|---|
+| **Gỡ DEV Team** | `[5] → [1]` | Bản team đã cài, môi trường chạy, profile, shortcut `RunTeam` do bộ cài tạo | `data/`, `backups/`, Manager, cấu hình Claude của bạn, các team bạn đã tạo |
+| **Gỡ DEV Team và xóa dữ liệu** | `[5] → [1]`, gõ `purge` | Như trên, cộng `data/` và `backups/` | Manager, cấu hình Claude, các team bạn đã tạo |
+| **Gỡ bộ cài đặt** | `[5] → [2]` | Chỉ thư mục bộ cài này (thư mục `CPP`) | Manager, team đã cài, các team bạn đã tạo |
 
-Files you edited after install are conflicts: they are kept and listed. Running sessions block uninstall. Registry becomes `NOT_INSTALLED` with `data_retained`; a later install detects old data and asks whether to reuse it or keep it separate.
+## Gỡ DEV Team
+
+1. `./install.sh` → `[5]` → `[1]`.
+2. Bộ cài hiện bản xem trước những gì sẽ bị xóa và hỏi: *"Gõ 'purge' để XÓA luôn data/backup của Factory (Enter để giữ lại)"*.
+   - Bấm **Enter** để giữ `data/` và `backups/` (khuyên dùng).
+   - Gõ **`purge`** để xóa luôn cả hai.
+3. Bộ cài xóa theo sổ ghi những file nó đã tạo, đối chiếu mã băm. **File bạn đã sửa sau khi cài được giữ lại và liệt kê** như xung đột, không bị xóa.
+
+Cũng làm được bằng lệnh:
+
+```bash
+~/.claude/agent-team/manager/bin/agent-team uninstall dev-factory            # giữ data/ và backups/
+~/.claude/agent-team/manager/bin/agent-team uninstall dev-factory --purge    # xóa cả data/ và backups/
+```
+
+Không gỡ được khi đang có một phiên team chạy. Đóng cửa sổ team trước. Một cửa sổ team chỉ bị đóng chứ chưa thoát hẳn thì không chặn việc gỡ (bản ghi của nó được đánh dấu là cũ).
+
+Sau khi gỡ, trạng thái là `NOT_INSTALLED` kèm ghi nhận dữ liệu còn lại. Nếu cài lại, bộ cài phát hiện dữ liệu cũ và hỏi: `[R]` dùng lại hoặc `[S]` giữ riêng.
+
+**Gỡ team không động tới:** `~/.claude/settings.json`, Agent và Skill có sẵn của bạn, các team bạn đã tạo bằng Team Builder (chúng là source độc lập).
+
+## Gỡ bộ cài đặt
+
+1. `./install.sh` → `[5]` → `[2]`.
+2. Bộ cài in đường dẫn thư mục sẽ bị xóa và yêu cầu gõ **`remove-setup`**.
+
+Chỉ thư mục `CPP` này bị xóa. Manager và team đã cài vẫn chạy bình thường, và bạn vẫn quản lý được bằng lệnh `agent-team`. Sau này muốn cài, cập nhật hay gỡ team, hãy clone lại repo.
+
+Bộ cài từ chối xóa nếu đường dẫn là thư mục home, nằm trong `.claude`, hoặc không phải là một thư mục bộ cài thật.
+
+## Gỡ sạch mọi thứ
+
+Làm lần lượt: gỡ DEV Team với `purge`, rồi gỡ bộ cài đặt. Manager (`~/.claude/agent-team/manager/`) còn lại rất nhỏ; xóa tay nếu bạn không dùng nữa, sau khi đã gỡ team.
+
+## Nguồn
+
+- Menu gỡ và việc xóa thư mục bộ cài: [setup/uninstall_menu.py](../setup/uninstall_menu.py), [setup/update_menu.py](../setup/update_menu.py) (hàm `remove_installer`)
+- Quy tắc gỡ, sổ ghi file, `purge`: [manager/uninstall.py](../manager/uninstall.py), [manager/broker.py](../manager/broker.py)
+- Lệnh `uninstall` và cờ `--purge`: [manager/cli.py](../manager/cli.py)
+- Lời nhắc bằng tiếng Việt: [locales/vi.json](../locales/vi.json)

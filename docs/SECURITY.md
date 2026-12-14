@@ -1,5 +1,7 @@
 # Security model and honest limits
 
+> **Tóm tắt cho người dùng:** hiện chưa có sandbox cấp hệ điều hành cho team, nên team chỉ chạy ở chế độ *chạy thử* với cảnh báo. Team có thể chạm tới những gì tài khoản của bạn chạm được; hook và luật chỉ là lớp phụ. Đừng mở team trong thư mục chứa bí mật hay dữ liệu quan trọng. Phần dưới là chi tiết kỹ thuật (tiếng Anh). Xem thêm [README](../README.md) và [USAGE](USAGE.md).
+
 **Layers (strongest first)**
 1. OS sandbox / permissions for the Main Session and every teammate — **NOT implemented or verified** (P0 PoC needs macOS and an interactive Claude Code session). Until proven, strict mode is `BLOCKED` and the Factory cannot reach `READY`.
 2. Trusted Manager side: path policy (`manager/security.py`), bundle verification, ownership ledger, **delete broker** (`manager/broker.py`) with P0/P1/P2, capability tokens for approvers, re-verification before acting, quarantine + audit. The broker's state must live outside the agent-writable workspace (enforced).
