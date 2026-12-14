@@ -13,6 +13,7 @@
 - Changing the language no longer posts a chat message (it used to wake the Lead for nothing): the page switches at once and the Lead is told in one line with the user's next message.
 - Chat: long messages are clipped to 6 lines with a "Show more / Show less" button (kept open across refreshes); the voice button now reads only the key points (first 1-3 sentences, no code, links or tables), not the whole reply.
 The version number stays 1.0.0 on purpose (user decision); the installer replaces the files when the content differs. Newest changes first:
+- Japanese voices from VOICEVOX: `./run-team.sh voice-ja` checks the VOICEVOX engine you run on this computer (we download nothing), lists the cast voices found, prints the credit lines (`VOICEVOX:<character>`) and registers it; the Manager's `voice` check for `ja` follows. `voice/voice_ja.py` has the same engine protocol as the Vietnamese one, accepts only a loopback engine address, and was tested against a fake engine, not a real VOICEVOX.
 - One consent only: run-team.sh asks "may this team access the whole computer?" (y/N); install, update and repair ask nothing.
 - Fix: run-team.sh under Git Bash no longer rewrites the /run-team prompt or the chat folder paths (the Lead now starts the skill and the chat files land in the team folder).
 - Voice on/off button (browser speech, new Lead replies only).
