@@ -5,21 +5,23 @@
 # ./run-team.sh voice-ja           check your local VOICEVOX engine for the Japanese voices (downloads nothing)
 #
 # This folder IS the project: run it from here. It never installs anything and never uses sudo.
-# Strict isolation (OS sandbox for the lead and every teammate) is NOT verified yet. The team therefore starts only
-# when the Agent Team Manager launched it (it exports AGENT_TEAM_MANAGER_TOKEN after its own checks) or when you
-# explicitly accept the risk with --accept-unverified-isolation and type the confirmation.
+# Strict isolation (OS sandbox for the lead and every teammate) is NOT verified yet, so the team asks ONE question before it
+# starts: "may this team access the whole computer to do its work?" (Enter = yes). When the Agent Team Manager launched the team it
+# has already asked that question (AGENT_TEAM_CONSENTED=1) and it is not asked again. There is no other question.
+# Language: --vi / --en / --ja; otherwise a one-line choice is shown (Enter = the remembered language).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 cd "$HERE"
 
 LANG_CODE="vi"
+LANG_SET=0
 ACCEPT=0
 CMD="start"
 args=()
 for a in "$@"; do
   case "$a" in
-    --vi|--en|--ja) LANG_CODE="${a#--}" ;;
+    --vi|--en|--ja) LANG_CODE="${a#--}"; LANG_SET=1 ;;
     --accept-unverified-isolation) ACCEPT=1 ;;
     check) CMD="check" ;;
     voice-vi) CMD="voice-vi" ;;
@@ -29,6 +31,23 @@ for a in "$@"; do
 done
 
 say() { case "$LANG_CODE" in vi) printf '%s\n' "$2" ;; ja) printf '%s\n' "$3" ;; *) printf '%s\n' "$1" ;; esac; }
+sayq() { case "$LANG_CODE" in vi) printf '%s' "$2" ;; ja) printf '%s' "$3" ;; *) printf '%s' "$1" ;; esac; }   # a question: no newline
+err() { say "$@" >&2; }
+
+# Language: the flag wins. Otherwise the language remembered in .chat/lang.txt (the web page can switch it) is the default, and when this is a
+# terminal for a normal start one short question lets you pick (Enter keeps the default, so nobody is stuck in a language they cannot read).
+if [ "$LANG_SET" != "1" ]; then
+  if [ -f .chat/lang.txt ]; then
+    remembered="$(tr -d '[:space:]' < .chat/lang.txt 2>/dev/null || true)"
+    case "$remembered" in vi|en|ja) LANG_CODE="$remembered" ;; esac
+  fi
+  if [ "$CMD" = "start" ] && [ -t 0 ] && [ -z "${AGENT_TEAM_CONSENTED:-}" ]; then
+    case "$LANG_CODE" in en) dflt=2 ;; ja) dflt=3 ;; *) dflt=1 ;; esac
+    printf 'Ngôn ngữ / Language / 言語\n  [1] Tiếng Việt\n  [2] English\n  [3] 日本語\n> (Enter = %s) ' "$dflt"
+    read -r pick || pick=""
+    case "$pick" in 1|vi|VI) LANG_CODE=vi ;; 2|en|EN) LANG_CODE=en ;; 3|ja|JA) LANG_CODE=ja ;; esac
+  fi
+fi
 
 pick_python() {
   local c
@@ -61,7 +80,9 @@ if [ "$CMD" = "check" ]; then
   n=$(ls .claude/agents/*.md 2>/dev/null | wc -l | tr -d ' ')
   [ "$n" = "9" ] && ok "9 teammates in .claude/agents" || no ".claude/agents has $n files (expected 9)"
   say "Isolation:" "Cách ly:" "隔離:"
-  echo "  BLOCKED strict isolation is NOT verified (see docs/SECURITY.md); start needs the Manager or --accept-unverified-isolation"
+  say "  BLOCKED strict isolation is NOT verified (see docs/SECURITY.md); the team asks you one question before it starts" \
+      "  BLOCKED chưa kiểm chứng được cách ly nghiêm ngặt (xem docs/SECURITY.md); team sẽ hỏi bạn một câu trước khi chạy" \
+      "  BLOCKED 厳密な隔離は未検証です（docs/SECURITY.md 参照）。開始前に一つだけ質問します"
   exit 0
 fi
 
@@ -69,14 +90,20 @@ if [ "$CMD" = "voice-vi" ]; then
   # Vietnamese voices (VieNeu-TTS) run on this computer. Pinned versions; onnxruntime 1.23.2 because later
   # versions report their use to Microsoft. Installed in the Manager's models folder, removed on purge.
   VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-vi}"
-  VPY="$(pick_python)" || { echo "ERROR: Python >= 3.10 is required." >&2; exit 21; }
-  echo "This will download and install, into $VHOME:"
-  echo "  - Python packages vieneu==3.8.7 and onnxruntime==1.23.2 (and their dependencies) from PyPI"
-  echo "  - the VieNeu-TTS model files (about 1.2 GB in total) from Hugging Face"
-  echo "Nothing is sent out at runtime. Text-only mode keeps working without it."
-  printf "Download and install now? [y/N] "
-  read -r reply
-  case "$reply" in y|Y|yes|YES) ;; *) echo "Cancelled. Nothing was downloaded."; exit 1 ;; esac
+  VPY="$(pick_python)" || { err "ERROR: Python >= 3.10 is required." "LỖI: cần Python từ 3.10 trở lên." "エラー: Python 3.10 以上が必要です。"; exit 21; }
+  say "This will download and install, into $VHOME:" "Sẽ tải và cài vào $VHOME:" "次をダウンロードして $VHOME にインストールします:"
+  say "  - Python packages vieneu==3.8.7 and onnxruntime==1.23.2 (and their dependencies) from PyPI" \
+      "  - các gói Python vieneu==3.8.7 và onnxruntime==1.23.2 (cùng phụ thuộc) từ PyPI" \
+      "  - Python パッケージ vieneu==3.8.7 と onnxruntime==1.23.2（依存を含む）を PyPI から"
+  say "  - the VieNeu-TTS model files (about 1.2 GB in total) from Hugging Face" \
+      "  - các file model VieNeu-TTS (tổng khoảng 1,2 GB) từ Hugging Face" \
+      "  - VieNeu-TTS のモデルファイル（合計約 1.2 GB）を Hugging Face から"
+  say "Nothing is sent out at runtime. Text-only mode keeps working without it." \
+      "Khi chạy không gửi gì ra ngoài. Không cài thì team vẫn dùng chữ bình thường." \
+      "実行時に外部へ送信しません。インストールしなくてもテキストだけで使えます。"
+  sayq "Download and install now? [y/N] " "Tải và cài ngay bây giờ? [y/N] " "今ダウンロードしてインストールしますか？ [y/N] "
+  read -r reply || reply=""
+  case "$reply" in y|Y|yes|YES|c|C|co|có) ;; *) say "Cancelled. Nothing was downloaded." "Đã hủy. Chưa tải gì cả." "キャンセルしました。何もダウンロードしていません。"; exit 1 ;; esac
   mkdir -p "$VHOME"
   "$VPY" -m venv "$VHOME/venv"
   VENVPY="$VHOME/venv/bin/python"; [ -x "$VENVPY" ] || VENVPY="$VHOME/venv/Scripts/python.exe"
@@ -90,7 +117,7 @@ fi
 if [ "$CMD" = "voice-ja" ]; then
   # Japanese voices come from VOICEVOX, a separate program you run yourself; we only talk to it on this computer (127.0.0.1).
   VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-ja}"
-  VPY="$(pick_python)" || { echo "ERROR: Python >= 3.10 is required." >&2; exit 21; }
+  VPY="$(pick_python)" || { err "ERROR: Python >= 3.10 is required." "LỖI: cần Python từ 3.10 trở lên." "エラー: Python 3.10 以上が必要です。"; exit 21; }
   if "$VPY" "$HERE/voice/voice_ja.py" check; then
     mkdir -p "$VHOME"
     date -u +%FT%TZ > "$VHOME/installed.txt"
@@ -99,41 +126,51 @@ if [ "$CMD" = "voice-ja" ]; then
         "日本語の音声を使えます（VOICEVOX）。チームが話す前に VOICEVOX を起動してください。クレジット表記: VOICEVOX:<キャラクター名>"
     exit 0
   fi
-  echo "VOICEVOX is not running on this computer. Start it first, then run this command again. Any one of:" >&2
-  echo "  - the VOICEVOX app (https://voicevox.hiroshiba.jp/): open it, it serves 127.0.0.1:50021" >&2
-  echo "  - Docker: docker run --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest" >&2
-  echo "  - the engine alone: https://github.com/VOICEVOX/voicevox_engine" >&2
-  echo "Using the voices needs a credit (VOICEVOX:<character>) and each character has its own terms: https://voicevox.hiroshiba.jp/term/" >&2
+  err "VOICEVOX is not running on this computer. Start it first, then run this command again. Any one of:" \
+      "VOICEVOX chưa chạy trên máy này. Hãy bật nó trước rồi chạy lại lệnh này. Chọn một trong các cách:" \
+      "このコンピューターで VOICEVOX が起動していません。先に起動してから、このコマンドをもう一度実行してください。次のいずれか:"
+  err "  - the VOICEVOX app (https://voicevox.hiroshiba.jp/): open it, it serves 127.0.0.1:50021" \
+      "  - ứng dụng VOICEVOX (https://voicevox.hiroshiba.jp/): mở lên là nó phục vụ ở 127.0.0.1:50021" \
+      "  - VOICEVOX アプリ（https://voicevox.hiroshiba.jp/）: 開くと 127.0.0.1:50021 で待ち受けます"
+  err "  - Docker: docker run --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest" "  - Docker: docker run --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest" "  - Docker: docker run --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest"
+  err "  - the engine alone: https://github.com/VOICEVOX/voicevox_engine" "  - chỉ engine: https://github.com/VOICEVOX/voicevox_engine" "  - エンジンのみ: https://github.com/VOICEVOX/voicevox_engine"
+  err "Using the voices needs a credit (VOICEVOX:<character>) and each character has its own terms: https://voicevox.hiroshiba.jp/term/" \
+      "Dùng giọng phải ghi credit (VOICEVOX:<tên nhân vật>) và mỗi nhân vật có điều khoản riêng: https://voicevox.hiroshiba.jp/term/" \
+      "音声の利用にはクレジット表記（VOICEVOX:<キャラクター名>）が必要で、キャラクターごとに規約があります: https://voicevox.hiroshiba.jp/term/"
   exit 1
 fi
 
 # ---- start ----------------------------------------------------------------------------------------------------
-PY="$(pick_python)" || { echo "ERROR: Python >= 3.10 is required." >&2; exit 21; }
-command -v claude >/dev/null 2>&1 || { echo "ERROR: Claude Code CLI ('claude') not found." >&2; exit 22; }
+PY="$(pick_python)" || { err "ERROR: Python >= 3.10 is required." "LỖI: cần Python từ 3.10 trở lên." "エラー: Python 3.10 以上が必要です。"; exit 21; }
+command -v claude >/dev/null 2>&1 || { err "ERROR: Claude Code CLI ('claude') not found." "LỖI: không tìm thấy Claude Code (lệnh 'claude'). Hãy cài Claude Code rồi chạy lại." "エラー: Claude Code（'claude' コマンド）が見つかりません。"; exit 22; }
 
 WS_IN="$HERE"
 if command -v cygpath >/dev/null 2>&1; then WS_IN="$(cygpath -u "$HERE")"; fi   # Git Bash on Windows
 case "$WS_IN" in
   "$HOME"|"$HOME/"|"/"|"/Users"|"$HOME/.claude"|"$HOME/.claude/"*)
-    echo "Folder not allowed as workspace: $WS_IN" >&2; exit 66 ;;
+    err "Folder not allowed as workspace: $WS_IN" "Không được dùng thư mục này làm nơi làm việc: $WS_IN" "このフォルダーは作業場所に使えません: $WS_IN"; exit 66 ;;
   "$HOME"/*) ;;
-  *) echo "This folder must be inside your home directory: $WS_IN" >&2; exit 66 ;;
+  *) err "This folder must be inside your home directory: $WS_IN" "Thư mục này phải nằm trong thư mục home của bạn: $WS_IN" "このフォルダーはホームディレクトリ内にある必要があります: $WS_IN"; exit 66 ;;
 esac
 
-if [ -z "${AGENT_TEAM_MANAGER_TOKEN:-}" ]; then
-  if [ "$ACCEPT" != "1" ]; then
-    echo "Refusing to start: strict isolation is not verified and the Manager did not launch this team." >&2
-    echo "Run it through the Manager (agent-team start dev-factory), or accept the risk explicitly:" >&2
-    echo "  ./run-team.sh --accept-unverified-isolation" >&2
+# THE one question. It is asked here only when nobody asked it before: the Manager asks it itself and then sets AGENT_TEAM_CONSENTED=1.
+# Enter means yes. Without a terminal there is nobody to ask, so the team does not start (unless --accept-unverified-isolation lets a script
+# answer on stdin).
+if [ -z "${AGENT_TEAM_MANAGER_TOKEN:-}" ] && [ "${AGENT_TEAM_CONSENTED:-}" != "1" ]; then
+  if [ "$ACCEPT" != "1" ] && [ ! -t 0 ]; then
+    err "Not started: there is no terminal to ask you the one question (may this team access the whole computer?). Run it in a terminal." \
+        "Chưa chạy: không có cửa sổ terminal để hỏi bạn câu duy nhất (cho phép team truy cập toàn bộ máy tính?). Hãy chạy trong terminal." \
+        "開始しませんでした: 質問（このチームにコンピューター全体へのアクセスを許可しますか？）を表示するターミナルがありません。ターミナルで実行してください。"
     exit 64
   fi
-  echo "WARNING: starting WITHOUT verified isolation. Protection is only the permission prompts, the deny rules"
-  echo "and the hooks in .claude/ (a second layer, not a sandbox). Do not use this folder for secrets."
-  say "Do you confirm that this team may access the whole computer to do its work? [y/N]" \
-      "Bạn có xác nhận cho team này truy cập toàn bộ máy tính để làm việc không? [y/N]" \
-      "このチームが作業のためにコンピューター全体へアクセスすることを承認しますか？ [y/N]"
-  read -r reply
-  case "$reply" in y|Y|yes|YES|c|C|co|có) ;; *) echo "Cancelled."; exit 1 ;; esac
+  say "The DEV Factory team runs Claude Code with your account's rights, in this folder. There is no sandbox yet, so the team can reach everything your account can reach (hooks and rules are only a second layer). Do not use a folder with secrets." \
+      "Team DEV Factory chạy Claude Code bằng quyền tài khoản của bạn, trong thư mục này. Chưa có sandbox nên team có thể truy cập mọi thứ mà tài khoản của bạn truy cập được (hook và luật chỉ là lớp bảo vệ thứ hai). Đừng dùng thư mục chứa bí mật." \
+      "DEV Factory チームはあなたのアカウント権限でこのフォルダー内で Claude Code を実行します。サンドボックスはまだ無いため、アカウントがアクセスできるものすべてに届き得ます（フック等は第二の防御層にすぎません）。機密のあるフォルダーは使わないでください。"
+  sayq "Do you allow Claude to access the whole computer so the team can work? [Y/n] " \
+       "Bạn có cho phép Claude truy cập đầy đủ máy tính để team làm việc không? [Y/n] " \
+       "チームが作業できるよう、Claude にコンピューター全体へのアクセスを許可しますか？ [Y/n] "
+  read -r reply || reply="n"
+  case "$reply" in ""|y|Y|yes|YES|c|C|co|có|はい) ;; *) say "Cancelled." "Đã hủy." "キャンセルしました。"; exit 1 ;; esac
 fi
 
 mkdir -p .chat results results/memory/inbox
@@ -161,7 +198,16 @@ CHAT_PY="$PY" "$PY" -c 'import json, os; print(json.dumps({"mcpServers": {"chat"
 WEB_PID=$!
 trap 'kill "$WEB_PID" 2>/dev/null || true' EXIT
 for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q '^Open:' .chat/web.log 2>/dev/null && break; sleep 0.3; done
-echo "$(grep -m1 '^Open:' .chat/web.log || echo 'Web page did not start (see .chat/web.log); the terminal still works.')"
+page="$(sed -n 's/^Open: \([^ ]*\).*/\1/p' .chat/web.log 2>/dev/null | head -n 1)"
+if [ -n "$page" ]; then
+  say "Team page (it opens in your browser; type your orders there): $page" \
+      "Trang web của team (tự mở trong trình duyệt; gõ yêu cầu ở đó): $page" \
+      "チームのページ（ブラウザーで自動的に開きます。依頼はそこに入力）: $page"
+else
+  say "The web page did not start (see .chat/web.log); the terminal still works." \
+      "Trang web chưa chạy được (xem .chat/web.log); terminal vẫn dùng được." \
+      "ページを起動できませんでした（.chat/web.log を参照）。ターミナルは使えます。"
+fi
 
 # Interactive Claude Code only (native agent teams do not work with -p / the SDK). No bypass flags, ever.
 # The terminal opens Claude Code and it starts the lead by itself: the first prompt is the /run-team skill.
