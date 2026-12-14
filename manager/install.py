@@ -276,6 +276,16 @@ def install_manager(paths: Paths, journal: Journal) -> dict:
             journal.add(run_skill)
         atomic_write_text(run_skill, RUN_SKILL)
         led["run_skill"] = sha256_file(run_skill)
+    rt_skill = paths.runteam_skill_dir / "SKILL.md"
+    if rt_skill.exists() and led.get("runteam_skill") != sha256_file(rt_skill):
+        conflicts.append("skills/runteam (a skill with this name already exists; kept)")
+    else:
+        if not rt_skill.exists():
+            if not paths.runteam_skill_dir.exists():
+                journal.add(paths.runteam_skill_dir)
+            journal.add(rt_skill)
+        atomic_write_text(rt_skill, RUNTEAM_SKILL)
+        led["runteam_skill"] = sha256_file(rt_skill)
     venv_dir = paths.manager / ".venv"
     if not venv_dir.exists():
         journal.add(venv_dir)
@@ -325,26 +335,54 @@ Nếu file `$HOME/.claude/agent-team/manager/bin/agent-team` không tồn tại:
 """
 
 
+RUNTEAM_SKILL = """---
+name: runteam
+description: Mở một Team do DEV Factory sinh ra từ bất kỳ thư mục nào bằng /runteam --<id> (ví dụ /runteam --dev, --dev2, --devinter). Không phải /run-team (đó là team gốc). Mở một cửa sổ terminal mới; không chạy team trong phiên này.
+disable-model-invocation: true
+argument-hint: "--<id>"
+---
+
+# /runteam --<id> (mở Team đã sinh ra)
+
+`/run-team` mở team gốc (DEV Factory). Lệnh này mở một Team **do nó tạo ra**, chọn bằng id trong `manifest.json` của Team đó: `/runteam --dev` mở team có id `dev`, `/runteam --dev2` mở team `dev2`, `/runteam --devinter` mở `devinter`.
+
+## Các bước
+1. Lấy id từ tham số: bỏ dấu `--` ở đầu. Id chỉ gồm chữ thường, số và dấu `-` (tối đa 40 ký tự). Nếu không có tham số hoặc id sai dạng: **không mở gì**, chạy mục "Liệt kê" bên dưới và hỏi người dùng muốn id nào. Không bao giờ ghép tham số chưa kiểm vào lệnh.
+2. Mở một cửa sổ terminal mới chạy đúng một lệnh của Manager (thay `<id>` bằng id đã kiểm), không đọc hay sửa file của team:
+   - macOS: `osascript -e 'tell application "Terminal" to activate' -e 'tell application "Terminal" to do script "\\"$HOME/.claude/agent-team/manager/bin/agent-team\\" run <id>"'`
+   - Windows: `cmd /c start "Team <id>" "%USERPROFILE%\\.claude\\agent-team\\manager\\bin\\agent-team.cmd" run <id>`
+   - Linux: mở terminal của máy (ví dụ `x-terminal-emulator -e` hoặc `gnome-terminal --`) chạy `"$HOME/.claude/agent-team/manager/bin/agent-team" run <id>`.
+3. Manager tự tra id trong danh sách Team đã sinh ra. Id không có thì cửa sổ đó in các id hiện có; báo lại cho người dùng, đừng đoán id khác.
+
+## Liệt kê
+Chạy trực tiếp (chỉ đọc): `"$HOME/.claude/agent-team/manager/bin/agent-team" teams` và đọc cho người dùng các id.
+
+Nếu `$HOME/.claude/agent-team/manager/bin/agent-team` không tồn tại: báo rằng Manager chưa được cài, cần chạy lại bộ cài (install.sh / install.ps1); đừng tự cài. Sau khi mở xong, báo ngắn gọn rằng cửa sổ team đã mở và quay lại việc đang làm.
+"""
+
+
 # ---------------------------------------------------------------- health checks
 
 def _run(cmd, timeout=30):
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
 
 
-def voice_check(models: Path, locale: str) -> dict:
+def voice_check(models: Path, locale: str, legacy: Path | None = None) -> dict:
     """The `voice` check. vi/en: VieNeu-TTS installed by `run-team.sh voice-vi` into models/voice-vi; PASSED only when that install finished
     (installed.txt) and its venv interpreter exists (quality is not judged here). ja: VOICEVOX Core offline pack, installed by
     `run-team.sh voice-ja` after one confirmation (installed.txt)."""
     def entry(status, evidence):
         return {"id": "voice", "required": True, "status": status, "evidence": evidence}
     if locale == "ja":
-        ok = (models / "voice-ja" / "installed.txt").is_file()
+        ok = any((m / "voice-ja" / "installed.txt").is_file() for m in (models, legacy) if m)
         return entry("PASSED" if ok else "CONFIG_REQUIRED", "voice engine for 'ja' " + (
             "registered (VOICEVOX Core, offline pack on this machine)" if ok else
             "not installed; run `./run-team.sh voice-ja` (one confirmation, downloads about 150 MB)"))
-    vdir = models / "voice-vi"
-    vpy = [vdir / "venv" / "Scripts" / "python.exe", vdir / "venv" / "bin" / "python"]
-    ok = locale in ("vi", "en") and (vdir / "installed.txt").is_file() and any(q.is_file() for q in vpy)
+    ok = False
+    for m in (models, legacy):
+        vdir = (m or models) / "voice-vi"
+        vpy = [vdir / "venv" / "Scripts" / "python.exe", vdir / "venv" / "bin" / "python"]
+        ok = ok or (locale in ("vi", "en") and (vdir / "installed.txt").is_file() and any(q.is_file() for q in vpy))
     return entry("PASSED" if ok else "CONFIG_REQUIRED", f"voice engine for '{locale}' " + (
         "installed (VieNeu-TTS, local)" if ok else "not installed; run `./run-team.sh voice-vi`"))
 
@@ -356,7 +394,7 @@ def refresh_voice_check(paths: Paths, locale: str) -> str | None:
     inst = reg.get()
     if not inst or inst.get("state") not in ("READY", "CONFIG_REQUIRED"):
         return None
-    checks = [c for c in inst.get("checks", []) if c["id"] != "voice"] + [voice_check(paths.models, locale)]
+    checks = [c for c in inst.get("checks", []) if c["id"] != "voice"] + [voice_check(paths.models, locale, paths.legacy_models)]
     state = derive_state(checks)
     reg.update(state, "voice set up", checks=checks, locale=locale)
     return state
@@ -397,7 +435,7 @@ def default_checks(ctx: dict) -> list[dict]:
             add("claude_cli", True, "FAILED", f"{type(e).__name__}")
             add("claude_auth", True, "CONFIG_REQUIRED", "auth status unavailable")
 
-    out.append(voice_check(ctx["paths"].models, ctx["locale"]))
+    out.append(voice_check(ctx["paths"].models, ctx["locale"], ctx["paths"].legacy_models))
     web = (rel / "web" / "server.py").is_file() and (rel / "web" / "static" / "index.html").is_file()   # the localhost page shipped with the team (no build step)
     add("web_app", True, "PASSED" if web else "CONFIG_REQUIRED", "team web page " + ("bundled (localhost, no build needed)" if web else "missing"))
     mcp = read_json(rel / "mcp" / "servers.json", {"servers": []})
@@ -540,7 +578,7 @@ def install_factory(bundle_root, lock_path, home, *, allow_unsigned=False, confi
             reg.update("INITIALIZING", "runtime/profile/checks")
             rdir = prepare_runtime(paths, journal, rel_dir, key, allow_network)
             for d in (paths.data / "config", paths.data / "memory", paths.data / "sessions",
-                      paths.data / "logs", paths.data / "jobs", paths.backups, paths.models, paths.profiles):
+                      paths.data / "logs", paths.data / "jobs", paths.backups, paths.profiles):
                 _mkdirs(journal, paths.root, d)
             inventory = compile_profile(rel_dir, info["version"], info["digest"])
             _mkdirs(journal, paths.root, paths.profiles / key)

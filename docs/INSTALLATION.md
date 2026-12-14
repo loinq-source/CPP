@@ -55,7 +55,7 @@ Cuối bước `[1]`, bộ cài thiết lập luôn **giọng nói** của team 
 | Tiếng Việt, English | Chạy `run-team.sh voice-vi`: liệt kê những gì sẽ tải (khoảng 1,2 GB, từ PyPI và Hugging Face), **hỏi xác nhận một lần** `[y/N]`; trả lời `N` hoặc Enter thì không tải gì |
 | 日本語 | Chạy `run-team.sh voice-ja`: liệt kê gói VOICEVOX offline (~150 MB, 10 giọng), hỏi xác nhận một lần rồi cài, in dòng credit |
 
-Xong thì kiểm tra `voice` của team chuyển sang `PASSED`. Giọng đã thiết lập từ trước thì bước này tự bỏ qua. Muốn không bao giờ chạy bước này: đặt `AGENT_TEAM_SKIP_VOICE=1` trước `./install.sh`. Làm sau bằng tay: `bash bundles/dev-factory/run-team.sh --vi voice-vi` (hoặc `--ja voice-ja`). Chi tiết giọng tiếng Nhật và giấy phép: [USAGE.md](USAGE.md).
+Gói giọng nằm ở `~/.claude/agent-team/models/` và **dùng chung** cho team gốc lẫn các team sinh ra (tải một lần, không tải lại cho từng team); gói do bản cài cũ để ở `teams/dev-factory/models/` vẫn được dùng. Xong thì kiểm tra `voice` của team chuyển sang `PASSED`. Giọng đã thiết lập từ trước thì bước này tự bỏ qua. Muốn không bao giờ chạy bước này: đặt `AGENT_TEAM_SKIP_VOICE=1` trước `./install.sh`. Làm sau bằng tay: `bash bundles/dev-factory/run-team.sh --vi voice-vi` (hoặc `--ja voice-ja`). Chi tiết giọng tiếng Nhật và giấy phép: [USAGE.md](USAGE.md).
 
 ## 4. Bộ cài làm gì và cài vào đâu
 
@@ -64,13 +64,15 @@ Bộ cài kiểm tra gói (digest, cấu trúc, không có file giống bí mậ
 ```
 ~/.claude/agent-team/
 ├── manager/                 Manager: lệnh agent-team (cài lâu dài)
+├── models/                  giọng nói dùng chung cho MỌI team (voice-vi, voice-ja; tải một lần)
+├── registry/generated-teams.json   danh sách id -> thư mục của các Team do DEV Factory sinh ra
 └── teams/dev-factory/
     ├── releases/<phiên bản>/  bản team đã cài
     ├── data/                  dữ liệu của team (giữ lại khi gỡ)
     └── backups/               bản sao lưu (giữ lại khi gỡ)
 ```
 
-Ngoài ra bộ cài đặt một shortcut **RunTeam** ra Desktop (bấm vào là mở team) và một Skill `/agent-team` để quản trị. Nếu tên bị trùng với thứ đã có, bộ cài báo và **để nguyên**, không ghi đè.
+Ngoài ra bộ cài đặt một shortcut **RunTeam** ra Desktop (bấm vào là mở team), Skill `/agent-team` để quản trị, Skill `/run-team` (mở team gốc từ mọi thư mục) và Skill `/runteam --<id>` (mở một Team do DEV Factory sinh ra, xem [USAGE.md](USAGE.md)). Nếu tên bị trùng với thứ đã có, bộ cài báo và **để nguyên**, không ghi đè.
 
 **Không bị đụng tới:** `~/.claude/settings.json`, `CLAUDE.md`, Agent và Skill có sẵn, thông tin đăng nhập.
 

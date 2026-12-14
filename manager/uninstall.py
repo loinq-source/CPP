@@ -103,23 +103,25 @@ def plan_uninstall(paths: Paths, purge: bool) -> dict:
         "remove_files": len(remove), "conflicts_kept": conflicts, "unrecognized_kept": unknown,
         "owned_trees": led.get("owned_trees", []) + ["models"], "shortcuts": shortcuts,
         "data_and_backups": "DELETE (purge)" if purge else "KEEP",
+        "shared_voice_models": "DELETE (purge)" if purge else "KEEP", "generated_teams": "KEEP (folders are never deleted; purge only forgets their ids)",
         "keeps": ["~/.claude settings/CLAUDE.md/agents/skills", "Manager + adapter", "generated Teams"],
     }
 
 
 def _remove_run_skill(paths: Paths) -> None:
-    """The global /run-team skill goes with the team, but only if it is still the file we wrote (never a skill of the user's)."""
-    f = paths.run_skill_dir / "SKILL.md"
-    try:
-        mled = read_json(paths.manager_ledger, {})
-        if f.is_file() and mled.get("run_skill") == sha256_file(f):
-            f.unlink()
-            if not any(paths.run_skill_dir.iterdir()):
-                paths.run_skill_dir.rmdir()
-            mled.pop("run_skill", None)
-            atomic_write_json(paths.manager_ledger, mled)
-    except OSError:
-        pass
+    """The global /run-team and /runteam skills go with the team, but only if each is still the file we wrote (never a skill of the user's)."""
+    for key, d in (("run_skill", paths.run_skill_dir), ("runteam_skill", paths.runteam_skill_dir)):
+        f = d / "SKILL.md"
+        try:
+            mled = read_json(paths.manager_ledger, {})
+            if f.is_file() and mled.get(key) == sha256_file(f):
+                f.unlink()
+                if not any(d.iterdir()):
+                    d.rmdir()
+                mled.pop(key, None)
+                atomic_write_json(paths.manager_ledger, mled)
+        except OSError:
+            pass
 
 
 def uninstall_factory(home, *, purge=False, confirm=None, confirm_purge=None, environ=None) -> dict:
@@ -199,6 +201,14 @@ def uninstall_factory(home, *, purge=False, confirm=None, confirm_purge=None, en
             if purge:
                 for d in (paths.data, paths.backups):
                     _rm_tree(d, paths.team)
+                _rm_tree(paths.models, paths.root)                     # the shared voice packs (the one download every team uses)
+                try:
+                    from .generated import registry_file
+                    registry_file(paths).unlink(missing_ok=True)       # only the id -> folder list; the generated Teams' folders are never touched
+                except OSError:
+                    pass
+            if paths.models.is_dir() and not paths.models.is_symlink() and not any(paths.models.iterdir()):
+                paths.models.rmdir()
             if not led["releases"] and not kept:
                 if paths.ledger.exists():
                     paths.ledger.unlink()

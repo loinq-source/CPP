@@ -241,6 +241,9 @@ def build_parser() -> argparse.ArgumentParser:
         g.add_argument("--private", action="store_true", help="NOT supported for dev-factory")
 
     sub.add_parser("list")
+    sub.add_parser("teams", help="list the ids of the Teams the Factory generated (for /runteam --<id>)")
+    sp_reg = sub.add_parser("register", help="make a generated Team (folder with manifest.json + run-team.sh) runnable with /runteam --<id>")
+    sp_reg.add_argument("folder")
     for name in ("status", "start", "run", "update", "repair", "rollback", "uninstall", "version", "manage", "menu", "language"):
         sp = sub.add_parser(name)
         team(sp)
@@ -482,6 +485,30 @@ def _manage(home: Path) -> int:
             print(MSG[_loc(home)]["invalid"])
 
 
+def _generated_cmd(args) -> int:
+    """Teams the Factory generated: `teams` (ids), `register <folder>`, `run <id>` (what /runteam --<id> calls)."""
+    from . import generated
+    home = _home()
+    try:
+        if args.cmd == "teams":
+            found = generated.available(home)
+            for i, p in found.items():
+                print(f"{i}\t{p}")
+            if not found:
+                print({"vi": "Chưa có Team nào do DEV Factory sinh ra.", "en": "No generated Team yet.", "ja": "生成されたチームはまだありません。"}[_loc(home)], file=sys.stderr)
+            return 0
+        if args.cmd == "register":
+            r = generated.register(home, args.folder)
+            print(f"registered {r['id']} -> {r['path']}")
+            return 0
+        if sys.stdin.isatty() and args.team in generated.available(home):
+            _pick_language_for_run(home)                     # language first, like the original team's shortcut
+        return generated.run_generated(home, args.team)
+    except ManagerError as e:
+        print(f"{e.code}: {e.message}", file=sys.stderr)
+        return 1
+
+
 def main(argv=None) -> int:
     _utf8_console()
     args = build_parser().parse_args(argv)
@@ -489,6 +516,8 @@ def main(argv=None) -> int:
         inst = Registry(check_install_target(_home())).get()
         print(json.dumps(inst or {"state": "NOT_INSTALLED"}, ensure_ascii=False, indent=2))
         return 0
+    if args.cmd in ("teams", "register") or (args.cmd == "run" and args.team != "dev-factory"):
+        return _generated_cmd(args)
     if args.private:
         print("--private is not supported for dev-factory (user-level only).", file=sys.stderr)
         return 2

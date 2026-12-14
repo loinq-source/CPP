@@ -20,8 +20,10 @@ Cũng làm được bằng lệnh:
 
 ```bash
 ~/.claude/agent-team/manager/bin/agent-team uninstall dev-factory            # hỏi y/N; giữ data/ và backups/
-~/.claude/agent-team/manager/bin/agent-team uninstall dev-factory --purge    # xóa cả data/ và backups/; thêm --yes để bỏ qua câu hỏi
+~/.claude/agent-team/manager/bin/agent-team uninstall dev-factory --purge    # xóa cả data/, backups/, gói giọng dùng chung và danh sách id team sinh ra; thêm --yes để bỏ qua câu hỏi
 ```
+
+**Team do DEV Factory sinh ra:** thư mục của chúng **không bao giờ bị xóa**. Gỡ thường giữ lại gói giọng dùng chung (`~/.claude/agent-team/models/`) và danh sách id (`registry/generated-teams.json`); `--purge` xóa gói giọng và danh sách id (chỉ quên id, thư mục team vẫn nguyên, đăng ký lại bằng `agent-team register <thư mục>`). Skill `/runteam` bị gỡ cùng team (chỉ khi bạn chưa sửa nó).
 
 Không gỡ được khi đang có một phiên team chạy. Đóng cửa sổ team trước. Một cửa sổ team chỉ bị đóng chứ chưa thoát hẳn thì không chặn việc gỡ (bản ghi của nó được đánh dấu là cũ).
 

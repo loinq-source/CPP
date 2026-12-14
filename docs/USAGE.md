@@ -8,6 +8,7 @@ Có bốn cách, kết quả giống nhau:
 
 - Bấm shortcut **RunTeam** trên Desktop.
 - Trong **bất kỳ thư mục nào**, mở Claude Code và gõ **`/run-team`**: skill toàn cục này (cài ở `~/.claude/skills/run-team/` cùng lúc cài team, gỡ cùng team) mở một cửa sổ terminal mới chạy đúng như shortcut. Skill cùng tên của người dùng không bị ghi đè. Trong thư mục team, `/run-team` vẫn là quy trình của Team Lead.
+- Team do DEV Factory **sinh ra** không dùng `/run-team` (đó là team gốc) mà dùng skill toàn cục thứ hai **`/runteam --<id>`** (cài ở `~/.claude/skills/runteam/`, cùng lúc và gỡ cùng lúc với `/run-team`, cũng không ghi đè skill cùng tên của bạn). `<id>` là `id` trong `manifest.json` của team đó: `/runteam --dev` mở team `dev`, team thứ hai cùng loại là `--dev2`, `--dev3`, hoặc id bạn tự đặt như `--devinter`, `--devinter2`. Id không tồn tại thì lệnh in danh sách id hiện có. Team sinh ra chạy ngay trong thư mục của nó (đó là nơi làm việc, phải nằm trong thư mục home), theo ngôn ngữ bạn chọn, tự hỏi một câu xác nhận trong terminal như team gốc, và dùng chung gói giọng nói `~/.claude/agent-team/models/` với team gốc. Terminal: `agent-team teams` (liệt kê id và thư mục), `agent-team register <thư mục team>` (đăng ký một team có `manifest.json` + `run-team.sh`; Manager cũng tự tìm trong `~/DevFactory`), `agent-team run <id>` (mở team).
 - Chạy `./install.sh` rồi chọn **`[2] Mở DEV Team`**.
 - Dùng lệnh:
   ```bash

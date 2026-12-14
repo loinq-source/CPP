@@ -55,6 +55,12 @@ Không phải lỗi: giọng nói là tùy chọn và việc cài team đã xong
 ### Trang bị nháy liên tục
 Đây là lỗi của các bản trang cũ (giao diện bị dựng lại mỗi 1,5 giây). Cập nhật team (`[3] → [1]`) và tải lại trang.
 
+### `/runteam --<id>` báo không có team với id đó (`TEAM_UNKNOWN`)
+Lệnh in danh sách id hiện có (`agent-team teams` cũng in). Team vừa sinh ra mà chưa có trong danh sách: chạy `agent-team register <thư mục team>` (thư mục phải nằm trong thư mục home, có `manifest.json` với `id` và `run-team.sh` ở gốc), hoặc để team trong `~/DevFactory` để Manager tự tìm. `TEAM_ID_TAKEN`: id đó đang thuộc thư mục khác, hãy đặt id khác (ví dụ `dev2`). Không có lệnh `/runteam` trong Claude Code: skill chỉ có sau khi cài hoặc cập nhật team (và bị gỡ cùng team); từ terminal vẫn dùng `agent-team run <id>`.
+
+### Team sinh ra hỏi lại câu xác nhận hoặc không có giọng nói
+Team sinh ra tự hỏi một câu xác nhận trong terminal của nó (Enter = đồng ý); không có terminal thì không chạy, đúng như team gốc. Giọng nói dùng chung gói ở `~/.claude/agent-team/models/`: nếu thiếu, chạy `bash run-team.sh voice-vi` (hoặc `voice-ja`) trong thư mục team một lần; các team khác dùng lại.
+
 ### Chữ tiếng Việt/Nhật bị méo trên Windows
 Đã sửa trong bản mới (đọc và ghi UTF-8). Cập nhật team.
 

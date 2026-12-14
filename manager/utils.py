@@ -87,13 +87,15 @@ class Paths:
         self.team = self.root / "teams" / TEAM_ID
         self.releases = self.team / "releases"
         self.runtime = self.team / "runtime"
-        self.models = self.team / "models"
+        self.models = self.root / "models"                          # voice packs shared by every team (downloaded once): models/voice-vi, models/voice-ja
+        self.legacy_models = self.team / "models"                   # where older installs put them (teams/dev-factory/models); still read, removed on uninstall
         self.profiles = self.team / "profiles"
         self.data = self.team / "data"
         self.backups = self.team / "backups"
         self.active_json = self.team / "active.json"
         self.adapter_dir = self.claude / "skills" / "agent-team"
         self.run_skill_dir = self.claude / "skills" / "run-team"      # global /run-team: opens the team from any folder
+        self.runteam_skill_dir = self.claude / "skills" / "runteam"   # global /runteam --<id>: opens a team the Factory generated
         self.lock_file = self.locks / "dev-factory.lock"
         self.journal_file = self.locks / "dev-factory.journal.json"
 
