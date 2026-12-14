@@ -44,7 +44,7 @@ STYLES = ("ノーマル", "ふつう")
 # role -> VOICEVOX character, matched to the cast in .claude/languages/ja.md (the lead is the main session). The default engine has
 # only a few male voices, so some teammates share one, exactly as in the Vietnamese cast.
 CAST = {
-    "lead": "九州そら",                  # 女性 35, calm and warm
+    "lead": "青山龍星",                  # male (the Lead's voice is male, and faster: see SPEED); shares with two teammates here
     "research-agent": "冥鳴ひまり",       # 女性 30, precise
     "skill-engineer": "白上虎太郎",       # 男性 26, quiet
     "team-architect": "青山龍星",         # 男性 38, serious
@@ -85,10 +85,19 @@ URLS = {"wheel": GH + "/voicevox_core/releases/download/" + CORE + "/", "ort": G
         "vvm": GH + "/voicevox_vvm/releases/download/" + CORE + "/"}
 # role -> voice of the pack (name as the models report it). 5 female + 5 male, all different.
 CAST_CORE = {
-    "lead": "女声1", "research-agent": "女声2", "skill-engineer": "男声1", "team-architect": "男声2", "backend-engineer": "玄野武宏",
+    "lead": "男声1", "research-agent": "女声2", "skill-engineer": "女声1", "team-architect": "男声2", "backend-engineer": "玄野武宏",
     "frontend-engineer": "女声3", "qa-validator": "女声4", "release-engineer": "男声3", "dispatcher": "剣崎雌雄", "mcp-curator": "女声5",
 }
 CREDIT_NEMO = "VOICEVOX Nemo"
+# Speaking speed per role (VOICEVOX speedScale, 1.0 = normal). The Lead talks 0.5 faster than normal.
+SPEED = {"lead": 1.5}
+
+
+def clamp_speed(v) -> float:
+    try:
+        return min(2.0, max(0.5, float(v)))
+    except (TypeError, ValueError):
+        return 1.0
 
 
 def credit_for(names) -> str:
@@ -235,12 +244,16 @@ class Core:
                     if st is not None:
                         self.ids[norm(sp.name)] = st.id
 
-    def tts(self, character: str, text: str) -> bytes:
+    def tts(self, character: str, text: str, speed: float = 1.0) -> bytes:
         text = text.strip()[:MAX_CHARS]
         sid = self.ids.get(norm(character))
         if not text or sid is None:
             return b""
-        return self.syn.tts(text, sid)
+        if clamp_speed(speed) == 1.0:
+            return self.syn.tts(text, sid)
+        q = self.syn.create_audio_query(text, sid)
+        q.speed_scale = clamp_speed(speed)
+        return self.syn.synthesis(q, sid)
 
 
 def norm(s: str) -> str:
@@ -284,11 +297,13 @@ def resolve(spk: list) -> dict:
     return out
 
 
-def synth(text: str, style_id: int) -> bytes:
+def synth(text: str, style_id: int, speed: float = 1.0) -> bytes:
     text = text.strip()[:MAX_CHARS]
     if not text:
         return b""
     q = call(f"/audio_query?text={urllib.parse.quote(text)}&speaker={int(style_id)}", "POST", b"")
+    if clamp_speed(speed) != 1.0:
+        q = json.dumps({**json.loads(q), "speedScale": clamp_speed(speed)}).encode()
     return call(f"/synthesis?speaker={int(style_id)}", "POST", q)
 
 
@@ -312,7 +327,7 @@ def engine_core():
             ask = json.loads(line)
             if ask["voice"] not in CAST_CORE.values():
                 raise ValueError("unknown voice")
-            sound = core.tts(ask["voice"], ask["text"])
+            sound = core.tts(ask["voice"], ask["text"], ask.get("speed", 1.0))
         except Exception:
             sound = b""
         out.write(b"%d\n" % len(sound) + sound)
@@ -336,7 +351,7 @@ def engine():
             if ask["voice"] not in CAST.values():
                 raise ValueError("unknown voice")
             sid = voice_for(ids, ask["voice"])
-            sound = synth(ask["text"], sid) if sid is not None else b""
+            sound = synth(ask["text"], sid, ask.get("speed", 1.0)) if sid is not None else b""
         except Exception:
             sound = b""
         out.write(b"%d\n" % len(sound) + sound)
@@ -371,7 +386,7 @@ def say(role: str, text: str, path: str) -> int:
             import voicevox_core  # noqa: F401
         except ImportError:        # started with another Python: run the same line with the pack's own
             return subprocess.call([str(venv_python()), str(Path(__file__).resolve()), "say", role, text, path])
-        wav = Core().tts(CAST_CORE.get(role, CAST_CORE["lead"]), text)
+        wav = Core().tts(CAST_CORE.get(role, CAST_CORE["lead"]), text, SPEED.get(role, 1.0))
         Path(path).write_bytes(wav)
         return 0 if wav else 1
     ids = resolve(speakers())
@@ -379,7 +394,7 @@ def say(role: str, text: str, path: str) -> int:
     if sid is None:
         print("VOICEVOX has none of the cast voices", file=sys.stderr)
         return 1
-    wav = synth(text, sid)
+    wav = synth(text, sid, SPEED.get(role, 1.0))
     Path(path).write_bytes(wav)
     return 0 if wav else 1
 

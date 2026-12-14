@@ -207,29 +207,43 @@ def pick_folder(title: str, initial: str | None = None) -> str | None:
         return None
 
 
+WS = {
+    "vi": {"title": "Chọn nơi team làm việc (team chỉ chạm vào thư mục này):",
+           "public": "Public (chọn team được cài trong .claude)", "local": "Local (chọn team ngoài .claude, mở cửa sổ chọn thư mục)",
+           "cancel": "Hủy", "new": "   (khuyên dùng, tự tạo nếu chưa có)", "dlg": "Chọn thư mục làm việc của DEV Team (trong thư mục home của bạn)",
+           "none": "Chưa chọn thư mục (cửa sổ bị hủy hoặc không có giao diện).", "bad": "Lựa chọn không hợp lệ."},
+    "en": {"title": "Choose where the team works (it only touches this folder):",
+           "public": "Public (the team installed in .claude)", "local": "Local (a team outside .claude, pick the folder in a window)",
+           "cancel": "Cancel", "new": "   (recommended, created if missing)", "dlg": "Choose the DEV Team workspace folder (inside your home folder)",
+           "none": "No folder chosen (window cancelled or unavailable).", "bad": "Invalid choice."},
+    "ja": {"title": "チームの作業場所を選んでください（このフォルダだけを操作します）:",
+           "public": "Public（.claude にインストールされたチームを選ぶ）", "local": "Local（.claude の外のチームを選ぶ・ウィンドウでフォルダを選択）",
+           "cancel": "キャンセル", "new": "   （推奨・なければ作成）", "dlg": "DEV Team の作業フォルダを選択（ホームフォルダ内）",
+           "none": "フォルダが選ばれませんでした（キャンセル、またはウィンドウを開けません）。", "bad": "無効な選択です。"},
+}
+
+
 def choose_workspace(home: Path) -> str | None:
-    """Workspace chosen by number or a folder dialog; the default lives in the user's home (found automatically)."""
+    """[1] Public = the default workspace in the user's home (the team installed from .claude); [2] Local = a folder picked in a window."""
     default = home / "DevFactory"
-    others = sorted(p for p in home.iterdir() if p.is_dir() and (p / "dev-factory" / "run-team.sh").is_file()) if home.is_dir() else []
-    opts = [default] + [p for p in others if p != default]
-    print("Choose where the team works (it only touches this folder):")
-    for i, p in enumerate(opts, 1):
-        print(f"  [{i}] {p}" + ("   (recommended, created if missing)" if p == default and not p.exists() else ""))
-    print(f"  [{len(opts) + 1}] Pick another folder in a window\n  [0] Cancel")
+    w = WS[_loc(home)]
+    print(w["title"])
+    print(f"  [1] {w['public']}: {default}" + (w["new"] if not default.exists() else ""))
+    print(f"  [2] {w['local']}\n  [0] {w['cancel']}")
     while True:
         c = input("> ").strip() or "1"
         if c == "0":
             return None
-        if c.isdigit() and 1 <= int(c) <= len(opts):
-            ws = opts[int(c) - 1]
-        elif c == str(len(opts) + 1):
-            got = pick_folder("Choose the DEV Team workspace folder (inside your home folder)")
+        if c == "1":
+            ws = default
+        elif c == "2":
+            got = pick_folder(w["dlg"])
             if not got:
-                print("No folder chosen (window cancelled or unavailable).")
+                print(w["none"])
                 continue
             ws = Path(got)
         else:
-            print("Invalid choice.")
+            print(w["bad"])
             continue
         ws.mkdir(parents=True, exist_ok=True)
         return str(ws)
@@ -428,7 +442,7 @@ def main(argv=None) -> int:
             if not ws:
                 ws = choose_workspace(Path(home))
                 if not ws:
-                    print("Cancelled.")
+                    print(MSG[_loc(Path(home))]["cancelled"])
                     return 1
             inst = Registry(check_install_target(home)).get()
             if not trial and sys.stdin.isatty() and inst and inst["state"] in ("CONFIG_REQUIRED", "BLOCKED"):

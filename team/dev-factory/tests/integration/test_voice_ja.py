@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "voice"))
 import voice_ja  # noqa: E402
 
 SPEAKERS = [
-    {"name": "九州そら", "styles": [{"name": "あまあま", "id": 15}, {"name": "ノーマル", "id": 16}]},
+    {"name": "青山龍星", "styles": [{"name": "あまあま", "id": 15}, {"name": "ノーマル", "id": 16}]},
     {"name": "白上虎太郎", "styles": [{"name": "ふつう", "id": 12}, {"name": "わーい", "id": 32}]},
     {"name": "ずんだもん", "styles": [{"name": "ノーマル", "id": 3}]},
 ]
@@ -81,7 +81,7 @@ class TestVoiceJa(unittest.TestCase):
 
     def test_resolve_picks_the_normal_style_and_skips_missing_characters(self):
         ids = voice_ja.resolve(voice_ja.speakers())
-        self.assertEqual(ids["九州そら"], 16)          # ノーマル, not あまあま
+        self.assertEqual(ids["青山龍星"], 16)          # ノーマル, not あまあま
         self.assertEqual(ids["白上虎太郎"], 12)        # this character's plain style is ふつう
         self.assertNotIn("冥鳴ひまり", ids)            # not in this engine
         self.assertNotIn("ずんだもん", ids)            # not part of the cast
@@ -89,7 +89,7 @@ class TestVoiceJa(unittest.TestCase):
     def test_a_missing_character_falls_back_so_the_team_is_never_silent(self):
         ids = voice_ja.resolve(voice_ja.speakers())
         self.assertIsNotNone(voice_ja.voice_for(ids, "冥鳴ひまり"))
-        self.assertIsNone(voice_ja.voice_for({}, "九州そら"))
+        self.assertIsNone(voice_ja.voice_for({}, "青山龍星"))
 
     def test_synthesis_is_two_steps_with_the_style_id(self):
         wav = voice_ja.synth("こんにちは", 16)
@@ -116,7 +116,7 @@ class TestVoiceJa(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         out = r.stdout.decode()
         self.assertIn("0.99.0", out)
-        self.assertIn("VOICEVOX:九州そら", out)         # the credit line
+        self.assertIn("VOICEVOX:青山龍星", out)         # the credit line
         self.assertIn("冥鳴ひまり", out)                # reported as missing
 
     def test_check_fails_when_no_engine_answers(self):
@@ -125,6 +125,13 @@ class TestVoiceJa(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("not reachable", r.stderr.decode())
 
+    def test_the_lead_is_male_and_speaks_half_again_faster(self):
+        self.assertEqual(voice_ja.CAST["lead"], "青山龍星")
+        self.assertTrue(voice_ja.CAST_CORE["lead"].startswith("男声"))
+        self.assertEqual(voice_ja.SPEED["lead"], 1.5)
+        self.assertEqual(voice_ja.clamp_speed("x"), 1.0)
+        self.assertEqual(voice_ja.clamp_speed(9), 2.0)
+
     def test_say_writes_a_wav_file(self):
         out = Path(tempfile.mkdtemp()) / "x.wav"
         r = self.run_py("say", "lead", "おはようございます", str(out))
@@ -132,7 +139,7 @@ class TestVoiceJa(unittest.TestCase):
         self.assertTrue(out.read_bytes().startswith(b"RIFF"))
 
     def test_engine_mode_follows_the_voice_protocol(self):
-        lines = (json.dumps({"voice": "九州そら", "text": "はい"}, ensure_ascii=False) + "\n" +
+        lines = (json.dumps({"voice": "青山龍星", "text": "はい"}, ensure_ascii=False) + "\n" +
                  json.dumps({"voice": "ずんだもん", "text": "x"}, ensure_ascii=False) + "\n").encode()
         r = self.run_py(stdin=lines)
         self.assertEqual(r.returncode, 0, r.stderr)
