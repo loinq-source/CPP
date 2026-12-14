@@ -100,6 +100,32 @@ def usage_state(b: Path) -> dict:
         return {"t": 0, "windows": {}}
 
 
+def models_state(b: Path) -> dict:
+    """Which model each member runs on, for the labels in the office: the Lead's real model (from the status line), each teammate's model in
+    its agent file (`inherit` = the Lead's), and the tier the dispatcher recorded for its current task. Names only."""
+    import re
+    lead = ""
+    try:
+        n = json.loads((b / "model.json").read_text(encoding="utf-8")).get("name")
+        lead = n if isinstance(n, str) and re.fullmatch(r"[A-Za-z0-9 ._:/()\[\]-]{1,40}", n) else ""
+    except (OSError, ValueError, AttributeError):
+        pass
+    out = {}
+    d = config.ROOT / ".claude" / "agents"
+    for f in sorted(d.glob("*.md")) if d.is_dir() else []:
+        try:
+            head = f.read_text(encoding="utf-8").split("---")[1]
+        except (OSError, IndexError):
+            continue
+        m = re.search(r"^model:\s*([A-Za-z0-9._-]{1,40})\s*$", head, re.M)
+        out[f.stem] = m.group(1) if m else "inherit"
+    try:
+        task = {a: v.get("tier") for a, v in (team_dispatch.status(b).get("models") or {}).items() if isinstance(v, dict)}
+    except Exception:
+        task = {}
+    return {"lead": lead, "agents": out, "task": {a: t for a, t in task.items() if isinstance(t, str) and re.fullmatch(r"[a-z]{3,10}", t)}}
+
+
 def memory_summary() -> dict:
     """What the team remembers, for the page: titles and counters only (never the note text), read-only."""
     root = config.ROOT
@@ -220,6 +246,10 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 if not self._authorized():
                     return self._deny()
                 self._json(usage_state(chat_dir or chat.box()))
+            elif path == "/api/models":
+                if not self._authorized():
+                    return self._deny()
+                self._json(models_state(chat_dir or chat.box()))
             elif path == "/api/updates":
                 if not self._authorized():
                     return self._deny()

@@ -18,8 +18,8 @@ Brief đã duyệt; danh sách role; workspace job; giới hạn đồng thời 
 ## Các bước
 1. Nhờ `dispatcher` lập bảng phân công theo thứ tự phụ thuộc: research-agent → skill-engineer → (architect, backend, frontend) → qa-validator → release-engineer, kèm **model cho từng task** (đọc file/quét/tra cứu/tóm tắt luôn `haiku`) và quyền cần mở (`write`, `bash`, `web`). Duyệt bảng này; với mỗi quyền thật sự cần chạy `python3 scripts/team_dispatch.py approve ...` rồi bảo dispatcher `open`. Khi tạo teammate, dùng đúng model trong kế hoạch.
 2. Giao task bằng thông điệp có: mục tiêu, đầu vào (đường dẫn trong workspace), đầu ra mong đợi, giới hạn, tiêu chí xong.
-3. Giữ tối đa N teammate chạy đồng thời; chạy tuần tự khi cần tiết kiệm ngân sách nhưng vẫn tách danh tính trách nhiệm.
-4. Review từng đầu ra: có evidence? đúng owner? đúng schema? Không đạt → trả lại đúng role kèm lý do cụ thể.
+3. Chia việc đều: ai rảnh thì giao ngay phần việc độc lập, chia task dài thành các task ngắn song song để không ai phải đợi một người; xem `run-team` mục 4a-2. Giữ tối đa N teammate chạy đồng thời; chạy tuần tự khi cần tiết kiệm ngân sách nhưng vẫn tách danh tính trách nhiệm.
+4. Review từng đầu ra theo danh sách tiêu chí nghiệm thu đã lập: có evidence? đúng owner? đúng schema? Không đạt → trả lại đúng role kèm lý do cụ thể và lặp cho tới khi đạt 100%; chỉ giao kết quả cho Sếp khi mọi tiêu chí PASSED. Một role bị trả lại 2 lần cho cùng lỗi → đổi phương án (chia nhỏ, đổi người hoặc ghép đôi, nhờ research-agent/team-architect), xem `run-team` mục 4a.
 5. Không cho role tự duyệt sản phẩm của chính mình; QA phải độc lập.
 6. Cập nhật trạng thái job và ghi checkpoint (`jobs/<id>/state.json`) sau mỗi gate; cho phép resume.
 7. Khi hoàn tất, nhận hồ sơ `results/dossier-<job>.md` từ dispatcher (kèm nhật ký quyền và model) và kiểm tra mọi quyền đã đóng. Tổng hợp báo cáo: file đã tạo, test PASSED/FAILED/BLOCKED/NOT_RUN, giới hạn chưa kiểm chứng.

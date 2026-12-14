@@ -104,6 +104,14 @@ header b{margin-right:4px}.pill{margin-right:auto}
 #mnt button{display:flex;width:100%;align-items:center;gap:8px;text-align:left;background:transparent;color:var(--ink);padding:6px 10px;border-radius:10px;font-weight:500}
 #mnt button i{width:10px;height:10px;border-radius:50%;flex:none}#mnt button.on,#mnt button:hover{background:#e2e8f0}
 #f{position:relative}
+/* usage pill by level: 0-19 silver, 20-49 banana green, 50-79 pale yellow, 80-89 red, 90-100 red and blinking */
+@keyframes usBlink{0%,100%{background:#fee2e2;box-shadow:0 0 0 0 rgba(220,38,38,.55);border-color:#fca5a5}50%{background:#fecaca;box-shadow:0 0 0 6px rgba(220,38,38,0);border-color:#dc2626}}
+.pill span.us{transition:background-color .4s ease,color .4s ease,border-color .4s ease}
+.pill span.us.u0{color:#64748b;border-color:#cbd5e1;background:#f1f5f9}
+.pill span.us.u1{color:#4d7c0f;border-color:#bef264;background:#f7fee7}
+.pill span.us.u2{color:#a16207;border-color:#fde68a;background:#fefce8}
+.pill span.us.u3{color:#b91c1c;border-color:#fca5a5;background:#fee2e2;font-weight:700}
+.pill span.us.u4{color:#991b1b;border-color:#dc2626;background:#fee2e2;font-weight:700;animation:usBlink 1s ease-in-out infinite}
 /* ---------- motion: every change eases in; nothing jumps ---------- */
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes fadeDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
@@ -244,11 +252,11 @@ function sphere(cx, cy, cz, r, color){ const p = project([cx, cy, cz]); if (p.z 
   g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, R, 0, 6.2832); g.fill(); }}); }
 /* Name labels and speech bubbles are collected each frame and laid out together (flushTags), so they never sit on top of each other. */
 let tags = [];
-function label(text, x, y, z, color, big, work){ const p = project([x, y, z]); if (p.z < .3) return; tags.push({kind: "label", text, x: p.x, y: p.y, color, big, work, size: Math.max(10, Math.min(14, 12.5 * p.k / 38))}); }
+function label(text, x, y, z, color, big, work, sub){ const p = project([x, y, z]); if (p.z < .3) return; tags.push({kind: "label", text, sub, x: p.x, y: p.y, color, big, work, size: Math.max(10, Math.min(14, 12.5 * p.k / 38))}); }
 function memberTalk(){ const now = view == null ? Date.now() : view, seenWho = {}, out = [];
   for (let i = chat.length - 1; i >= 0; i--){ const m = chat[i]; if (m.from !== "member" || seenWho[m.who] || !POS[m.who] || now - m.t > 25000 || m.t > now) continue; seenWho[m.who] = 1; out.push(m); } return out; }
 function bubble(text, x, y, z){ const p = project([x, y, z]); if (p.z < .3) return; tags.push({kind: "bubble", text, x: p.x, y: p.y}); }
-function measureTag(t){ if (t.kind === "label"){ g.font = (t.big ? 700 : 600) + " " + t.size + "px system-ui"; t.w = g.measureText(t.text).width + 26; t.h = 21; t.top = t.y - t.h / 2; }
+function measureTag(t){ if (t.kind === "label"){ g.font = (t.big ? 700 : 600) + " " + t.size + "px system-ui"; t.w = g.measureText(t.text).width + 26; t.h = 21; if (t.sub){ g.font = "500 " + Math.max(9, t.size - 2.5) + "px system-ui"; t.w = Math.max(t.w, g.measureText(t.sub).width + 26); t.h = 21 + Math.max(9, t.size - 2.5) + 5; } t.top = t.y - 10.5; }
   else { g.font = "12px system-ui"; const maxw = Math.max(110, Math.min(180, W * .26)), words = t.text.slice(0, 90).split(" "), lines = []; let cur = "";
     for (const w of words){ const tryl = cur ? cur + " " + w : w; if (g.measureText(tryl).width <= maxw - 18 || !cur) cur = tryl; else { lines.push(cur); cur = w; } } if (cur) lines.push(cur);
     t.lines = lines.slice(0, 2); if (lines.length > 2 || t.text.length > 90) t.lines[1] = (t.lines[1] || "").replace(/[\s.,;:!?]*$/, "") + "…";
@@ -266,8 +274,9 @@ function layoutTags(list){
 function drawTag(t){
   if (t.kind === "label"){ g.font = (t.big ? 700 : 600) + " " + t.size + "px system-ui"; const cy = t.top + t.h / 2;
     g.save(); g.shadowColor = "rgba(15,23,42,.22)"; g.shadowBlur = 8; g.shadowOffsetY = 2; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(t.left, t.top, t.w, t.h, 11); g.fill(); g.restore();
-    g.fillStyle = t.work ? "#10b981" : t.color; g.beginPath(); g.arc(t.left + 11, cy, 4, 0, 6.2832); g.fill();
-    g.fillStyle = "#1f2937"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(t.text, t.left + 20, cy + 1); }
+    g.fillStyle = t.work ? "#10b981" : t.color; g.beginPath(); g.arc(t.left + 11, t.top + 10.5, 4, 0, 6.2832); g.fill();
+    g.fillStyle = "#1f2937"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(t.text, t.left + 20, t.top + 11.5);
+    if (t.sub){ g.font = "500 " + Math.max(9, t.size - 2.5) + "px system-ui"; g.fillStyle = "#64748b"; g.fillText(t.sub, t.left + 20, t.top + 11.5 + t.size + .5); } }
   else { g.font = "12px system-ui"; const px = t.x;
     g.save(); g.shadowColor = "rgba(15,23,42,.25)"; g.shadowBlur = 10; g.shadowOffsetY = 3; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(t.left, t.top, t.w, t.h, 10); g.fill();
     const tx = Math.max(t.left + 12, Math.min(t.left + t.w - 12, px)); g.beginPath(); g.moveTo(tx - 5, t.top + t.h); g.lineTo(tx + 5, t.top + t.h); g.lineTo(px, t.top + t.h + 7); g.fill(); g.restore();
@@ -384,14 +393,14 @@ function workstation(r, i, p, s, o){
   box(px + sw, .56 + bob, pz + .1, .5, .62, .3, shirt);
   for (const side of [-1, 1]){ const dy = work ? Math.sin(s * 16 + side * 2) * .018 : 0; box(px + sw + side * .32, .78 + dy, pz + .42, .11, .11, .55, shirt); sphere(px + side * .22, .8 + dy, pz + .7, .06, skin); }
   sphere(px + sw, 1.4 + bob, pz + .1, .19, skin); sphere(px + sw, 1.44 + bob, pz + .04, .2, hair);
-  label((r.n[lang] || r.n.en) + (st.n ? " · " + st.n : ""), px, 1.95 + bob, pz, r.c, r.id === "lead", work);
+  label((r.n[lang] || r.n.en) + (st.n ? " · " + st.n : ""), px, 1.95 + bob, pz, r.c, r.id === "lead", work, modelOf(r.id));
   if (work) { const q = project([px, 1.62 + bob, pz + .1]); items.push({z: -102, draw(){ g.fillStyle = "#10b981"; for (let k = 0; k < 3; k++){ g.globalAlpha = .3 + .7 * (((s * 3) | 0) % 3 === k); g.beginPath(); g.arc(q.x - 9 + k * 9, q.y - 20, 3, 0, 6.2832); g.fill(); } g.globalAlpha = 1; }}); }
   st.pick = project([px, 1.0, pz]); st.pickR = .8 * st.pick.k;
 }
 /* ---------- 2D mode: the same office as a floor plan seen from above (same data, same click-to-inspect) ---------- */
 let mode = "3d";
 try { mode = localStorage.getItem("viewMode") === "2d" ? "2d" : "3d"; } catch (e) {}
-function chip(text, x, y, color, big, work){ tags.push({kind: "label", text, x, y, color, big, work, size: 12.5}); }
+function chip(text, x, y, color, big, work, sub){ tags.push({kind: "label", text, sub, x, y, color, big, work, size: 12.5}); }
 function bubble2d(text, x, y){ tags.push({kind: "bubble", text, x, y}); }
 function draw2d(t){
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -437,7 +446,7 @@ function draw2d(t){
     g.fillStyle = d.r.c; g.beginPath(); g.ellipse(X(px), Y(pz + .02 + bob), .3 * k, .2 * k, 0, 0, 6.2832); g.fill();
     g.fillStyle = SKIN[d.i % 8]; g.beginPath(); g.arc(X(px), Y(pz + .08 + bob), .19 * k, 0, 6.2832); g.fill();
     g.fillStyle = HAIR[(d.i * 3 + 1) % 8]; g.beginPath(); g.arc(X(px), Y(pz + .02 + bob), .2 * k, 0.25, Math.PI - .25); g.fill();
-    labels.push([(d.r.n[lang] || d.r.n.en) + (st.n ? " · " + st.n : ""), X(px), Y(pz - .75), d.r.c, d.r.id === "lead", work]);
+    labels.push([(d.r.n[lang] || d.r.n.en) + (st.n ? " · " + st.n : ""), X(px), Y(pz - .75), d.r.c, d.r.id === "lead", work, modelOf(d.r.id)]);
     st.pick = {x: X(px), y: Y(pz + .3), z: 0}; st.pickR = .75 * k;
   }
   links2d(s, X, Y);
@@ -523,13 +532,20 @@ function card(){ const c = $("card"); if (!picked){ c.style.display = "none"; re
 function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; if ($("vw")) $("vw").setAttribute("aria-label", L.view_t); $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("tlr")) drawTl(); if ($("mcpbtn") && mcpLang !== lang){ mcpLang = lang; drawMcp(); } if ($("lg")) drawLang(); if ($("rsbtn")) $("rsbtn").textContent = L.rs; $("mnb").title = ({vi: "Menu", en: "Menu", ja: "メニュー"})[lang]; $("mnb").setAttribute("aria-label", $("mnb").title); if ($("thz")) $("thz").textContent = zoneName(); drawUsage(); try { drawUpd(); } catch (e) {} }
 let wordsFor = null;   // words() rebuilds many controls: run it only when the language changes, not on every poll (that made the page flicker)
 let disp = {models: {}, grants: {}};
+/* The model each member runs on, shown under the name: the tier the dispatcher set for the current task, else the model in its agent file; "inherit" = the Lead's own model. */
+let mdl = {lead: "", agents: {}, task: {}};
+const MN = {en: "as Lead", vi: "theo Lead", ja: "リード準拠"};
+function modelOf(id){ const nice = x => x ? x.charAt(0).toUpperCase() + x.slice(1) : "";
+  if (id === "lead") return mdl.lead || ""; const base = (mdl.agents || {})[id]; if (!base) return ""; const t = (mdl.task || {})[id], pick = t && t !== "inherit" ? t : base;
+  return pick === "inherit" ? (mdl.lead ? mdl.lead : MN[lang] || MN.en) : nice(pick); }
+async function loadModels(){ try { const r = await fetch("/api/models", {headers: {"X-Token": tok}}); if (r.ok) mdl = await r.json(); } catch (e) {} }
 async function loadDispatch(){ try { const r = await fetch("/api/dispatch", {headers: {"X-Token": tok}}); if (r.ok){ disp = await r.json(); card(); } } catch (e) {} }
 let memo = {count: 0, waiting: 0, notes: []};
 async function loadMemory(){ try { const r = await fetch("/api/memory", {headers: {"X-Token": tok}}); if (r.ok){ memo = await r.json(); pills(); } } catch (e) {} }
 let usage = {windows: {}};
 function drawUsage(){ const e = $("p5"); if (!e) return; const ws = Object.entries(usage.windows || {}); if (!ws.length){ e.hidden = true; return; }
   const [k, v] = ws.sort((a, b) => b[1].pct - a[1].pct)[0], d = new Date(v.resets_at * 1000);
-  e.hidden = false; e.textContent = L.us + " " + Math.round(v.pct) + "%"; e.className = v.pct >= 95 ? "bad" : v.pct >= 80 ? "warn" : "on";
+  e.hidden = false; e.textContent = L.us + " " + Math.round(v.pct) + "%"; const pc = Math.round(v.pct); e.className = "us " + (pc >= 90 ? "u4" : pc >= 80 ? "u3" : pc >= 50 ? "u2" : pc >= 20 ? "u1" : "u0");
   e.title = ws.map(([n, x]) => (n === "five_hour" ? "5h" : "7d") + " " + Math.round(x.pct) + "% · " + L.us_t + " " + new Date(x.resets_at * 1000).toLocaleString()).join("\n"); }
 async function loadUsage(){ try { const r = await fetch("/api/usage", {headers: {"X-Token": tok}}); if (r.ok){ const u = await r.json(); if (JSON.stringify(u) !== JSON.stringify(usage)){ usage = u; drawUsage(); } } } catch (e) {} }
 function pills(){ const m = $("p4"); if (m){ m.textContent = memo.count + " " + L.mem; m.className = memo.count ? "on" : ""; m.title = L.mem_t + (memo.notes.length ? "\n" + memo.notes.slice(0, 8).map(n => "• " + n.title + " (x" + n.uses + ")").join("\n") : ""); } const n = Object.values(status).filter(s => s.work).length; $("p1").textContent = L.real; $("p2").textContent = events.length + " " + L.ev_n; $("p3").textContent = chat.length + " " + L.msgs; $("p3").className = chat.length ? "on" : ""; $("p2").className = n ? "on" : ""; }
@@ -827,5 +843,5 @@ $("rsbtn").addEventListener("click", async () => { const b = $("rsbtn"); if (b.d
   let msg = L.rs_fail; try { const r = await fetch("/api/restart", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: "{}"}); msg = r.ok ? L.rs_ok : r.status === 501 ? L.rs_na : L.rs_fail; } catch (e) {}
   b.textContent = msg; setTimeout(() => { b.disabled = false; b.textContent = L.rs; }, 6000); });
 new ResizeObserver(resize).observe($("stage"));
-drawView(); words("en"); chatToggle(); resize(); derive(); loadChat(); loadEvents(); setInterval(loadChat, 1500); setInterval(loadEvents, 2500); loadMemory(); setInterval(loadMemory, 8000); loadUsage(); setInterval(loadUsage, 15000); drawUpd(); loadUpd(); setInterval(loadUpd, 300000); loadDispatch(); setInterval(loadDispatch, 4000); requestAnimationFrame(frame);
+drawView(); words("en"); chatToggle(); resize(); derive(); loadChat(); loadEvents(); setInterval(loadChat, 1500); setInterval(loadEvents, 2500); loadMemory(); setInterval(loadMemory, 8000); loadUsage(); setInterval(loadUsage, 15000); drawUpd(); loadUpd(); setInterval(loadUpd, 300000); loadDispatch(); setInterval(loadDispatch, 4000); loadModels(); setInterval(loadModels, 6000); requestAnimationFrame(frame);
 </script></body></html>

@@ -71,6 +71,21 @@ class TestWeb(unittest.TestCase):
         self.assertEqual(json.loads(b)["windows"], {"five_hour": {"pct": 91.5, "resets_at": 99}})
         self.assertEqual(self.req("GET", "/api/usage")[0], 403)
 
+    def test_models_endpoint_shows_the_lead_model_the_agent_file_models_and_the_task_tier(self):
+        h = {"X-Token": self.tok}
+        self.assertEqual(self.req("GET", "/api/models")[0], 403)
+        self.chat_dir.mkdir(parents=True, exist_ok=True)
+        (self.chat_dir / "model.json").write_text(json.dumps({"t": 1, "name": "Opus 5.5"}))
+        (self.chat_dir / "dispatch.json").write_text(json.dumps({"models": {"qa-validator": {"tier": "haiku", "kind": "read", "task": "t", "why": "x"}}, "approvals": [], "grants": {}}))
+        st, b = self.req("GET", "/api/models", h)
+        d = json.loads(b)
+        self.assertEqual((st, d["lead"]), (200, "Opus 5.5"))
+        self.assertEqual(d["agents"]["dispatcher"], "sonnet")
+        self.assertEqual(d["agents"]["qa-validator"], "inherit")
+        self.assertEqual(d["task"]["qa-validator"], "haiku")
+        (self.chat_dir / "model.json").write_text(json.dumps({"t": 1, "name": "<b>x</b>"}))
+        self.assertEqual(json.loads(self.req("GET", "/api/models", h)[1])["lead"], "")
+
     def test_updates_endpoint_needs_a_token_and_has_a_fixed_shape(self):
         self.assertEqual(self.req("GET", "/api/updates")[0], 403)
         st, b = self.req("GET", "/api/updates", {"X-Token": self.tok})

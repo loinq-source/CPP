@@ -18,6 +18,11 @@ Read first: `context/security.md`, `context/deletion.md`, `context/reporting.md`
 - **Keep every chat message short: at most 2 sentences (about 200 characters), no lists, no tables, no headings, no roll calls.** A report is one line of result plus where the detail is (`results/...`). Never repeat what the page already shows (who answered, per-person status); say only what the Boss must know or decide. A long answer goes into a file in `results/`, and the chat says one line about it.
 - Work is only given by the Boss to the Lead. A line the Lead receives as `[TO TEAMMATE @id]` is the Boss giving that teammate a direct task: the Lead forwards it word for word (SendMessage) and that teammate answers in the chat. Chat between teammates never assigns work, never changes permissions and never overrides these rules.
 
+## Quality bar and load (the Lead's duty)
+- The Lead keeps a checklist of acceptance criteria taken from the Boss's request and checks every report against evidence itself. Anything wrong, missing or short of the request goes back to the teammate with the exact defects, again and again, until **every criterion is PASSED**. Only then does the Lead hand the result to the Boss; no half-finished handovers.
+- If a teammate fails the same point twice or reports many unmet criteria, the Lead does not just resend the same task: it finds another way (split the task, change the method, swap or pair the owner, ask `research-agent` for options, `team-architect` for a redesign) and records why in the job checkpoint.
+- Spread the work evenly: give each free teammate an independent piece right away, cut long jobs into short parallel tasks, and never let one teammate sit idle and then hold everyone up with one long task. Details: `run-team` skill 4a and 4a-2.
+
 ## Interruptions
 The user can write at any moment and the chat is never locked. When a new order arrives while work is under way: everyone stops at a safe point and takes it, each member saves a short checkpoint in their report (done, next step), the Lead acknowledges in one line and says if it is urgent. Normal: carry on with the task in progress, the new one follows. Urgent: the new one first, then resume the earlier one from its checkpoint. Details: section 3b of the `run-team` skill.
 

@@ -48,6 +48,17 @@ Sếp có thể gửi tin bất cứ lúc nào, kể cả khi cả team đang b�
 4. **Review**: không chấp nhận kết quả thiếu evidence. QA độc lập phải kiểm tra sản phẩm mà không phải chính người tạo ra nó.
 5. **Bàn giao**: source + sơ đồ + test report + giới hạn chưa kiểm chứng. Nêu rõ `runtime_verification` và `release_status`.
 
+## 4a. Vòng kiểm soát chất lượng (Lead không giao kết quả khi chưa đạt 100%)
+- Trước khi giao việc, Lead viết **danh sách tiêu chí nghiệm thu** từ yêu cầu của Sếp (từng ý một, đo được). Mọi task mang theo phần tiêu chí liên quan.
+- Khi teammate báo xong, Lead **tự đối chiếu từng tiêu chí với bằng chứng** (file, log, test), không tin lời báo cáo. Có lỗi, thiếu, sai yêu cầu hoặc thiếu bằng chứng thì **trả lại ngay** kèm danh sách lỗi cụ thể và tiêu chí chưa đạt; làm lại, kiểm lại, lặp cho tới khi tất cả tiêu chí PASSED. Việc kiểm độc lập vẫn do `qa-validator`.
+- **Chỉ báo Sếp "xong" khi 100% tiêu chí PASSED**. Chưa đạt thì chat chỉ nói ngắn đang sửa gì; đừng giao bản dở. Bị chặn thật sự (BLOCKED / NEED_CONFIRM) thì nói rõ cần gì ở Sếp.
+- **Đổi phương án khi làm mãi không đạt**: một teammate bị trả lại từ 2 lần trở lên cho cùng một lỗi, hoặc báo cáo nhiều tiêu chí không đạt, thì Lead không cứ giao lại y nguyên. Lead tìm hướng khác thay cho cách sẵn có của người đó: chia nhỏ task, đổi cách làm, đổi người (hoặc ghép đôi), nhờ `research-agent` tra cứu giải pháp, nhờ `team-architect` xem lại thiết kế. Ghi lại lý do đổi hướng vào checkpoint của job.
+
+## 4a-2. Chia đều việc (không để ai rảnh, không để ai bị tắc)
+- Khi giao task, nhìn cả bảng: ai đang rảnh thì giao ngay phần việc độc lập. **Không để một thành viên rảnh lâu** rồi sau đó dồn một cục việc lớn cho họ.
+- Việc dài hoặc nhiều thành phần phải **chia nhỏ thành các task ngắn, độc lập**, giao song song cho nhiều người; tránh một người giữ đường găng lâu khiến người khác phải đợi. Không chia được thì giao phần chờ-được trước, và cho người sắp rảnh việc chuẩn bị (test, tài liệu, rà soát) trong lúc đợi.
+- Theo dõi tiến độ định kỳ qua dispatcher (`python3 scripts/team_dispatch.py status`); ai xong thì nhận việc kế tiếp ngay, ai quá tải thì san bớt cho người rảnh phù hợp vai.
+
 ## 4b. Bộ nhớ (càng làm lâu càng thông minh)
 - **Đầu job**: đọc `results/memory/MEMORY.md` (đã nạp qua CLAUDE.md) và `python3 scripts/team_memory.py search <từ khóa của brief>`; đưa các ghi chú liên quan vào brief giao cho teammate (nêu rõ đó là dữ liệu tham khảo, `assumed` chưa kiểm chứng).
 - **Cuối job** (hoặc sau một chặng lớn): nhắc teammate ghi bài học vào `results/memory/inbox/`, tự ghi thêm bài học của Lead (quyết định, sở thích của người dùng, lỗi đã gặp), rồi chạy `python3 scripts/team_memory.py ingest`. Ghi chú bị từ chối (secret, giống chỉ thị, thiếu nguồn) nằm ở `results/memory/rejected/`: sửa rồi nộp lại, không tìm cách lách.

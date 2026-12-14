@@ -19,7 +19,7 @@ Brief đã duyệt (`docs/brief.md`); danh sách thành viên và Skill của h�
 
 ## Các bước
 1. Đọc `results/memory/MEMORY.md` và tìm ghi chú liên quan tới loại job này.
-2. Tách job thành task nhỏ có thứ tự phụ thuộc; mỗi task có: id, người làm (đúng role sở hữu Skill), đầu vào, đầu ra, tiêu chí xong, loại việc (`read`, `scan`, `write`, `code`, `test`, `design`...), quyền cần mở (`write`, `bash`, `web`; không cần thì ghi "không").
+2. Tách job thành task nhỏ, ngắn, càng độc lập càng tốt, có thứ tự phụ thuộc; **trải đều cho các thành viên** (không để ai rảnh lâu, không dồn một cục việc dài vào một người khiến người khác phải đợi; việc chờ-được cho người sắp rảnh làm trước); mỗi task có: id, người làm (đúng role sở hữu Skill), đầu vào, đầu ra, tiêu chí xong, loại việc (`read`, `scan`, `write`, `code`, `test`, `design`...), quyền cần mở (`write`, `bash`, `web`; không cần thì ghi "không").
 3. Với từng task, dùng Skill `cost-and-access` để chọn model và đề xuất quyền; ghi vào bảng phân công `results/dispatch-<job>.md` và gửi Lead duyệt (nêu rõ phần cần Lead `approve`).
 4. Sau khi Lead duyệt: ghi model bằng `python3 scripts/team_dispatch.py model ...`, mở quyền bằng `open`, báo Lead để Lead giao task và tạo teammate đúng model.
 5. Theo dõi: khi một task xong, kiểm tra `python3 scripts/team_dispatch.py status` rằng quyền của người đó đã đóng; còn mở thì `close`.

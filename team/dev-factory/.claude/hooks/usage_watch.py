@@ -3,12 +3,14 @@
 team chat, as the Lead, when usage gets high or runs out, with the time it comes back. Claude Code does not give hooks this data and
 the Lead cannot see it while the limit is hit, so this is the one place that can.
 Writes only inside $AGENT_TEAM_CHAT_DIR (usage.json = what the page shows, usage-state.json = what was already announced).
-Reads only the numbers rate_limits.<window>.used_percentage / resets_at; nothing else from stdin is stored.
+Reads only the numbers rate_limits.<window>.used_percentage / resets_at, and the model's short name (model.display_name / model.id, text of
+at most 40 safe characters, saved as model.json so the page can show which model the Lead runs on); nothing else from stdin is stored.
 Prints one short status line. Never fails (a status line must not break the session)."""
 from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -104,6 +106,11 @@ def run(ev: dict, chat_dir: Path, now: int | None = None) -> str:
             del state[key]
     sf.write_text(json.dumps(state), encoding="utf-8")
     (chat_dir / "usage.json").write_text(json.dumps({"t": now, "windows": seen}), encoding="utf-8")
+    m = ev.get("model") if isinstance(ev, dict) else None
+    if isinstance(m, dict):
+        name = next((str(m[k]).strip() for k in ("display_name", "id") if isinstance(m.get(k), str) and m[k].strip()), "")
+        if name and re.fullmatch(r"[A-Za-z0-9 ._:/()\[\]-]{1,40}", name):
+            (chat_dir / "model.json").write_text(json.dumps({"t": now, "name": name}), encoding="utf-8")
     if not seen:
         return ""
     worst = max(seen.items(), key=lambda kv: kv[1]["pct"])

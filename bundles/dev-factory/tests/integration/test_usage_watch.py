@@ -78,6 +78,14 @@ class TestUsageWatch(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
         self.assertEqual(self.lead(), [])
 
+    def test_the_leads_model_name_is_kept_for_the_page_and_only_if_it_looks_like_a_name(self):
+        usage_watch.run({"model": {"id": "claude-sonnet-5-5", "display_name": "Sonnet 5.5"}}, self.d, NOW)
+        self.assertEqual(json.loads((self.d / "model.json").read_text())["name"], "Sonnet 5.5")
+        usage_watch.run({"model": {"display_name": "<script>alert(1)</script>"}}, self.d, NOW + 1)      # not a name: the old one stays
+        self.assertEqual(json.loads((self.d / "model.json").read_text())["name"], "Sonnet 5.5")
+        usage_watch.run({"model": "x"}, self.d, NOW + 2)
+        self.assertEqual(json.loads((self.d / "model.json").read_text())["name"], "Sonnet 5.5")
+
     def test_settings_run_it_as_the_status_line(self):
         s = json.loads((ROOT / ".claude" / "team.settings.json").read_text())
         self.assertEqual(s["statusLine"]["type"], "command")
