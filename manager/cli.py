@@ -264,7 +264,7 @@ def choose_workspace(home: Path) -> str | None:
     default = home / "DevFactory"
     w = WS[_loc(home)]
     print(w["title"])
-    print(f"  [1] {w['public']}: {default}" + (w["new"] if not default.exists() else ""))
+    print(f"  [1] {w['public']}")
     print(f"  [2] {w['local']}\n  [0] {w['cancel']}")
     while True:
         c = input("> ").strip() or "1"
