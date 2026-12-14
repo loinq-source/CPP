@@ -146,5 +146,86 @@ class TestVoiceJa(unittest.TestCase):
         self.assertEqual(tail, b"0\n")                 # a voice that is not in the cast: no sound, no error
 
 
+class TestPack(unittest.TestCase):
+    """The offline pack (VOICEVOX Core): pins, the cast, safe unpacking, and verification of what is downloaded. No network."""
+
+    def test_every_platform_has_pinned_files(self):
+        import re
+        for key, (f, sha, size) in {**{("w",) + k: v for k, v in voice_ja.PACK["wheels"].items()}, **{("o",) + k: v for k, v in voice_ja.PACK["onnxruntime"].items()}}.items():
+            self.assertTrue(re.fullmatch(r"[0-9a-f]{64}", sha), key)
+            self.assertGreater(size, 1_000_000, key)
+        self.assertEqual(set(voice_ja.PACK["wheels"]), set(voice_ja.PACK["onnxruntime"]))
+        for f, sha, size in [voice_ja.PACK["dict"][:3]] + voice_ja.PACK["vvms"]:
+            self.assertRegex(sha, r"^[0-9a-f]{64}$")
+        for label, f, size, url, sha in voice_ja.pack_plan():
+            self.assertTrue(url.startswith("https://"), url)                 # only https, only the official hosts
+            self.assertRegex(url, r"^https://(github\.com/VOICEVOX/|downloads\.sourceforge\.net/project/open-jtalk/)")
+
+    def test_cast_is_five_female_five_male_and_all_different(self):
+        self.assertEqual(set(voice_ja.CAST_CORE), set(voice_ja.CAST))
+        voices = list(voice_ja.CAST_CORE.values())
+        self.assertEqual(len(set(voices)), 10)
+        self.assertEqual(sum(v.startswith("女声") for v in voices), 5)
+        self.assertEqual(sum(v.startswith("男声") or v in ("玄野武宏", "剣崎雌雄") for v in voices), 5)
+
+    def test_credit_line(self):
+        self.assertEqual(voice_ja.credit_for({"女声1", "男声2"}), "VOICEVOX Nemo")
+        self.assertEqual(voice_ja.credit_for({"女声1", "玄野武宏"}), "VOICEVOX Nemo, VOICEVOX:玄野武宏")
+
+    def test_fetch_verifies_size_and_hash_and_deletes_a_wrong_file(self):
+        import hashlib
+        d = Path(tempfile.mkdtemp())
+        src = d / "src.bin"
+        src.write_bytes(b"hello pack")
+        sha = hashlib.sha256(b"hello pack").hexdigest()
+        voice_ja.fetch(src.as_uri(), d / "ok.bin", sha, 10)
+        self.assertEqual((d / "ok.bin").read_bytes(), b"hello pack")
+        with self.assertRaises(RuntimeError):
+            voice_ja.fetch(src.as_uri(), d / "bad.bin", "0" * 64, 10)
+        self.assertFalse((d / "bad.bin").exists())
+        self.assertFalse((d / "bad.bin.part").exists())
+        with self.assertRaises(RuntimeError):
+            voice_ja.fetch(src.as_uri(), d / "bad2.bin", sha, 11)
+
+    def test_safe_extract_refuses_paths_outside_and_skips_links(self):
+        import io
+        import tarfile
+        d = Path(tempfile.mkdtemp())
+        evil = d / "evil.tgz"
+        with tarfile.open(evil, "w:gz") as t:
+            info = tarfile.TarInfo("../escape.txt")
+            info.size = 3
+            t.addfile(info, io.BytesIO(b"bad"))
+        with self.assertRaises(RuntimeError):
+            voice_ja.safe_extract(evil, d / "out")
+        self.assertFalse((d / "escape.txt").exists())
+        fine = d / "fine.tgz"
+        with tarfile.open(fine, "w:gz") as t:
+            info = tarfile.TarInfo("lib/a.dylib")
+            info.size = 2
+            t.addfile(info, io.BytesIO(b"ok"))
+            ln = tarfile.TarInfo("lib/link.dylib")
+            ln.type = tarfile.SYMTYPE
+            ln.linkname = "/etc/passwd"
+            t.addfile(ln)
+        voice_ja.safe_extract(fine, d / "out2")
+        self.assertTrue((d / "out2" / "lib" / "a.dylib").is_file())
+        self.assertFalse((d / "out2" / "lib" / "link.dylib").exists())
+
+    def test_the_pack_is_used_when_installed_and_the_app_is_not_needed(self):
+        d = Path(tempfile.mkdtemp())
+        old = voice_ja.HOME
+        try:
+            voice_ja.HOME = d
+            self.assertFalse(voice_ja.core_ready())
+            (d / "core").mkdir()
+            (d / "core" / "installed.json").write_text("{}")
+            (d / "venv" / "bin").mkdir(parents=True)
+            (d / "venv" / "bin" / "python").write_text("")
+            self.assertTrue(voice_ja.core_ready())
+        finally:
+            voice_ja.HOME = old
+
+
 if __name__ == "__main__":
     unittest.main()

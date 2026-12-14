@@ -46,8 +46,8 @@ Kiểm tra theo thứ tự:
 ### Bộ cài báo "Chưa cài giọng nói" ở cuối bước cài
 Không phải lỗi: giọng nói là tùy chọn và việc cài team đã xong. Bộ cài in sẵn lệnh để làm sau (`bash bundles/dev-factory/run-team.sh --<ngôn ngữ> voice-vi` hoặc `voice-ja`). Muốn bỏ hẳn bước này, đặt `AGENT_TEAM_SKIP_VOICE=1`.
 
-### `VOICEVOX is not reachable` khi chạy `voice-ja`
-VOICEVOX chưa chạy, hoặc chạy ở cổng khác. Bật ứng dụng VOICEVOX (hoặc Docker/engine) rồi chạy lại. Cổng khác 50021: đặt `AGENT_TEAM_VOICEVOX_URL=http://127.0.0.1:<cổng>`. Địa chỉ không phải máy này bị từ chối có chủ đích. Xem [USAGE.md](USAGE.md).
+### `VOICEVOX is not reachable` khi chạy `voice-ja app`
+(Chỉ ở chế độ app; chế độ mặc định là gói offline.) VOICEVOX chưa chạy, hoặc chạy ở cổng khác. Bật ứng dụng VOICEVOX (hoặc Docker/engine) rồi chạy lại. Cổng khác 50021: đặt `AGENT_TEAM_VOICEVOX_URL=http://127.0.0.1:<cổng>`. Địa chỉ không phải máy này bị từ chối có chủ đích. Xem [USAGE.md](USAGE.md).
 
 ### Không thấy đường nét đứt giữa các agent
 Đường nối chỉ hiện khi hai agent **thật sự** trao đổi (công cụ `SendMessage`, hoặc Lead giao việc cho teammate) trong 15 giây gần nhất. Team đang chờ việc thì không có đường nào. Xem bảng "Sự kiện thật": có dòng `SendMessage` hoặc `Agent` là có trao đổi. Các sự kiện ghi trước khi cập nhật không có thông tin người nhận nên không vẽ được.

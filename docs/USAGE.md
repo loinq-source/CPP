@@ -39,7 +39,7 @@ Claude Code vẫn hỏi bạn trước khi làm nhiều việc (chạy lệnh, g
 | **VI / EN / 日本語** | Đổi ngôn ngữ trang và ngôn ngữ làm việc của team |
 | **Giọng nói: bật/tắt** | Đọc to các câu trả lời mới của Lead bằng giọng trình duyệt (không gửi đi đâu) |
 | **MCP** | Xem và bật/tắt các kết nối MCP của team |
-| **Cài đặt agent** | Bật/tắt Skill và MCP cho từng agent (chỉ tắt được, không thêm được) |
+| **Skill và MCP** | Bật/tắt Skill và MCP cho từng agent. Bấm tên một Skill để sửa SKILL.md bằng form (7 mục có chú thích, có thể bắt đầu từ Skill sẵn có), rồi **Lưu** hoặc **Huỷ**. Nút **+ Thêm skill** của mỗi thành viên tạo Skill mới và tự thêm vào danh sách `skills:` của người đó. Bản cũ được lưu ở `.chat/skill-backups/`; bản bạn sửa không bị ghi đè khi bộ cài làm mới team. Nội dung bị từ chối nếu có lệnh nhúng, bí mật, hoặc tên/mô tả sai quy tắc. Sửa Skill đang có thì Claude Code thường nhận ngay; Skill mới hoặc đổi danh sách của thành viên thì bấm **Khởi động lại team** để chắc chắn áp dụng |
 | **Ẩn chat** | Thu cột chat để văn phòng rộng hơn |
 
 ### Đọc văn phòng
@@ -86,16 +86,16 @@ Chạy trong thư mục team (`<workspace>/dev-factory/`):
 bash run-team.sh check        # cho biết còn thiếu gì
 bash run-team.sh --en         # mở team bằng tiếng Anh (--vi, --ja tương tự)
 bash run-team.sh voice-vi     # cài giọng đọc tiếng Việt (hỏi xác nhận, tải khoảng 1,2 GB)
-bash run-team.sh voice-ja     # đăng ký giọng đọc tiếng Nhật VOICEVOX (không tải gì, xem dưới)
+bash run-team.sh voice-ja     # cài gói giọng tiếng Nhật VOICEVOX (tải ~150 MB sau một lần xác nhận)
 ```
 
 ### Giọng đọc tiếng Nhật (VOICEVOX)
 
-VOICEVOX là một chương trình riêng, bạn tự bật; bộ cài **không tải gì** về. Cách làm:
+Gói chạy **offline**, 10 giọng khác nhau (5 nữ, 5 nam), mỗi thành viên một giọng:
 
-1. Bật VOICEVOX bằng một trong ba cách: ứng dụng ([voicevox.hiroshiba.jp](https://voicevox.hiroshiba.jp/)), Docker (`docker run --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest`) hoặc engine rời ([VOICEVOX/voicevox_engine](https://github.com/VOICEVOX/voicevox_engine)). Nó lắng nghe ở `127.0.0.1:50021`.
-2. Chạy `bash run-team.sh --ja voice-ja`. Nếu bạn chọn tiếng Nhật khi cài, bộ cài đã chạy lệnh này giúp bạn ở cuối bước cài; chỉ cần chạy lại khi lúc đó VOICEVOX chưa bật. Lệnh kiểm tra engine, liệt kê giọng của team tìm thấy, in dòng credit rồi ghi nhận; kiểm tra `voice` của Manager cho tiếng Nhật chuyển sang `PASSED`. Engine không trả lời thì không ghi gì và lệnh chỉ cách bật.
-3. Dùng giọng nào cũng **phải ghi credit**, ví dụ `VOICEVOX:九州そら`, và mỗi nhân vật có điều khoản riêng: https://voicevox.hiroshiba.jp/term/.
+1. Chạy `bash run-team.sh --ja voice-ja`. Lệnh liệt kê file sẽ tải (kèm dung lượng, kiểm SHA-256), in điều khoản và dòng credit, hỏi `[y/N]` **một lần** rồi cài vào `models/voice-ja/`. Chọn tiếng Nhật lúc cài thì bộ cài đã chạy lệnh này ở cuối bước cài.
+2. Dùng giọng nào cũng **phải ghi credit**: `VOICEVOX Nemo`, `VOICEVOX:剣崎雌雄`, `VOICEVOX:玄野武宏` (điều khoản: https://voicevox.hiroshiba.jp/term/).
+3. Muốn dùng ứng dụng VOICEVOX tự bật thay vì gói: `bash run-team.sh voice-ja app`.
 
 Các giọng đọc cục bộ (tiếng Việt, tiếng Nhật) là tùy chọn và tách khỏi nút "Giọng nói" trên trang web (nút đó dùng giọng của trình duyệt). Xem [team/dev-factory/voice/README.md](../team/dev-factory/voice/README.md). Giọng tiếng Nhật mới thử với engine giả, **chưa thử với VOICEVOX thật**.
 

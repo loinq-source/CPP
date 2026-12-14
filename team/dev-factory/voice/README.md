@@ -1,12 +1,12 @@
 # Voice (local engines)
 
-Status: **vi/en: VieNeu-TTS, implemented and smoke-tested on Windows (offline). ja: VOICEVOX (a program you run yourself), tested against a fake local engine only, not against a real VOICEVOX.**
+Status: **vi/en: VieNeu-TTS, implemented and smoke-tested on Windows (offline). ja: VOICEVOX Core 0.17.1 offline pack (10 voices, 5 female + 5 male), installed and speaking on macOS Intel; listening quality and Windows/Linux not verified.**
 
 | Locale | Engine | State |
 |---|---|---|
 | vi | VieNeu-TTS v3-Turbo via `vieneu==3.8.7` | installed by `./run-team.sh voice-vi` |
 | en | same engine (its En–Vi code-switching) | English voice quality NOT_RUN |
-| ja | VOICEVOX (separate program, talked to over `127.0.0.1`) | registered by `./run-team.sh voice-ja` |
+| ja | VOICEVOX Core as a library (`voicevox_core`, ONNX Runtime, Open JTalk dictionary, 2 voice models; about 150 MB) | installed by `./run-team.sh voice-ja` |
 
 ## Install (one confirmation, then it downloads)
 `./run-team.sh voice-vi` lists what it will fetch, asks `[y/N]` once, then installs into
@@ -28,19 +28,15 @@ backend Minh Triết, frontend Đoan Trang, qa Adam, release Quốc Tuấn.
 ## Constraints
 Only text the user asked to speak goes to the engine, never workspace content or secrets; voice failure must never block text mode; no network at runtime.
 
-## Japanese: VOICEVOX
-VOICEVOX is a separate program. We download nothing and install nothing for it; you start it, and `voice_ja.py` talks to it over HTTP.
+## Japanese: VOICEVOX Core (offline pack)
+`./run-team.sh voice-ja` lists what it downloads (pinned wheel, ONNX Runtime, Open JTalk dictionary, voice models `n0.vvm` and `4.vvm`), prints the terms and credit, asks `[y/N]` once, then installs into `models/voice-ja/core/` (own venv, every file checked against a pinned SHA-256 and size). After that it works offline and needs no other program. `voice_ja.py selftest` speaks all ten voices.
 
-1. Start VOICEVOX with any one of: the app ([voicevox.hiroshiba.jp](https://voicevox.hiroshiba.jp/)), Docker (`docker run --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest`), or the engine alone ([VOICEVOX/voicevox_engine](https://github.com/VOICEVOX/voicevox_engine)). It listens on `127.0.0.1:50021`.
-2. Run `bash run-team.sh voice-ja`. It asks the engine for its version and speakers, checks the cast, prints the credit line and writes `models/voice-ja/installed.txt`. The Manager's `voice` check for Japanese turns PASSED once that file exists. If the engine does not answer, nothing is written and the command explains how to start it.
-3. Try one: `python3 voice/voice_ja.py say lead "おはようございます" out.wav`.
+**Cast** (5 female, 5 male, all different): lead 女声1, research 女声2, skill 男声1, architect 男声2, backend 玄野武宏, frontend 女声3, QA 女声4, release 男声3, dispatcher 剣崎雌雄, MCP curator 女声5 (VOICEVOX:Nemo, 玄野武宏, 剣崎雌雄).
 
-Engine mode (`python3 voice/voice_ja.py`, no arguments) has the same protocol as `voice_vi.py`: one JSON line `{"voice": <character>, "text": ...}` in, the byte length and then WAV bytes out (0 = no sound).
+**Licence:** voice use **requires a credit** (`VOICEVOX Nemo`, `VOICEVOX:剣崎雌雄`, `VOICEVOX:玄野武宏`); commercial and non-commercial use are allowed, no reverse engineering. Terms: [voicevox.hiroshiba.jp/term](https://voicevox.hiroshiba.jp/term/). `voice-ja` prints the credit line.
 
-**Cast** (matches `.claude/languages/ja.md`; the default engine has few male voices, so some roles share one): lead 九州そら, research 冥鳴ひまり, skill 白上虎太郎, architect 青山龍星, backend 玄野武宏, frontend 春日部つむぎ, QA 波音リツ, release 青山龍星, dispatcher 剣崎雌雄, MCP curator 白上虎太郎. The "normal" style (ノーマル / ふつう) is used. A character your engine lacks falls back to another voice, so the team is never silent; `voice-ja` lists what is missing.
+**Old mode:** `./run-team.sh voice-ja app` uses a VOICEVOX app/engine you start yourself (`127.0.0.1:50021`, loopback only, no proxy, 600 characters per line). If the pack is not installed, the engine falls back to it.
 
-**Rules:** the engine address must be on this computer (`http://127.0.0.1:PORT` or `localhost`; anything else is refused), requests never go through a proxy, a line is cut at 600 characters, and only text the user asked to speak is sent.
+Engine protocol (`python3 voice/voice_ja.py`, no arguments) is the same as `voice_vi.py`: one JSON line `{"voice": <character>, "text": ...}` in, the byte length and then WAV bytes out (0 = no sound). Try one: `python3 voice/voice_ja.py say lead "おはようございます" out.wav`.
 
-**Licence:** using VOICEVOX voices **requires a credit**, for example `VOICEVOX:九州そら`, and each character has its own terms ([voicevox.hiroshiba.jp/term](https://voicevox.hiroshiba.jp/term/)). The engine is dual licensed (LGPL v3, or a separate licence). `voice-ja` prints the credit lines for the voices it found.
-
-**Not verified:** a real VOICEVOX engine (the character names and style names are those of the default engine and are looked up by name at run time, never by a fixed id), how it sounds, and playback inside the team session. Like Vietnamese, it is not wired to the page's "Voice" button, which uses the browser's own voices.
+**Not verified:** how it sounds to a listener, Windows/Linux packs (pinned but not run), playback inside the team session. Like Vietnamese, it is not wired to the page's "Voice" button.

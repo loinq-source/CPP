@@ -299,15 +299,15 @@ def _run(cmd, timeout=30):
 
 def voice_check(models: Path, locale: str) -> dict:
     """The `voice` check. vi/en: VieNeu-TTS installed by `run-team.sh voice-vi` into models/voice-vi; PASSED only when that install finished
-    (installed.txt) and its venv interpreter exists (quality is not judged here). ja: VOICEVOX is a program the user runs, registered by
-    `run-team.sh voice-ja` once the engine answered (installed.txt)."""
+    (installed.txt) and its venv interpreter exists (quality is not judged here). ja: VOICEVOX Core offline pack, installed by
+    `run-team.sh voice-ja` after one confirmation (installed.txt)."""
     def entry(status, evidence):
         return {"id": "voice", "required": True, "status": status, "evidence": evidence}
     if locale == "ja":
         ok = (models / "voice-ja" / "installed.txt").is_file()
         return entry("PASSED" if ok else "CONFIG_REQUIRED", "voice engine for 'ja' " + (
-            "registered (VOICEVOX, local; start it before the team speaks)" if ok else
-            "not registered; start VOICEVOX, then run `./run-team.sh voice-ja`"))
+            "registered (VOICEVOX Core, offline pack on this machine)" if ok else
+            "not installed; run `./run-team.sh voice-ja` (one confirmation, downloads about 150 MB)"))
     vdir = models / "voice-vi"
     vpy = [vdir / "venv" / "Scripts" / "python.exe", vdir / "venv" / "bin" / "python"]
     ok = locale in ("vi", "en") and (vdir / "installed.txt").is_file() and any(q.is_file() for q in vpy)

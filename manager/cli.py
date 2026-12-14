@@ -134,6 +134,24 @@ def _choose_language(home: Path) -> int:
     return 1
 
 
+def _pick_language_for_run(home: Path) -> None:
+    """RunTeam asks the language first, every time. Enter keeps the current one; no terminal = keep it silently."""
+    if not sys.stdin.isatty():
+        return
+    cur = _loc(home)
+    print("\nLanguage / Ngôn ngữ / 言語:")
+    for i, (k, name) in enumerate(LANGS.items(), 1):
+        print(f"  [{i}] {name}" + ("  *" if k == cur else ""))
+    try:
+        c = input({"vi": "Chọn ngôn ngữ, Enter = giữ nguyên > ", "en": "Choose a language, Enter = keep > ", "ja": "言語を選択、Enter = そのまま > "}[cur]).strip()
+    except (EOFError, KeyboardInterrupt):
+        return
+    codes = list(LANGS)
+    if c.isdigit() and 1 <= int(c) <= len(codes) and codes[int(c) - 1] != cur:
+        if set_locale(home, codes[int(c) - 1]):
+            print(t(home, "lang_set", name=LANGS[codes[int(c) - 1]]))
+
+
 def _confirm_purge(preview: dict) -> bool:
     if os.environ.get("AGENT_TEAM_ASSUME_YES") == "1":
         return True
@@ -315,8 +333,17 @@ def _offer_update(home: Path) -> None:
     if not found:
         return
     src, new, old = found
-    print(f"\nA newer build of the team is in your installer folder ({src}): version {new}, installed {old}.")
-    print("Updating it now (no question asked).")
+    lang = _loc(home)
+    q = {"vi": f"\nCó bản cập nhật mới của team (trong thư mục bộ cài {src}): phiên bản {new}, đang cài {old}.\nCập nhật ngay bây giờ? [Y/n] ",
+         "en": f"\nA newer build of the team is available (in your installer folder {src}): version {new}, installed {old}.\nUpdate now? [Y/n] ",
+         "ja": f"\nチームの新しいビルドがあります（インストーラーフォルダー {src}）: バージョン {new}、インストール済み {old}。\n今すぐ更新しますか？ [Y/n] "}[lang]
+    if sys.stdin.isatty():       # Enter = yes; anything else that is not a yes skips the update and starts the team as it is
+        try:
+            ans = input(q).strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            ans = "n"
+        if ans not in ("", "y", "yes", "c", "co", "có", "はい"):
+            return
     main(["update", "dev-factory", "--bundle", str(src / "bundles" / "dev-factory"), "--lock", str(src / "bundle.lock.json"), "--allow-unsigned"])
 
 
@@ -391,7 +418,8 @@ def main(argv=None) -> int:
         if args.cmd == "status":
             inst = Registry(check_install_target(home)).get()
             print(json.dumps(inst or {"state": "NOT_INSTALLED"}, ensure_ascii=False, indent=2))
-        elif args.cmd == "run":     # the Desktop shortcut: pick up a newer build (no question), then start the team
+        elif args.cmd == "run":     # the Desktop shortcut: language first, then offer a newer build (Y/n), then start the team
+            _pick_language_for_run(home)
             _offer_update(home)
             return main(["start", args.team])
         elif args.cmd == "start":

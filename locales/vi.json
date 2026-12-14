@@ -22,7 +22,7 @@
   "claude_pick_wrong": "Thư mục đã chọn không phải .claude của tài khoản này. Thử lại.",
   "language_saved": "Đã lưu ngôn ngữ: {name}. Lần chạy team tới sẽ dùng ngôn ngữ này.",
   "language_not_installed": "Chưa cài team nên chưa lưu được ngôn ngữ; chọn [1] để cài trước.",
-  "voice_step": "GIỌNG NÓI (tùy chọn): cài giọng đọc cho team. Tiếng Việt/Anh: liệt kê những gì sẽ tải rồi hỏi xác nhận một lần. Tiếng Nhật: kiểm tra VOICEVOX bạn đang chạy.",
+  "voice_step": "GIỌNG NÓI (tùy chọn): cài giọng đọc cho team. Tiếng Việt/Anh: liệt kê những gì sẽ tải rồi hỏi xác nhận một lần. Tiếng Nhật: tải gói VOICEVOX chạy offline (khoảng 150 MB) sau cùng một lần xác nhận.",
   "voice_have": "Giọng nói đã được cài sẵn.",
   "voice_done": "Đã cài giọng nói cho team.",
   "voice_later": "Chưa cài giọng nói (không ảnh hưởng việc dùng team). Cài sau bằng lệnh: {cmd}",

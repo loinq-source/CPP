@@ -30,6 +30,9 @@ for a in "$@"; do
   esac
 done
 
+VAPP=0
+if [ "$CMD" = "voice-ja" ] && [ "${args[0]:-}" = "app" ]; then VAPP=1; fi   # voice-ja app: use the VOICEVOX app you run yourself
+
 say() { case "$LANG_CODE" in vi) printf '%s\n' "$2" ;; ja) printf '%s\n' "$3" ;; *) printf '%s\n' "$1" ;; esac; }
 sayq() { case "$LANG_CODE" in vi) printf '%s' "$2" ;; ja) printf '%s' "$3" ;; *) printf '%s' "$1" ;; esac; }   # a question: no newline
 err() { say "$@" >&2; }
@@ -142,11 +145,45 @@ if [ "$CMD" = "voice-vi" ]; then
   exit 0
 fi
 
+if [ "$CMD" = "voice-ja" ] && [ "$VAPP" != "1" ]; then
+  # Japanese voice pack: VOICEVOX Core (pinned, SHA-256 checked) + 11 voices, installed into the voice folder after ONE question.
+  VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-ja}"
+  export AGENT_TEAM_VOICE_HOME="$VHOME"
+  VPY="$(pick_python)" || { err "ERROR: Python >= 3.10 is required." "LỖI: cần Python từ 3.10 trở lên." "エラー: Python 3.10 以上が必要です。"; exit 21; }
+  if [ -f "$VHOME/core/installed.json" ] && [ -f "$VHOME/installed.txt" ]; then
+    say "The Japanese voice pack is already installed." "Gói giọng tiếng Nhật đã được cài sẵn." "日本語の音声パックはインストール済みです。"
+    exit 0
+  fi
+  plan="$("$VPY" voice/voice_ja.py plan 2>&1)" || { err "No voice pack build for this computer ($plan). You can use the VOICEVOX app instead: ./run-team.sh voice-ja app" \
+      "Gói giọng chưa có bản cho máy này ($plan). Bạn có thể dùng ứng dụng VOICEVOX: ./run-team.sh voice-ja app" \
+      "このコンピューター向けの音声パックがありません（$plan）。VOICEVOX アプリを使えます: ./run-team.sh voice-ja app"; exit 21; }
+  say "This will download and install, into $VHOME:" "Sẽ tải và cài vào $VHOME:" "次をダウンロードして $VHOME にインストールします:"
+  printf '%s\n' "$plan" | while IFS="$(printf '\t')" read -r label size _url; do printf '  - %s (%s MB)\n' "$label" "$(( (size + 1048575) / 1048576 ))"; done
+  say "  - 11 voices: Nemo (6 female + 3 male) and the characters 玄野武宏 and 剣崎雌雄" \
+      "  - 11 giọng: Nemo (6 nữ + 3 nam) và hai nhân vật 玄野武宏, 剣崎雌雄" \
+      "  - 11 の声: Nemo（女声6・男声3）とキャラクター 玄野武宏・剣崎雌雄"
+  say "VOICEVOX terms: free for commercial and non-commercial use with a credit (\"VOICEVOX Nemo\" or \"VOICEVOX:<character>\"); no reverse engineering; anyone you give the audio to must keep these terms. https://github.com/VOICEVOX/voicevox_vvm" \
+      "Điều khoản VOICEVOX: dùng miễn phí cho cả thương mại lẫn phi thương mại nếu ghi credit (\"VOICEVOX Nemo\" hoặc \"VOICEVOX:<tên nhân vật>\"); không dịch ngược; ai nhận âm thanh từ bạn cũng phải giữ các điều khoản này. https://github.com/VOICEVOX/voicevox_vvm" \
+      "VOICEVOX の規約: 商用・非商用ともに無料。クレジット表記（「VOICEVOX Nemo」または「VOICEVOX:<キャラクター名>」）が必要。リバースエンジニアリング禁止。音声を渡す相手にも同じ規約を守らせてください。 https://github.com/VOICEVOX/voicevox_vvm"
+  say "Files come from GitHub and SourceForge; each is checked against a pinned SHA-256 before use. Nothing is sent out at runtime. Text-only mode keeps working without it." \
+      "Các file tải từ GitHub và SourceForge; mỗi file được đối chiếu SHA-256 đã ghim trước khi dùng. Khi chạy không gửi gì ra ngoài. Không cài thì team vẫn dùng chữ bình thường." \
+      "ファイルは GitHub と SourceForge から取得し、固定した SHA-256 で検証してから使います。実行時に外部へ送信しません。インストールしなくてもテキストだけで使えます。"
+  sayq "Download and install now? [y/N] " "Tải và cài ngay bây giờ? [y/N] " "今ダウンロードしてインストールしますか？ [y/N] "
+  read -r reply || reply=""
+  case "$reply" in y|Y|yes|YES|c|C|co|có) ;; *) say "Cancelled. Nothing was downloaded." "Đã hủy. Chưa tải gì cả." "キャンセルしました。何もダウンロードしていません。"; exit 1 ;; esac
+  mkdir -p "$VHOME"
+  "$VPY" voice/voice_ja.py install || { err "The Japanese voice pack could not be installed (see above). Text-only mode still works." \
+      "Chưa cài được gói giọng tiếng Nhật (xem thông báo ở trên). Team vẫn dùng chữ bình thường." \
+      "日本語の音声パックをインストールできませんでした（上を参照）。テキストだけでは使えます。"; exit 1; }
+  say "Japanese voices are installed." "Đã có giọng tiếng Nhật." "日本語の音声を使えます。"
+  exit 0
+fi
+
 if [ "$CMD" = "voice-ja" ]; then
-  # Japanese voices come from VOICEVOX, a separate program you run yourself; we only talk to it on this computer (127.0.0.1).
+  # Japanese voices from the VOICEVOX app you run yourself; we only talk to it on this computer (127.0.0.1).
   VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-ja}"
   VPY="$(pick_python)" || { err "ERROR: Python >= 3.10 is required." "LỖI: cần Python từ 3.10 trở lên." "エラー: Python 3.10 以上が必要です。"; exit 21; }
-  if "$VPY" "$HERE/voice/voice_ja.py" check; then
+  if AGENT_TEAM_VOICE_HOME="$VHOME/_app" "$VPY" "$HERE/voice/voice_ja.py" check; then
     mkdir -p "$VHOME"
     date -u +%FT%TZ > "$VHOME/installed.txt"
     say "Japanese voices are ready (VOICEVOX). Start VOICEVOX before the team speaks. Credit: VOICEVOX:<character name>." \

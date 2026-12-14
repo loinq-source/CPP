@@ -22,7 +22,7 @@
   "claude_pick_wrong": "That is not the .claude folder of this account. Try again.",
   "language_saved": "Language saved: {name}. The next team run uses it.",
   "language_not_installed": "The team is not installed, so the language cannot be saved yet; choose [1] to install first.",
-  "voice_step": "VOICE (optional): set up the team's voice. Vietnamese/English: it lists what it downloads and asks once. Japanese: it checks the VOICEVOX you run.",
+  "voice_step": "VOICE (optional): set up the team's voice. Vietnamese/English: it lists what it downloads and asks once. Japanese: it downloads the offline VOICEVOX pack (about 150 MB) after the same single confirmation.",
   "voice_have": "The voice is already set up.",
   "voice_done": "The team's voice is set up.",
   "voice_later": "The voice is not set up (the team works without it). Set it up later with: {cmd}",

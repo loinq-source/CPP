@@ -53,7 +53,7 @@ Cuối bước `[1]`, bộ cài thiết lập luôn **giọng nói** của team 
 | Ngôn ngữ | Bộ cài làm gì |
 |---|---|
 | Tiếng Việt, English | Chạy `run-team.sh voice-vi`: liệt kê những gì sẽ tải (khoảng 1,2 GB, từ PyPI và Hugging Face), **hỏi xác nhận một lần** `[y/N]`; trả lời `N` hoặc Enter thì không tải gì |
-| 日本語 | Chạy `run-team.sh voice-ja`: kiểm tra **VOICEVOX** bạn đang chạy ở `127.0.0.1:50021`, in dòng credit rồi ghi nhận. Chưa bật VOICEVOX thì chỉ in cách bật |
+| 日本語 | Chạy `run-team.sh voice-ja`: liệt kê gói VOICEVOX offline (~150 MB, 10 giọng), hỏi xác nhận một lần rồi cài, in dòng credit |
 
 Xong thì kiểm tra `voice` của team chuyển sang `PASSED`. Giọng đã thiết lập từ trước thì bước này tự bỏ qua. Muốn không bao giờ chạy bước này: đặt `AGENT_TEAM_SKIP_VOICE=1` trước `./install.sh`. Làm sau bằng tay: `bash bundles/dev-factory/run-team.sh --vi voice-vi` (hoặc `--ja voice-ja`). Chi tiết giọng tiếng Nhật và giấy phép: [USAGE.md](USAGE.md).
 

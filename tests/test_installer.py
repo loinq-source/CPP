@@ -548,6 +548,37 @@ class TestLaunchAndPolicy(Base):
         baks = list(ws.glob(".dev-factory-backup-*/run-team.sh"))
         self.assertEqual([b.read_text(encoding="utf-8") for b in baks], ["old copy"])
 
+    def test_user_skill_edits_survive_a_refresh_but_other_changes_do_not(self):
+        self.install()
+        ws = self.home / "proj"
+        ws.mkdir()
+        class P:
+            def wait(self): return 0
+        run = lambda: start_factory(self.home, ws, runner=lambda c, e, cwd: P(), environ={})
+        self.assertEqual(run(), 0)
+        team = ws / "dev-factory"
+        skill = next(p for p in (team / ".claude" / "skills").glob("*/SKILL.md") if p.parent.name != "run-team")
+        rel = skill.relative_to(team).as_posix()
+        skill.write_text(skill.read_text(encoding="utf-8") + "\nmy own line\n", encoding="utf-8")
+        import hashlib
+        (team / ".chat").mkdir(exist_ok=True)
+        (team / ".chat" / "user-edits.json").write_text(json.dumps({"files": {rel: hashlib.sha256(skill.read_bytes()).hexdigest()}}))
+        (team / "run-team.sh").write_text("tampered", encoding="utf-8")
+        guard = team / ".claude" / "hooks" / "guard_paths.py"
+        guard.write_text("tampered", encoding="utf-8")
+        self.assertEqual(run(), 0)
+        self.assertIn("my own line", skill.read_text(encoding="utf-8"))                 # kept: the user saved it from the page
+        self.assertNotEqual(guard.read_text(encoding="utf-8"), "tampered")              # restored
+        self.assertNotEqual((team / "run-team.sh").read_text(encoding="utf-8"), "tampered")
+        skill.write_text("edited again behind the page's back", encoding="utf-8")        # hash no longer matches the record
+        self.assertEqual(run(), 0)
+        self.assertNotIn("behind the page", skill.read_text(encoding="utf-8"))
+        # a record cannot protect a guard file
+        (team / ".chat" / "user-edits.json").write_text(json.dumps({"files": {".claude/hooks/guard_paths.py": hashlib.sha256(b"tampered").hexdigest()}}))
+        guard.write_text("tampered", encoding="utf-8")
+        self.assertEqual(run(), 0)
+        self.assertNotEqual(guard.read_text(encoding="utf-8"), "tampered")
+
     def test_trial_runs_when_not_ready_without_token_and_keeps_state(self):
         r = self.install(checks=chk("BLOCKED"))
         self.assertNotEqual(r["state"], "READY")

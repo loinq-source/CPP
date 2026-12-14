@@ -203,7 +203,7 @@ class TestPageSource(unittest.TestCase):
         self.assertEqual(keys["en"], keys["vi"])
         self.assertEqual(keys["en"], keys["ja"])
         for l, txt in langs.items():
-            self.assertEqual(txt.count('["'), 8, l)                          # 7 sections + the sec list itself
+            self.assertEqual(txt.count('["'), 7, l)                          # the 7 standard sections
 
 
 class TestLanguageApi(unittest.TestCase):

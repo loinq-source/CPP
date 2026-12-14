@@ -1,7 +1,9 @@
 """Start the Factory through the Manager (RunTeam). Checks only; never installs anything (SET-12)."""
 from __future__ import annotations
 
+import json
 import os
+import re
 import shutil
 import secrets
 import subprocess
@@ -16,6 +18,21 @@ CRITICAL = ("run-team.sh", "manifest.json", "CLAUDE.md", ".claude/team.settings.
             ".claude/skills/run-team/SKILL.md", ".claude/hooks/guard_paths.py", ".claude/hooks/guard_bash.py", ".claude/hooks/guard_config.py", "web/chat.py", "web/server.py", "web/config.py")
 TEAM_DIR_NAME = "dev-factory"
 SKIP_COPY = {".git", "__pycache__", "node_modules", ".venv"}
+
+
+USER_EDITABLE = re.compile(r"^\.claude/(skills/[a-z0-9-]+/SKILL\.md|agents/[a-z0-9-]+\.md)$")
+
+
+def _user_edits(dst: Path) -> dict:
+    """Files the user changed on purpose from the team page (Skills and the skills: line of a member), with the hash they had when saved.
+    Only Skill and agent files can be listed; the guards, hooks, settings, CLAUDE.md and the run-team Skill are always restored."""
+    try:
+        d = json.loads((dst / ".chat" / "user-edits.json").read_text(encoding="utf-8"))
+        files = d.get("files") if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in (files or {}).items() if isinstance(k, str) and isinstance(v, str) and USER_EDITABLE.match(k)
+            and k != ".claude/skills/run-team/SKILL.md"}
 
 
 def _restore_from_release(rdir: Path, dst: Path, ws: Path, ent_files: dict, stale: list) -> None:
@@ -57,8 +74,10 @@ def materialize_team(rdir: Path, ws: Path, ent_files: dict) -> Path:
     if dst.exists():
         if dst.is_symlink() or not dst.is_dir():
             raise InstallError("TEAM_DIR_INVALID", f"{dst} is not a plain directory")
+        mine = _user_edits(dst)
         stale = [rel for rel, h in ent_files.items()
-                 if not (dst / rel).is_file() or (dst / rel).is_symlink() or sha256_file(dst / rel) != h]
+                 if (not (dst / rel).is_file() or (dst / rel).is_symlink() or sha256_file(dst / rel) != h)
+                 and not (rel in mine and (dst / rel).is_file() and not (dst / rel).is_symlink() and sha256_file(dst / rel) == mine[rel])]
         if stale:
             _restore_from_release(rdir, dst, ws, ent_files, stale)
         return dst
