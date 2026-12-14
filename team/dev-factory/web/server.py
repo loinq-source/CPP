@@ -312,7 +312,7 @@ if __name__ == "__main__":
         srv, tok, port = serve(Path(d), 0)   # preferred port busy: take a free one
     url = f"http://127.0.0.1:{port}/?t={tok}"
     print(f"Open: {url}  (token valid for this run only)", flush=True)
-    if "--open" in sys.argv:
+    if "--open" in sys.argv and os.environ.get("AGENT_TEAM_NO_BROWSER") != "1":   # tests set it: no browser tab per run
         try:
             webbrowser.open(url)
         except Exception:

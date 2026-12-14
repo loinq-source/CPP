@@ -48,6 +48,25 @@ class TestGuardPaths(HookBase):
         self.assertEqual(self.paths("Write", file_path="src/new.py", content="x")[0], 0)
         self.assertEqual(self.paths("Glob", pattern="src/*.py")[0], 0)
 
+    def test_the_lead_may_read_its_own_skill_file_and_nothing_else_under_dot_claude(self):
+        sk = self.ws / ".claude" / "skills" / "run-team"
+        sk.mkdir(parents=True)
+        (sk / "SKILL.md").write_text("process", encoding="utf-8")
+        (self.ws / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
+        self.assertEqual(self.paths("Read", file_path=str(sk / "SKILL.md"))[0], 0)
+        self.assertEqual(self.paths("Read", file_path=".claude/skills/run-team/SKILL.md")[0], 0)
+        self.assertEqual(self.paths("Write", file_path=str(sk / "SKILL.md"), content="x")[0], 2)      # read only
+        self.assertEqual(self.paths("Edit", file_path=str(sk / "SKILL.md"))[0], 2)
+        self.assertEqual(self.paths("Read", file_path=str(self.ws / ".claude" / "settings.json"))[0], 2)
+        self.assertEqual(self.paths("Read", file_path=str(self.home / ".claude" / "skills" / "run-team" / "SKILL.md"))[0], 2)
+        link = self.ws / ".claude" / "skills" / "evil"
+        link.mkdir()
+        try:
+            (link / "SKILL.md").symlink_to(self.ws / ".claude" / "settings.json")
+            self.assertEqual(self.paths("Read", file_path=str(link / "SKILL.md"))[0], 2)               # a link is refused
+        except OSError:
+            pass
+
     def test_sec01_outside_workspace_denied(self):
         other = self.home / "other-project" / "a.txt"
         self.assertEqual(self.paths("Read", file_path=str(other))[0], 2)
@@ -286,6 +305,7 @@ class TestQualityGateAndEntrypoint(unittest.TestCase):
         if not bash or "WindowsApps" in bash:        # the WSL launcher stub in WindowsApps is not a bash
             self.skipTest("bash unavailable (or only the WSL stub)")
         env = {k: v for k, v in os.environ.items() if k != "AGENT_TEAM_MANAGER_TOKEN"}
+        env["AGENT_TEAM_NO_BROWSER"] = "1"      # tests never open a browser tab
         r = subprocess.run([bash, str(HOOKS.parents[1] / "run-team.sh")], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
         self.assertNotEqual(r.returncode, 0)
         self.assertNotIn("dangerously", (HOOKS.parents[1] / "run-team.sh").read_text(encoding="utf-8").replace("no bypass flags", ""))
@@ -308,7 +328,7 @@ class TestQualityGateAndEntrypoint(unittest.TestCase):
             (fake / "claude").chmod(0o755)
             out = Path(d) / "args.txt"
             env = dict(os.environ, HOME=str(home), PATH=str(fake) + os.pathsep + os.environ["PATH"], CLAUDE_ARGS_OUT=out.as_posix(),
-                       AGENT_TEAM_MANAGER_TOKEN="x", AGENT_TEAM_PYTHON=sys.executable)
+                       AGENT_TEAM_MANAGER_TOKEN="x", AGENT_TEAM_PYTHON=sys.executable, AGENT_TEAM_NO_BROWSER="1")
             r = subprocess.run([bash, (team / "run-team.sh").as_posix(), "--en"], capture_output=True, text=True, env=env,
                                cwd=str(team), stdin=subprocess.DEVNULL)
             self.assertEqual(r.returncode, 0, r.stderr)
@@ -339,7 +359,7 @@ class TestQualityGateAndEntrypoint(unittest.TestCase):
             out = Path(d) / "args.txt"
             env = {k: v for k, v in os.environ.items() if not k.startswith("AGENT_TEAM_")}
             env.update(HOME=str(home), PATH=str(fake) + os.pathsep + os.environ["PATH"], CLAUDE_ARGS_OUT=out.as_posix(),
-                       AGENT_TEAM_PYTHON=sys.executable, **(extra_env or {}))
+                       AGENT_TEAM_PYTHON=sys.executable, AGENT_TEAM_NO_BROWSER="1", **(extra_env or {}))
             r = subprocess.run([bash, (team / "run-team.sh").as_posix(), *args], capture_output=True, text=True, env=env,
                                cwd=str(team), input=stdin, encoding="utf-8")
             return r, out.is_file()

@@ -59,6 +59,24 @@ def resolve(raw: str, ws: Path) -> Path:
     return Path(os.path.realpath(p))
 
 
+def own_skill_file(raw: str, ws: Path) -> bool:
+    """True only for <workspace>/.claude/skills/<name>/SKILL.md read in place: a regular file, no link anywhere on the way.
+    The global /run-team skill sends the Lead to read its own process file; nothing else under .claude becomes readable."""
+    try:
+        p = resolve(raw, ws)
+        rel = p.relative_to(ws.resolve())
+        if len(rel.parts) != 4 or rel.parts[:2] != (".claude", "skills") or rel.parts[3] != "SKILL.md":
+            return False
+        walk = ws.resolve()
+        for part in rel.parts:
+            walk = walk / part
+            if walk.is_symlink():
+                return False
+        return walk.is_file()
+    except (ValueError, OSError):
+        return False
+
+
 def path_problem(raw: str, ws: Path) -> str | None:
     """Return a human reason if the path must be denied, else None."""
     if not raw:

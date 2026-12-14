@@ -310,7 +310,7 @@ disable-model-invocation: true
 # /run-team (mở DEV Team từ mọi thư mục)
 
 ## Bước 0: đang ở trong thư mục team thì không mở gì cả
-Skill cá nhân này trùng tên với skill `run-team` của Team Lead và được ưu tiên hơn nó. Vì vậy, **nếu thư mục làm việc hiện tại có file `.claude/skills/run-team/SKILL.md`** (tức phiên này chính là team, hoặc đang ở thư mục team), hãy dùng tool Read đọc file đó và làm đúng theo nó như quy trình của Lead; **không chạy lệnh nào ở dưới và không mở cửa sổ mới**. Hook bảo vệ của team chặn mọi lệnh động tới `~/.claude`, đó là chủ ý, đừng tìm cách vòng qua.
+Skill cá nhân này trùng tên với skill `run-team` của Team Lead và được ưu tiên hơn nó. Vì vậy, **nếu thư mục làm việc hiện tại có file `.claude/skills/run-team/SKILL.md`** (tức phiên này chính là team, hoặc đang ở thư mục team), hãy dùng tool Read đọc file đó và làm đúng theo nó như quy trình của Lead; **không chạy lệnh nào ở dưới và không mở cửa sổ mới**. Chỉ đọc file đó bằng tool Read (hook của team cho phép đúng file này); hook chặn mọi lệnh Bash động tới `~/.claude`, đó là chủ ý, đừng tìm cách vòng qua.
 
 ## Ở thư mục khác
 Team chạy trong phiên Claude Code riêng của nó (có hook bảo vệ, trang web chat, Team Lead). Vì vậy skill này **không** chạy team trong phiên hiện tại: nó mở một cửa sổ terminal mới chạy lệnh của Manager, giống hệt shortcut RunTeam. Cửa sổ đó hỏi ngôn ngữ và thư mục làm việc (Public/Local) rồi mở team.
