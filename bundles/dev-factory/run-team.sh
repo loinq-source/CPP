@@ -63,6 +63,18 @@ pick_python() {
   return 1
 }
 
+# The Vietnamese voice needs onnxruntime, which has wheels only for Python 3.10 to 3.13 (not 3.14+).
+pick_voice_python() {
+  local c
+  for c in "${AGENT_TEAM_PYTHON:-}" python3.12 python3.11 python3.13 python3.10 python3 python; do
+    [ -n "$c" ] || continue
+    if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 13) else 1)' >/dev/null 2>&1; then
+      echo "$c"; return 0
+    fi
+  done
+  return 1
+}
+
 if [ "$CMD" = "check" ]; then
   ok() { printf '  OK      %s\n' "$1"; }
   no() { printf '  MISSING %s\n' "$1"; }
@@ -90,7 +102,7 @@ if [ "$CMD" = "voice-vi" ]; then
   # Vietnamese voices (VieNeu-TTS) run on this computer. Pinned versions; onnxruntime 1.23.2 because later
   # versions report their use to Microsoft. Installed in the Manager's models folder, removed on purge.
   VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-vi}"
-  VPY="$(pick_python)" || { err "ERROR: Python >= 3.10 is required." "LỖI: cần Python từ 3.10 trở lên." "エラー: Python 3.10 以上が必要です。"; exit 21; }
+  VPY="$(pick_voice_python)" || { err "ERROR: the Vietnamese voice needs Python 3.10 to 3.13 (this computer has $(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || echo none)). Install e.g. Python 3.12 (brew install python@3.12), or set AGENT_TEAM_PYTHON. Nothing was downloaded." "LỖI: giọng tiếng Việt cần Python 3.10 đến 3.13 (máy này đang có $(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || echo không có)). Cài thêm Python 3.12 (brew install python@3.12) hoặc đặt AGENT_TEAM_PYTHON. Chưa tải gì cả." "エラー: ベトナム語の音声には Python 3.10〜3.13 が必要です。Python 3.12 を入れるか AGENT_TEAM_PYTHON を設定してください。何もダウンロードしていません。"; exit 21; }
   say "This will download and install, into $VHOME:" "Sẽ tải và cài vào $VHOME:" "次をダウンロードして $VHOME にインストールします:"
   say "  - Python packages vieneu==3.8.7 and onnxruntime==1.23.2 (and their dependencies) from PyPI" \
       "  - các gói Python vieneu==3.8.7 và onnxruntime==1.23.2 (cùng phụ thuộc) từ PyPI" \
