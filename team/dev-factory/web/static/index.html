@@ -116,6 +116,11 @@ const T = {
        sub:"Team Builder", idle:"待機中（直近20秒に実イベントなし）", work:"作業中（実イベント）", none:"イベントなし", ev_n:"件", real:"アニメーションは実イベントのみに連動", msgs:"件"}
 };
 const LN = {vi: "Tiếng Việt", en: "English", ja: "日本語"};
+// The Lead's two fixed lines (ready / closing) are shown in the page language, so a language switch changes them too (other replies stay as written).
+const FIXED = [
+  {vi: "Dạ, cả team sẵn sàng rồi ạ. Sếp tổng giao việc cho tụi em nhé!", en: "We're all set, Boss. Give us the job!", ja: "準備できました、社長。お仕事をお任せください！"},
+  {vi: "Dạ xong rồi ạ. Sếp tổng cần gì thêm cứ nhắn ở đây, em làm ngay ạ.", en: "All done, Boss. Anything else, just write it here and I'll get on it.", ja: "完了しました、社長。他にあればここに書いてください。すぐ対応します。"}];
+function fixedText(t){ const k = String(t).trim(); for (const f of FIXED) if (f.vi === k || f.en === k || f.ja === k) return f[lang] || t; return t; }
 const ROLES = [
   {id:"lead", c:"#ffd166", n:{en:"Minh Anh · Lead", vi:"Minh Anh · Trưởng nhóm", ja:"ミンアイン · リーダー"}},
   {id:"research-agent", c:"#60a5fa", n:{en:"Ha · Research", vi:"Hà · Nghiên cứu", ja:"ハ · 調査"}},
@@ -364,7 +369,7 @@ function draw2d(t){
   links2d(s, X, Y);
   for (const l of labels) chip(...l);
   const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
-  if (lm) bubble2d(lm.text.replace(/\s+/g, " "), X(POS.lead.x), Y(POS.lead.z + 1.5)); if (um) bubble2d(um.text.replace(/\s+/g, " "), X(USER.x), Y(USER.z + 1.5));
+  if (lm) bubble2d(fixedText(lm.text).replace(/\s+/g, " "), X(POS.lead.x), Y(POS.lead.z + 1.5)); if (um) bubble2d(um.text.replace(/\s+/g, " "), X(USER.x), Y(USER.z + 1.5));
 }
 function drawView(){ const box = $("vw"); box.textContent = "";
   for (const k of ["3d", "2d"]){ const b = document.createElement("button"); b.type = "button"; b.textContent = k.toUpperCase(); b.setAttribute("aria-pressed", String(k === mode));
@@ -412,7 +417,7 @@ function frame(t){
   workstation({id: "user", c: USER.c, n: USER.n}, 7, USER, s, {laptop: true, wide: 1.5, chair: "#475569"});
   { const st = status.user = status.user || {n: 0, work: false, last: []}; st.pick = project([USER.x, 1.0, USER.z]); st.pickR = .8 * st.pick.k;
     const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
-    if (lm) bubble(lm.text.replace(/\s+/g, " "), POS.lead.x, 2.55, POS.lead.z); if (um) bubble(um.text.replace(/\s+/g, " "), USER.x, 2.55, USER.z); }
+    if (lm) bubble(fixedText(lm.text).replace(/\s+/g, " "), POS.lead.x, 2.55, POS.lead.z); if (um) bubble(um.text.replace(/\s+/g, " "), USER.x, 2.55, USER.z); }
   links3d(s);
   { const p = project([0, 4.05, ZB]); if (p.z > .3 && camPos().z < ZB) items.push({z: 1e4, draw(){ g.font = "700 " + Math.max(12, 22 * p.k / 38) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DEV FACTORY", p.x, p.y); }}); }
   bg.forEach(f => f.draw()); items.sort((a, b) => b.z - a.z); items.forEach(f => f.draw());
@@ -469,7 +474,7 @@ async function loadChat(){
   const log = $("log"), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40; log.textContent = "";
   for (const m of msgs){ const e = document.createElement("div"); e.className = "m " + m.from + (m.from === "user" && !m.read ? " unread" : "");
     if (m.system){ e.className = "m sys"; e.textContent = L.lang_note + ": " + ((m.lang && LN[m.lang]) || ""); log.appendChild(e); continue; }
-    const s = document.createElement("small"); s.textContent = m.from === "user" ? L.you : L.lead; e.appendChild(s); const long = m.text.length > 320 || m.text.split("\n").length > 7, tx = document.createElement("div"); tx.className = "tx"; tx.textContent = m.text; e.appendChild(tx);
+    const s = document.createElement("small"); s.textContent = m.from === "user" ? L.you : L.lead; e.appendChild(s); const long = m.text.length > 320 || m.text.split("\n").length > 7, tx = document.createElement("div"); tx.className = "tx"; tx.textContent = m.from === "user" ? m.text : fixedText(m.text); e.appendChild(tx);
     if (long){ const id = String(m.t) + m.from, bt = document.createElement("button"); bt.type = "button"; bt.className = "more";
       const paint = () => { const o = openMsgs.has(id); e.classList.toggle("clip", !o); bt.textContent = o ? L.less : L.more; bt.setAttribute("aria-expanded", String(o)); };
       bt.addEventListener("click", () => { if (openMsgs.has(id)) openMsgs.delete(id); else openMsgs.add(id); paint(); }); paint(); e.appendChild(bt); }

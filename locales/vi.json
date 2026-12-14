@@ -25,5 +25,6 @@
   "voice_step": "GIỌNG NÓI (tùy chọn): cài giọng đọc cho team. Tiếng Việt/Anh: liệt kê những gì sẽ tải rồi hỏi xác nhận một lần. Tiếng Nhật: kiểm tra VOICEVOX bạn đang chạy.",
   "voice_have": "Giọng nói đã được cài sẵn.",
   "voice_done": "Đã cài giọng nói cho team.",
-  "voice_later": "Chưa cài giọng nói (không ảnh hưởng việc dùng team). Cài sau bằng lệnh: {cmd}"
+  "voice_later": "Chưa cài giọng nói (không ảnh hưởng việc dùng team). Cài sau bằng lệnh: {cmd}",
+  "uninstall_none": "DEV Team chưa được cài, không có gì để gỡ."
 }

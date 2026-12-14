@@ -431,8 +431,13 @@ def main(argv=None) -> int:
             r = uninstall_factory(home, purge=args.purge, confirm=_confirm, confirm_purge=_confirm_purge)
             if r.get("status") == "NOT_INSTALLED" and "removed_items" in r:
                 print(MSG[loc]["removed_all" if r.get("purged") else "removed"])
+                if r.get("data_retained") and not r.get("purged"):
+                    print("  " + {"vi": "Còn lại (dữ liệu của bạn): ", "en": "Still on disk (your data): ", "ja": "残っているもの（データ）: "}[loc]
+                          + str(check_install_target(home).team))
                 for k in r.get("kept", []):
                     print("  kept (modified): " + k)
+            elif r.get("status") == "NOT_INSTALLED":
+                print(MSG[loc]["notinst"])
             else:
                 print(MSG[loc]["cancelled"] if r.get("status") == "CANCELLED" else json.dumps(r, ensure_ascii=False, indent=2))
         elif args.cmd == "language":

@@ -14,7 +14,10 @@ def run(root: Path, S: dict, inp=input, out=print, home: Path | None = None) -> 
         if c == "0":
             return 0
         if c == "1":
-            from .update_menu import refresh_manager
+            from .update_menu import factory_state, refresh_manager
+            if factory_state(home) in (None, "NOT_INSTALLED"):
+                out(S.get("uninstall_none", "DEV Team is not installed, nothing to remove."))
+                continue
             refresh_manager(home, out)          # the installed Manager may be old: use the logic of this package
             yes = ("y", "yes", "c", "co", "có", "はい")
             if inp(S["uninstall_ask"]).strip().lower() not in yes:

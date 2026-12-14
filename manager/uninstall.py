@@ -188,6 +188,11 @@ def uninstall_factory(home, *, purge=False, confirm=None, confirm_purge=None, en
                     paths.ledger.unlink()
             else:
                 ledf.save(led)
+            for d in (paths.data, paths.backups):     # skeleton folders with no file in them are not user data: remove them
+                if d.is_dir() and not d.is_symlink() and not any(x.is_file() or x.is_symlink() for x in d.rglob("*")):
+                    _rm_tree(d, paths.team)
+            if paths.team.is_dir() and not paths.team.is_symlink() and not any(paths.team.iterdir()):
+                paths.team.rmdir()
             retained = paths.data.exists() or paths.backups.exists()
             reg.update("NOT_INSTALLED", "uninstalled" + (" + purge" if purge else ""),
                        data_retained=bool(retained), active_release=None, version=inst.get("version"))

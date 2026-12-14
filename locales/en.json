@@ -25,5 +25,6 @@
   "voice_step": "VOICE (optional): set up the team's voice. Vietnamese/English: it lists what it downloads and asks once. Japanese: it checks the VOICEVOX you run.",
   "voice_have": "The voice is already set up.",
   "voice_done": "The team's voice is set up.",
-  "voice_later": "The voice is not set up (the team works without it). Set it up later with: {cmd}"
+  "voice_later": "The voice is not set up (the team works without it). Set it up later with: {cmd}",
+  "uninstall_none": "DEV Team is not installed, nothing to remove."
 }
