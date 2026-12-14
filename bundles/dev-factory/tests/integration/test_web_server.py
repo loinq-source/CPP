@@ -1,6 +1,8 @@
 """Web monitor: loopback-only, token + Origin check, read-only, real events only."""
 from __future__ import annotations
 
+import os
+os.environ["AGENT_TEAM_NO_UPDATE_CHECK"] = "1"      # tests never run git fetch against the real installer folder
 import http.client
 import json
 import shutil
@@ -68,6 +70,12 @@ class TestWeb(unittest.TestCase):
         st, b = self.req("GET", "/api/usage", h)
         self.assertEqual(json.loads(b)["windows"], {"five_hour": {"pct": 91.5, "resets_at": 99}})
         self.assertEqual(self.req("GET", "/api/usage")[0], 403)
+
+    def test_updates_endpoint_needs_a_token_and_has_a_fixed_shape(self):
+        self.assertEqual(self.req("GET", "/api/updates")[0], 403)
+        st, b = self.req("GET", "/api/updates", {"X-Token": self.tok})
+        self.assertEqual(st, 200)
+        self.assertEqual(set(json.loads(b)), {"team", "installer", "t"})
 
     def test_skill_endpoint_needs_token_and_origin_and_refuses_unknown_names(self):
         h = {"X-Token": self.tok, "Content-Type": "application/json"}
@@ -192,6 +200,19 @@ class TestPageSource(unittest.TestCase):
         self.assertEqual(len(keys), 3)                                      # every language has every string the page uses
         self.assertEqual(keys[0], keys[1])
         self.assertEqual(keys[0], keys[2])
+
+    def test_bell_texts_exist_in_every_language(self):
+        import re
+        blk = self.html[self.html.index("const NT = {"):self.html.index("let upd =")]
+        parts = re.split(r"^    (en|vi|ja): \{", blk, flags=re.M)[1:]
+        langs = dict(zip(parts[::2], parts[1::2]))
+        self.assertEqual(sorted(langs), ["en", "ja", "vi"])
+        keys = {l: set(re.findall(r"(\w+): \"", t)) for l, t in langs.items()}
+        self.assertEqual(keys["en"], keys["vi"])
+        self.assertEqual(keys["en"], keys["ja"])
+        for l, t in langs.items():
+            self.assertIn("{a}", t, l)
+            self.assertIn("{n}", t, l)
 
     def test_skill_editor_texts_exist_in_every_language(self):
         import re

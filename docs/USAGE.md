@@ -34,6 +34,7 @@ Claude Code vẫn hỏi bạn trước khi làm nhiều việc (chạy lệnh, g
 | Thành phần | Dùng để |
 |---|---|
 | **Chat với team** | Gõ yêu cầu cho Team Lead (Enter để gửi, Shift+Enter xuống dòng). Tin dài được rút gọn, có nút "Xem thêm" |
+| **Chuông thông báo** (bên trái nút 3D) | Có chấm đỏ khi có **bản team mới** (bộ cài nhớ có build khác bản đang chạy) hoặc **bộ cài có thay đổi mới** (thư mục bộ cài là git và đang tụt so với kho mã). Bấm chuông để xem cách cập nhật. Trang chỉ báo, không tự cập nhật; kiểm tra kho mã (`git fetch`, tối đa 30 phút một lần) tắt bằng `AGENT_TEAM_NO_UPDATE_CHECK=1` |
 | **Văn phòng 3D / 2D** (nút 3D, 2D ở trên) | Xem team làm việc. 3D: kéo để xoay, cuộn để phóng to, bấm vào một người để xem thẻ thông tin. 2D: sơ đồ nhìn từ trên xuống, cùng dữ liệu |
 | **Sự kiện thật** | Bảng các lệnh team thực sự đã chạy (không có nội dung file hay kết quả lệnh) |
 | **Thanh thời gian** | Kéo lùi để xem lại team đã làm gì; nút **Trực tiếp** quay về hiện tại |

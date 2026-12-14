@@ -41,6 +41,7 @@ sys.path.insert(0, str(config.ROOT / "scripts"))
 import team_memory  # noqa: E402
 import mcp_broker  # noqa: E402
 import team_dispatch  # noqa: E402
+import updates  # noqa: E402
 
 
 def _cmdline(pid: int) -> str:
@@ -219,6 +220,10 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 if not self._authorized():
                     return self._deny()
                 self._json(usage_state(chat_dir or chat.box()))
+            elif path == "/api/updates":
+                if not self._authorized():
+                    return self._deny()
+                self._json(updates.state())
             elif path == "/api/memory":
                 if not self._authorized():
                     return self._deny()
