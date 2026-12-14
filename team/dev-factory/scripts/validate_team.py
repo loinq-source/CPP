@@ -161,6 +161,11 @@ def validate_settings(root: Path, rep: Report) -> None:
               "SETTINGS_BYPASS", "no blanket Bash allow and no bypassPermissions", rel)
     rep.check(not any(a.startswith(("Read(//", "Edit(//", "Write(//")) for a in (perms.get("allow") or [])),
               "SETTINGS_ALLOW_ABS", "allow rules must stay inside the project (no // absolute paths)", rel)
+    sl = s.get("statusLine")
+    if sl is not None:
+        mt = re.search(r"\.claude/hooks/([A-Za-z0-9_]+\.py)", str((sl or {}).get("command", "")))
+        rep.check(mt is not None and (root / ".claude" / "hooks" / mt.group(1)).is_file(), "SETTINGS_STATUSLINE",
+                  "statusLine command must run a script in .claude/hooks", rel)
     hooks = s.get("hooks") or {}
     for ev in ("PreToolUse", "TaskCompleted", "TeammateIdle"):
         rep.check(bool(hooks.get(ev)), "SETTINGS_HOOKS", f"hooks.{ev} missing", rel)

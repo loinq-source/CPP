@@ -53,6 +53,60 @@ class TestWeb(unittest.TestCase):
             self.assertEqual(self.req(m, f"/api/events?t={self.tok}")[0], 405, m)
 
 
+    def restart(self, origin=True, tok=None):
+        h = {"X-Token": tok or self.tok, "Content-Type": "application/json"}
+        if origin:
+            h["Origin"] = f"http://127.0.0.1:{self.port}"
+        return self.req("POST", "/api/restart", h, b"{}")
+
+    def test_usage_endpoint_reads_what_the_status_line_wrote(self):
+        h = {"X-Token": self.tok}
+        st, b = self.req("GET", "/api/usage", h)
+        self.assertEqual((st, json.loads(b)["windows"]), (200, {}))
+        self.chat_dir.mkdir(parents=True, exist_ok=True)
+        (self.chat_dir / "usage.json").write_text(json.dumps({"t": 5, "windows": {"five_hour": {"pct": 91.5, "resets_at": 99}, "x": {"pct": 1, "resets_at": 1}}}))
+        st, b = self.req("GET", "/api/usage", h)
+        self.assertEqual(json.loads(b)["windows"], {"five_hour": {"pct": 91.5, "resets_at": 99}})
+        self.assertEqual(self.req("GET", "/api/usage")[0], 403)
+
+    def test_restart_needs_token_and_origin(self):
+        self.assertEqual(self.restart(origin=False)[0], 403)
+        self.assertEqual(self.restart(tok="wrong")[0], 403)
+
+    def test_restart_refuses_when_not_started_by_run_team(self):
+        self.assertEqual(self.restart()[0], 409)                      # no shell.pid
+        self.chat_dir.mkdir(parents=True, exist_ok=True)
+        (self.chat_dir / "shell.pid").write_text("1")                  # pid 1 is never accepted
+        self.assertEqual(self.restart()[0], 409)
+        self.assertFalse((self.chat_dir / "restart").exists())
+
+    @unittest.skipIf(sys.platform == "win32", "needs pgrep/ps")
+    def test_restart_stops_only_the_claude_child_of_the_run_team_shell(self):
+        import os, subprocess, time
+        self.chat_dir.mkdir(parents=True, exist_ok=True)
+        fake = self.tmp / "run-team.sh"
+        claude = self.tmp / "claude"
+        claude.write_text("#!/bin/bash\nsleep 30\n")
+        other = self.tmp / "helper.sh"
+        other.write_text("#!/bin/bash\nsleep 30\n")
+        fake.write_text(f"#!/bin/bash\n{other} &\n{claude}\n")
+        for f in (fake, claude, other):
+            f.chmod(0o755)
+        shell = subprocess.Popen(["bash", str(fake)])
+        try:
+            (self.chat_dir / "shell.pid").write_text(str(shell.pid))
+            time.sleep(1)
+            st, body = self.restart()
+            self.assertEqual(st, 200, body)
+            self.assertEqual(json.loads(body)["restarting"], 1)
+            self.assertTrue((self.chat_dir / "restart").exists())
+            shell.wait(timeout=10)                                     # the claude child ended, so the shell ended
+            kids = subprocess.run(["pgrep", "-f", str(other)], capture_output=True, text=True).stdout.split()
+            self.assertTrue(kids, "the helper (not claude) must not be signalled")
+        finally:
+            subprocess.run(["pkill", "-f", str(other)])
+            shell.kill() if shell.poll() is None else None
+
     def say(self, text, origin=True, tok=None):
         h = {"X-Token": tok or self.tok, "Content-Type": "application/json"}
         if origin:

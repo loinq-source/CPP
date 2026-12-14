@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Localhost page for a running Factory session: live events + the team chat. Stdlib only.
 Security: binds 127.0.0.1 only, per-run random token (header or ?t=), Host check, Origin check (POST requires a matching Origin),
-GET everywhere except two writes: POST /api/chat {"text"} puts a message in the team chat (<= 4000 chars), and
+GET everywhere (incl. /api/usage: plan usage percent + reset time) except two writes: POST /api/chat {"text"} puts a message in the team chat (<= 4000 chars), and
 POST /api/config switches one Skill / MCP server of one agent on or off (names must exist; see config.py), and
 POST /api/lang {"lang": "vi"|"en"|"ja"} switches the team language, and
+POST /api/restart restarts the Lead's Claude Code session (only the `claude` child of the run-team.sh shell that started this page; run-team.sh then
+starts a fresh one; nothing else is signalled), and
 POST /api/mcp {"action": "connect"|"toggle"|"disconnect", "server"} connects, switches or removes one MCP server of the vetted catalog
 (only for the roles it fits; no value or credential is ever read or written). Nothing else is writable.
 Reads only $AGENT_TEAM_LOG_DIR/tool-audit.jsonl (already redacted: no content, no arguments) and the chat log.
@@ -13,7 +15,11 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import shutil
+import signal
+import subprocess
 import sys
+import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -32,6 +38,62 @@ sys.path.insert(0, str(config.ROOT / "scripts"))
 import team_memory  # noqa: E402
 import mcp_broker  # noqa: E402
 import team_dispatch  # noqa: E402
+
+
+def _cmdline(pid: int) -> str:
+    try:
+        return subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def _is_claude(cmd: str) -> bool:
+    parts = cmd.split()[:2]
+    return any(Path(x).name.lower().startswith("claude") for x in parts) and "server.py" not in cmd
+
+
+def restart_lead(chat_dir: Path) -> tuple[int, dict]:
+    """Ask run-team.sh to start the Lead's Claude Code session again. Only a process that is (1) a direct child of the shell whose pid
+    run-team.sh wrote to shell.pid, (2) that shell really being run-team.sh, and (3) named claude, is stopped (SIGTERM, SIGKILL after 8 s).
+    The flag file `restart` tells run-team.sh to launch a fresh session instead of ending."""
+    if os.name == "nt" or not shutil.which("pgrep") or not shutil.which("ps"):
+        return 501, {"error": "not supported on this system"}
+    try:
+        shell = int((chat_dir / "shell.pid").read_text().strip())
+    except (OSError, ValueError):
+        return 409, {"error": "the team was not started by run-team.sh"}
+    if shell <= 1 or "run-team" not in _cmdline(shell):
+        return 409, {"error": "the team shell is not running"}
+    kids = subprocess.run(["pgrep", "-P", str(shell)], capture_output=True, text=True, timeout=5).stdout.split()
+    targets = [int(k) for k in kids if k.isdigit() and int(k) != os.getpid() and _is_claude(_cmdline(int(k)))]
+    if not targets:
+        return 409, {"error": "no running Claude Code session found"}
+    (chat_dir / "restart").write_text("1")
+    for pid in targets:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            continue
+
+        def _kill(pid=pid):
+            if _is_claude(_cmdline(pid)):
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except OSError:
+                    pass
+        threading.Timer(8.0, _kill).start()
+    return 200, {"ok": True, "restarting": len(targets)}
+
+
+def usage_state(b: Path) -> dict:
+    """Plan usage written by .claude/hooks/usage_watch.py (percent + reset time per window); {} when Claude Code gave none."""
+    try:
+        d = json.loads((b / "usage.json").read_text(encoding="utf-8"))
+        w = {k: {"pct": float(v["pct"]), "resets_at": int(v["resets_at"])} for k, v in (d.get("windows") or {}).items()
+             if k in ("five_hour", "seven_day")}
+        return {"t": int(d.get("t") or 0), "windows": w}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {"t": 0, "windows": {}}
 
 
 def memory_summary() -> dict:
@@ -143,6 +205,10 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 if not self._authorized():
                     return self._deny()
                 self._json(team_dispatch.status(chat_dir or chat.box()))
+            elif path == "/api/usage":
+                if not self._authorized():
+                    return self._deny()
+                self._json(usage_state(chat_dir or chat.box()))
             elif path == "/api/memory":
                 if not self._authorized():
                     return self._deny()
@@ -165,12 +231,15 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 n = 0
             raw = self.rfile.read(min(n, 1 << 20)) if n else b""
             route = urlparse(self.path).path
-            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp"):
+            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart"):
                 return self._deny(405, "read-only")
             if not self._authorized(need_origin=True):
                 return self._deny()
             if not 0 < n <= MAX_BODY:
                 return self._deny(413, "bad size")
+            if route == "/api/restart":
+                code, body = restart_lead(chat_dir or chat.box())
+                return self._json(body) if code == 200 else self._deny(code, body["error"])
             if route == "/api/lang":
                 try:
                     ok = chat.set_lang(json.loads(raw).get("lang"), chat_dir)

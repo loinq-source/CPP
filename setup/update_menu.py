@@ -77,6 +77,7 @@ def factory_state(home: Path | None = None) -> str | None:
 def open_factory(workspace: str | None, **kw) -> int:
     """Open the team. The Manager asks the one question (may this team access the whole computer? Enter = yes) when the team is not READY;
     nothing is asked here."""
+    refresh_manager(kw.get("home"), kw.get("out", print))   # an old installed Manager would run old logic (e.g. refuse an older project copy)
     return call(["start", "dev-factory", *(["--workspace", workspace] if workspace else [])], kw.get("home"), kw.get("out", print))
 
 

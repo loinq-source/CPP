@@ -2,6 +2,11 @@
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
   },
+  "statusLine": {
+    "type": "command",
+    "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/usage_watch.py\"",
+    "refreshInterval": 30
+  },
   "permissions": {
     "allow": [
       "Edit(./results/**)",

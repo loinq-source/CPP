@@ -18,6 +18,38 @@ TEAM_DIR_NAME = "dev-factory"
 SKIP_COPY = {".git", "__pycache__", "node_modules", ".venv"}
 
 
+def _restore_from_release(rdir: Path, dst: Path, ws: Path, ent_files: dict, stale: list) -> None:
+    """The project folder is an older (or edited) copy of the verified release: bring the release's own files back.
+    Every file that is replaced is first copied to <workspace>/.dev-factory-backup-<time>/ (never deleted). Files that
+    are not part of the release (results/, .chat/, your notes) are not touched. The release itself is verified first."""
+    for rel in stale:
+        src = rdir / rel
+        if not src.is_file() or sha256_file(src) != ent_files[rel]:
+            raise InstallError("RELEASE_MODIFIED", f"release file changed or missing: {rel}; run repair")
+        walk, linked = dst, False
+        for part in Path(rel).parts:
+            walk = walk / part
+            linked = linked or walk.is_symlink()
+        if linked:
+            raise InstallError("TEAM_DIR_INVALID", f"{dst / rel} is a link; move the folder away or use a different workspace")
+    bak = ws / (".dev-factory-backup-" + now_iso().replace(":", "").replace("-", "")[:15])
+    for rel in stale:
+        target = dst / rel
+        if target.is_file():
+            b = bak / rel
+            b.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(target, b)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_name(target.name + ".new")
+        shutil.copyfile(rdir / rel, tmp)
+        try:
+            shutil.copymode(rdir / rel, tmp)
+        except OSError:
+            pass
+        os.replace(tmp, target)
+    print(f"Updated {len(stale)} team file(s) in {dst} to the installed release; the old ones are in {bak}", file=__import__("sys").stderr)
+
+
 def materialize_team(rdir: Path, ws: Path, ent_files: dict) -> Path:
     """Bring the verified release into the approved workspace as a project folder (CCP style).
     Never overwrites: an existing folder is reused only if its critical files equal the release."""
@@ -25,10 +57,10 @@ def materialize_team(rdir: Path, ws: Path, ent_files: dict) -> Path:
     if dst.exists():
         if dst.is_symlink() or not dst.is_dir():
             raise InstallError("TEAM_DIR_INVALID", f"{dst} is not a plain directory")
-        for rel in CRITICAL:
-            f = dst / rel
-            if not f.is_file() or sha256_file(f) != ent_files[rel]:
-                raise InstallError("TEAM_DIR_MODIFIED", f"{dst} differs from the release ({rel}); move it away or use a different workspace")
+        stale = [rel for rel, h in ent_files.items()
+                 if not (dst / rel).is_file() or (dst / rel).is_symlink() or sha256_file(dst / rel) != h]
+        if stale:
+            _restore_from_release(rdir, dst, ws, ent_files, stale)
         return dst
     tmp = ws / f".{TEAM_DIR_NAME}.copying"
     if tmp.exists():

@@ -529,6 +529,25 @@ class TestLaunchAndPolicy(Base):
         sess = list((self.paths.data / "sessions").glob("*.json"))
         self.assertEqual(json.loads(sess[0].read_text(encoding="utf-8"))["state"], "STOPPED")
 
+    def test_old_project_copy_is_brought_up_to_the_release_with_a_backup(self):
+        self.install()
+        ws = self.home / "proj"
+        ws.mkdir()
+        class P:
+            def wait(self): return 0
+        run = lambda: start_factory(self.home, ws, runner=lambda c, e, cwd: P(), environ={})
+        self.assertEqual(run(), 0)
+        team = ws / "dev-factory"
+        good = (team / "run-team.sh").read_text(encoding="utf-8")
+        (team / "run-team.sh").write_text("old copy", encoding="utf-8")
+        (team / "results").mkdir(exist_ok=True)
+        (team / "results" / "mine.md").write_text("keep", encoding="utf-8")
+        self.assertEqual(run(), 0)                                   # no TEAM_DIR_MODIFIED any more
+        self.assertEqual((team / "run-team.sh").read_text(encoding="utf-8"), good)
+        self.assertEqual((team / "results" / "mine.md").read_text(encoding="utf-8"), "keep")
+        baks = list(ws.glob(".dev-factory-backup-*/run-team.sh"))
+        self.assertEqual([b.read_text(encoding="utf-8") for b in baks], ["old copy"])
+
     def test_trial_runs_when_not_ready_without_token_and_keeps_state(self):
         r = self.install(checks=chk("BLOCKED"))
         self.assertNotEqual(r["state"], "READY")

@@ -103,17 +103,15 @@ if [ "$CMD" = "voice-vi" ]; then
   # versions report their use to Microsoft. Installed in the Manager's models folder, removed on purge.
   VHOME="${AGENT_TEAM_VOICE_HOME:-$HOME/.claude/agent-team/teams/dev-factory/models/voice-vi}"
   VPY="$(pick_voice_python)" || VPY=""
-  PYPKG=""; PYINST=""
   if [ -z "$VPY" ]; then
-    # No suitable Python: the newest one onnxruntime supports (3.13) is installed together with the voice, after the one question below.
-    if command -v brew >/dev/null 2>&1; then PYPKG="Python 3.13 (Homebrew: python@3.13)"; PYINST="brew install python@3.13"
-    elif command -v winget >/dev/null 2>&1; then PYPKG="Python 3.13 (winget: Python.Python.3.13)"; PYINST="winget install -e --id Python.Python.3.13 --accept-package-agreements --accept-source-agreements"
-    else
-      err "ERROR: the Vietnamese voice needs Python 3.10 to 3.13 and no installer (Homebrew/winget) was found. Install Python 3.13 from python.org, or set AGENT_TEAM_PYTHON. Nothing was downloaded." "LỖI: giọng tiếng Việt cần Python 3.10 đến 3.13 mà máy không có Homebrew/winget để tự cài. Hãy cài Python 3.13 từ python.org hoặc đặt AGENT_TEAM_PYTHON. Chưa tải gì cả." "エラー: ベトナム語の音声には Python 3.10〜3.13 が必要ですが、Homebrew/winget が見つかりません。python.org から Python 3.13 を入れるか AGENT_TEAM_PYTHON を設定してください。何もダウンロードしていません。"; exit 21
-    fi
+    # No suitable Python (3.10-3.13): get Python 3.12 with uv, kept inside $VHOME (no sudo, no Homebrew, works on Intel Macs).
+    BOOT="$(command -v python3 || command -v python || true)"
+    [ -n "$BOOT" ] || { err "ERROR: no Python found to start from. Install Python 3.12 from python.org, or set AGENT_TEAM_PYTHON. Nothing was downloaded." "LỖI: máy chưa có Python nào để bắt đầu. Cài Python 3.12 từ python.org hoặc đặt AGENT_TEAM_PYTHON. Chưa tải gì cả." "エラー: 起点となる Python がありません。python.org から Python 3.12 を入れるか AGENT_TEAM_PYTHON を設定してください。何もダウンロードしていません。"; exit 21; }
   fi
   say "This will download and install, into $VHOME:" "Sẽ tải và cài vào $VHOME:" "次をダウンロードして $VHOME にインストールします:"
-  [ -z "$VPY" ] && say "  - ${PYPKG} (this computer's Python is too new for the voice engine)" "  - ${PYPKG} (Python hiện có của máy quá mới so với giọng nói)" "  - ${PYPKG}（この PC の Python は音声エンジンには新しすぎます）"
+  [ -z "$VPY" ] && say "  - Python 3.12 (this computer's Python is too new for the voice engine): the small tool uv (PyPI), then Python 3.12 from the python-build-standalone project on GitHub, kept in $VHOME" \
+      "  - Python 3.12 (Python hiện có của máy quá mới so với giọng nói): công cụ nhỏ uv (từ PyPI), rồi Python 3.12 của dự án python-build-standalone trên GitHub, đặt trong $VHOME" \
+      "  - Python 3.12（この PC の Python は音声エンジンには新しすぎます）: 小さなツール uv（PyPI）と GitHub の python-build-standalone の Python 3.12 を $VHOME に置きます"
   say "  - Python packages vieneu==3.8.7 and onnxruntime==1.23.2 (and their dependencies) from PyPI" \
       "  - các gói Python vieneu==3.8.7 và onnxruntime==1.23.2 (cùng phụ thuộc) từ PyPI" \
       "  - Python パッケージ vieneu==3.8.7 と onnxruntime==1.23.2（依存を含む）を PyPI から"
@@ -127,17 +125,17 @@ if [ "$CMD" = "voice-vi" ]; then
   read -r reply || reply=""
   case "$reply" in y|Y|yes|YES|c|C|co|có) ;; *) say "Cancelled. Nothing was downloaded." "Đã hủy. Chưa tải gì cả." "キャンセルしました。何もダウンロードしていません。"; exit 1 ;; esac
   if [ -z "$VPY" ]; then
-    $PYINST || { err "ERROR: could not install Python 3.13." "LỖI: không cài được Python 3.13." "エラー: Python 3.13 をインストールできませんでした。"; exit 22; }
-    hash -r 2>/dev/null
-    for c in "$(brew --prefix python@3.13 2>/dev/null)/bin/python3.13" python3.13; do
-      [ -x "$c" ] || command -v "$c" >/dev/null 2>&1 && { VPY="$c"; break; }
-    done
-    [ -n "$VPY" ] || VPY="$(pick_voice_python)" || { err "ERROR: Python 3.13 was installed but not found; open a new terminal and run voice-vi again." "LỖI: đã cài Python 3.13 nhưng chưa tìm thấy; mở terminal mới rồi chạy lại voice-vi." "エラー: Python 3.13 を入れましたが見つかりません。新しいターミナルで再実行してください。"; exit 22; }
+    mkdir -p "$VHOME/pybase"
+    UVENV="$VHOME/pybase/uvenv"
+    "$BOOT" -m venv "$UVENV" && "$UVENV/bin/python" -m pip install --quiet uv 2>/dev/null || "$UVENV/Scripts/python.exe" -m pip install --quiet uv
+    UVBIN="$UVENV/bin/uv"; [ -x "$UVBIN" ] || UVBIN="$UVENV/Scripts/uv.exe"
+    export UV_PYTHON_INSTALL_DIR="$VHOME/pybase/python"
+    "$UVBIN" python install --no-bin 3.12 && VPY="$("$UVBIN" python find --managed-python 3.12)" && [ -n "$VPY" ] || { err "ERROR: could not get Python 3.12. Install it yourself (python.org) or set AGENT_TEAM_PYTHON, then run voice-vi again." "LỖI: không lấy được Python 3.12. Hãy tự cài (python.org) hoặc đặt AGENT_TEAM_PYTHON rồi chạy lại voice-vi." "エラー: Python 3.12 を取得できませんでした。自分でインストールするか AGENT_TEAM_PYTHON を設定して再実行してください。"; exit 22; }
   fi
   mkdir -p "$VHOME"
   "$VPY" -m venv "$VHOME/venv"
   VENVPY="$VHOME/venv/bin/python"; [ -x "$VENVPY" ] || VENVPY="$VHOME/venv/Scripts/python.exe"
-  "$VENVPY" -m pip install --quiet vieneu==3.8.7 onnxruntime==1.23.2
+  "$VENVPY" -m pip install --quiet --only-binary :all: vieneu==3.8.7 onnxruntime==1.23.2
   AGENT_TEAM_VOICE_HOME="$VHOME" HF_HOME="$VHOME/models" HF_HUB_DISABLE_TELEMETRY=1 "$VENVPY" "$HERE/voice/voice_vi.py" download
   date -u +%FT%TZ > "$VHOME/installed.txt"
   say "Vietnamese voices are installed." "Đã có giọng tiếng Việt." "ベトナム語の音声を使えます。"
@@ -222,6 +220,8 @@ mkdir -p "$AGENT_TEAM_LOG_DIR"
 
 # Team chat + live page on localhost (loopback only, per-run token). The lead waits for what you type there.
 "$PY" web/chat.py reset
+printf '%s' "$$" > .chat/shell.pid      # the page's restart button finds the Claude session through this shell
+rm -f .chat/restart
 CHAT_PY="$PY" "$PY" -c 'import json, os; print(json.dumps({"mcpServers": {"chat": {"command": os.environ["CHAT_PY"], "args": ["web/chat.py", "mcp"]}}}))' > .chat/mcp.json
 [ -f scripts/mcp_broker.py ] && "$PY" scripts/mcp_broker.py merge-config .chat/mcp.json > /dev/null 2>&1 || true   # MCP servers the Lead approved and the user connected (role-scoped by guard_mcp.py)
 "$PY" web/server.py --open > .chat/web.log 2>&1 &
@@ -242,7 +242,16 @@ fi
 # Interactive Claude Code only (native agent teams do not work with -p / the SDK). No bypass flags, ever.
 # The terminal opens Claude Code and it starts the lead by itself: the first prompt is the /run-team skill.
 [ "${#args[@]}" -gt 0 ] || args=("/run-team")
-claude --permission-mode default --settings .claude/team.settings.json \
-  --strict-mcp-config --mcp-config .chat/mcp.json \
-  --append-system-prompt "You are the lead of the DEV Factory team described in CLAUDE.md. Always speak ${SPEAK}; write files in English." \
-  "${args[@]}"
+rc=0
+while :; do
+  claude --permission-mode default --settings .claude/team.settings.json \
+    --strict-mcp-config --mcp-config .chat/mcp.json \
+    --append-system-prompt "You are the lead of the DEV Factory team described in CLAUDE.md. Always speak ${SPEAK}; write files in English." \
+    "${args[@]}" || rc=$?
+  # The page's "Restart team" button leaves a flag and stops this Claude session: start a fresh one (same page, same chat).
+  [ -f .chat/restart ] || break
+  rm -f .chat/restart
+  rc=0
+  say "Restarting the team..." "Đang khởi động lại team..." "チームを再起動しています..."
+done
+exit "$rc"

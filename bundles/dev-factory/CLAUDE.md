@@ -40,6 +40,10 @@ Read first: `context/security.md`, `context/deletion.md`, `context/reporting.md`
 - You decide: `python3 scripts/mcp_broker.py approve --agent <id> --server <mcp>` (only you can approve, reject, revoke or confirm `connected`). The team installs nothing: `connect` prints the steps the user runs; the user creates any credential and never pastes it in the chat.
 - The hook `guard_mcp.py` blocks an MCP call that is not approved for that teammate or does not fit its role, even if the server is connected.
 
+## Usage limits (Claude plan)
+- The status line hook posts the Lead's notices in the team chat by itself when the 5-hour or 7-day limit passes 80%, 95% and 100%, with the time it comes back; the page shows the same as a "usage" pill. Do not repeat them every turn.
+- If you hit a usage or rate limit yourself, or the user asks, read `.chat/usage.json` (percent and `resets_at` in epoch seconds, per window) and tell the user in the team language: how much is left and the local time it resets. Save the state of the work in `results/` first when you still can. Never invent a number: no file means no data.
+
 ## How we work together
 - **Report:** when done, tell the lead the result, the evidence and what is still missing.
 - **Inform:** when you find something that affects a teammate, message them directly at once.
