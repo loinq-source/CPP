@@ -36,7 +36,30 @@ function Find-Python {
     return $null
 }
 
+# A Python >= 3.10 already on this computer is used as it is. Only when there is none, the latest stable Python is installed ONCE for this user
+# (winget, --scope user: no administrator rights) after one question.
+function Install-LatestPython {
+    [Console]::Error.WriteLine('No Python >= 3.10 found on this computer. / May chua co Python tu 3.10 tro len.')
+    $winget = Get-Command winget -ErrorAction SilentlyContinue
+    if (-not $winget -or [Console]::IsInputRedirected) {
+        [Console]::Error.WriteLine('Install the latest Python from python.org (or run this in a terminal with winget), then re-run.')
+        return $false
+    }
+    $ids = @(& winget search --id Python.Python.3 --source winget --accept-source-agreements 2>$null | Select-String -Pattern 'Python\.Python\.3\.(\d+)' -AllMatches |
+        ForEach-Object { $_.Matches } | ForEach-Object { [int]$_.Groups[1].Value } | Sort-Object -Unique -Descending)
+    if (-not $ids) { [Console]::Error.WriteLine('winget did not list a Python package. Install Python from python.org, then re-run.'); return $false }
+    $id = "Python.Python.3.$($ids[0])"
+    Write-Host "The installer can install the latest stable Python for you with winget: $id (for this user only, no administrator rights)."
+    $a = Read-Host 'Download and install now? [y/N]'
+    if ($a -notmatch '^(y|yes|c|co)$') { Write-Host 'Cancelled. Nothing was downloaded.'; return $false }
+    & winget install -e --id $id --scope user --silent --accept-package-agreements --accept-source-agreements
+    if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('winget could not install Python.'); return $false }
+    $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')   # this window sees the new Python
+    return $true
+}
+
 $py = Find-Python
+if (-not $py -and (Install-LatestPython)) { $py = Find-Python }
 if (-not $py) {
     [Console]::Error.WriteLine('ERROR: Python >= 3.10 is required (not found). Install it, then re-run.')
     exit 21

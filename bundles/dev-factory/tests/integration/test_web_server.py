@@ -174,8 +174,48 @@ class TestWeb(unittest.TestCase):
         self.assertNotIn("{{NONCE}}", body)
 
     def test_oversized_chat_body_refused(self):
-        self.assertEqual(self.req("POST", "/api/chat", {"X-Token": self.tok, "Origin": f"http://127.0.0.1:{self.port}",
-                                                         }, b"x" * 20000)[0], 413)
+        self.assertEqual(self.req("POST", "/api/config", {"X-Token": self.tok, "Origin": f"http://127.0.0.1:{self.port}",
+                                                           }, b"x" * 20000)[0], 413)
+
+    def attach(self, files, text="", tok=None):
+        return self.req("POST", "/api/chat", {"X-Token": tok or self.tok, "Origin": f"http://127.0.0.1:{self.port}", "Content-Type": "application/json"},
+                        json.dumps({"text": text, "files": files}).encode())
+
+    def test_attachments_are_stored_listed_and_served_safely(self):
+        import base64
+        b = lambda x: base64.b64encode(x).decode()
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 20
+        st, _ = self.attach([{"name": "pic.png", "data": b(png)}, {"name": "../../evil.html", "data": b(b"<script>1</script>")}])   # files alone, no text
+        self.assertEqual(st, 200)
+        m = json.loads(self.req("GET", "/api/chat", {"X-Token": self.tok})[1])["messages"][0]
+        self.assertEqual([f["img"] for f in m["files"]], [True, False])
+        self.assertTrue(m["text"].startswith("📎"))
+        self.assertNotIn("/", m["files"][1]["id"])
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("GET", f"/api/file?id={m['files'][0]['id']}&t={self.tok}"); r = c.getresponse()
+        self.assertEqual((r.status, r.getheader("Content-Type"), r.read()), (200, "image/png", png))
+        c.request("GET", f"/api/file?id={m['files'][1]['id']}&t={self.tok}"); r = c.getresponse(); r.read()
+        self.assertEqual(r.getheader("Content-Type"), "application/octet-stream")          # never rendered as a page
+        self.assertIn("attachment", r.getheader("Content-Disposition"))
+        self.assertEqual(self.req("GET", f"/api/file?id={m['files'][0]['id']}&t=bad")[0], 403)
+        self.assertEqual(self.req("GET", f"/api/file?id=../chat.jsonl&t={self.tok}")[0], 404)
+        self.assertIn("img-src 'self'", self._csp())
+
+    def _csp(self):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("GET", f"/?t={self.tok}")
+        r = c.getresponse(); r.read()
+        return r.getheader("Content-Security-Policy")
+
+    def test_bad_attachments_refused_and_nothing_kept(self):
+        import base64
+        ok = base64.b64encode(b"hello").decode()
+        self.assertEqual(self.attach([{"name": "a.txt", "data": "***"}], "x")[0], 400)                       # not base64
+        self.assertEqual(self.attach([{"name": "a.txt", "data": ok}] * 6, "x")[0], 400)                      # too many
+        self.assertEqual(self.attach([{"name": "big.bin", "data": base64.b64encode(b"0" * (8 * 1024 * 1024 + 1)).decode()}], "x")[0], 400)
+        self.assertEqual(self.attach([{"name": "a.txt", "data": ok}], tok="wrong")[0], 403)
+        self.assertEqual(list((self.chat_dir / "files").glob("*")) if (self.chat_dir / "files").exists() else [], [])
+        self.assertEqual(json.loads(self.req("GET", "/api/chat", {"X-Token": self.tok})[1])["messages"], [])
 
     def test_no_events_means_empty_not_fake(self):
         st, body = self.req("GET", "/api/events", {"X-Token": self.tok})
@@ -208,7 +248,7 @@ class TestPageSource(unittest.TestCase):
 
     def test_features_present_in_the_page(self):
         for needle in ('id="cv"', 'id="vw"', 'id="lg"', 'id="cfgbtn"', 'id="vc"', "function voiceTick", "function keyPoints", "Sếp tổng", "社長", "/api/roster", "function applyRoster", "/api/memory", "id=\"p4\"", "openMsgs", "className = \"more\"", "speechSynthesis", 'id="tg"', "function draw2d", "function drawView", "function drawLang", "function drawCfg",
-                       '"/api/chat"', '"/api/config"', '"/api/lang"', '"/api/mcp"', '"/api/events"', 'id="tlr"', 'id="tll"', "function drawTl"):
+                       '"/api/chat"', '"/api/config"', '"/api/lang"', '"/api/mcp"', '"/api/events"', 'id="tlr"', 'id="tll"', "function drawTl", 'id="att"', "function addFiles", "/api/file"):
             self.assertIn(needle, self.html, needle)
         import re
         keys = [set(re.findall(r"(\w+):\"", line)) for line in self.html.splitlines() if re.match(r"  (en|vi|ja): \{", line)]

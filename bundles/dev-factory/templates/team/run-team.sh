@@ -118,6 +118,10 @@ if [ "$CMD" = "voice-vi" ]; then
   # Vietnamese voices (VieNeu-TTS) run on this computer. Pinned versions; onnxruntime 1.23.2 because later
   # versions report their use to Microsoft. Installed in the Manager's models folder, removed on purge.
   VHOME="${AGENT_TEAM_VOICE_HOME:-$(voice_home voice-vi)}"
+  if [ -f "$VHOME/installed.txt" ] && { [ -x "$VHOME/venv/bin/python" ] || [ -f "$VHOME/venv/Scripts/python.exe" ]; }; then
+    say "The Vietnamese voices are already installed on this computer; nothing to download." "Giọng tiếng Việt đã được cài sẵn trên máy này; không cần tải lại." "ベトナム語の音声はすでにインストール済みです。ダウンロードは不要です。"
+    exit 0
+  fi
   VPY="$(pick_voice_python)" || VPY=""
   if [ -z "$VPY" ]; then
     # No suitable Python (3.10-3.13): get Python 3.12 with uv, kept inside $VHOME (no sudo, no Homebrew, works on Intel Macs).

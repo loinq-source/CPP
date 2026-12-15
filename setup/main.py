@@ -25,8 +25,8 @@ def main(inp=input, out=print, home: Path | None = None, install_only: bool = Fa
     if install_only:   # install.sh / install.ps1: go straight to the install preview, no management menu
         r = install_menu.run(ROOT, locale, S, inp, out, home)
         return 0 if r is not None else 1
-    if home is None and not install_only and os.environ.get("AGENT_TEAM_NO_DIALOG") != "1":
-        if not update_menu.confirm_claude_folder(S, inp, out):
+    if home is None and not install_only:        # a real run: find (or create) ~/.claude by itself, nothing to choose
+        if not update_menu.ensure_claude_folder(S, out):
             out(S["cancelled"])
             return 1
     while True:

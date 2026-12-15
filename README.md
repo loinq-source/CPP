@@ -17,7 +17,7 @@ Xem phiên bản đang cài trên máy: `~/.claude/agent-team/manager/bin/agent-
 
 ## Yêu cầu
 
-- macOS, **Python ≥ 3.10**, `bash`, Git.
+- macOS, `bash`, Git. **Python ≥ 3.10**: nếu máy đã có thì dùng luôn; nếu chưa có, bộ cài hỏi một lần rồi tự tải Python ổn định mới nhất (macOS/Linux: vào `~/.local/share/agent-team/python` bằng `uv`, không cần sudo; Windows: `winget --scope user`). Giọng nói: đã cài rồi thì không tải lại, chưa có mới tải (hỏi xác nhận một lần).
 - Claude Code đã cài và đăng nhập (kiểm tra: `claude auth status`).
 - Không cần `sudo`. Bộ cài không sửa `~/.claude/settings.json`, `CLAUDE.md` hay Agent/Skill có sẵn của bạn.
 
@@ -29,7 +29,7 @@ cd CPP
 ./install.sh                             # mở menu cài đặt
 ```
 
-Trong menu: chọn ngôn ngữ (VI / EN / JA), chọn thư mục `.claude` của bạn khi cửa sổ hiện ra, rồi chọn **`[1] Cài DEV Team`**. Cài đặt chạy luôn, không hỏi thêm. Muốn cài thẳng không qua menu: `./install.sh --install`.
+Trong menu: chọn ngôn ngữ (VI / EN / JA), bộ cài tự tìm thư mục `.claude` của bạn (đã có thì dùng luôn, chưa có thì tự tạo thư mục gốc, không phải chọn), rồi chọn **`[1] Cài DEV Team`**. Cài đặt chạy luôn, không hỏi thêm. Muốn cài thẳng không qua menu: `./install.sh --install`.
 
 Bộ cài đặt mọi thứ vào `~/.claude/agent-team/` và đặt một shortcut **RunTeam** ra Desktop. Cuối bước cài, bộ cài còn **thiết lập giọng nói** theo ngôn ngữ bạn đã chọn (tùy chọn, bỏ qua được): tiếng Việt/Anh tải giọng đọc sau khi hỏi xác nhận một lần; tiếng Nhật kiểm tra VOICEVOX bạn đang chạy. Gói cài (`bundles/`) đã có sẵn trong repo nên không cần dựng thêm. Nếu `./install.sh` báo `permission denied`, chạy `bash install.sh`.
 

@@ -148,20 +148,24 @@ def remove_installer(root: Path, out=print, inp=input, home: Path | None = None,
     return 0
 
 
-def confirm_claude_folder(S: dict, inp=input, out=print, home: Path | None = None, picker=None) -> bool:
-    """The user opens a folder window and selects the folder named .claude (the window starts in their home folder).
-    It must be the .claude of THIS user, because the Manager and the team are installed under it. Nothing is written here."""
-    from manager.cli import pick_folder
+def ensure_claude_folder(S: dict, out=print, home: Path | None = None) -> bool:
+    """Finds the user's .claude folder by itself (no window, no question): it is always <home>/.claude, because the Manager and the team are
+    installed under it. Already there: it is used as it is. Not there yet (Claude Code never ran): the empty base folder is created.
+    Refused, with the reason, when the target is unsafe (a symlink, CLAUDE_CONFIG_DIR pointing elsewhere, a file named .claude...)."""
+    from manager.security import check_install_target
+    from manager.utils import ManagerError
     mine = (home or Path.home()).resolve()
-    pick = picker or pick_folder
-    for _ in range(3):
-        out(S["claude_pick"].format(path=str(mine)))
-        got = pick(S["claude_pick_title"], str(mine))
-        if got is None:
-            out(S["claude_pick_nodialog"].format(path=str(mine / ".claude")))
-            return inp("> ").strip().lower() in ("", "y", "yes", "c", "có")
-        g = Path(got)
-        if g.name == ".claude" and g.resolve().parent == mine:
-            return True
-        out(S["claude_pick_wrong"])
-    return False
+    claude = mine / ".claude"
+    try:
+        check_install_target(mine)
+        if claude.is_dir():
+            out(S["claude_found"].format(path=str(claude)))
+        elif claude.exists():
+            raise ManagerError("CLAUDE_DIR_NOT_DIR", f"{claude} exists and is not a folder")
+        else:
+            claude.mkdir()
+            out(S["claude_created"].format(path=str(claude)))
+    except (ManagerError, OSError) as e:
+        out(S["claude_bad"].format(path=str(claude), reason=getattr(e, "message", None) or str(e)))
+        return False
+    return True

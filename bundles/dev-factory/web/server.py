@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Localhost page for a running Factory session: live events + the team chat. Stdlib only.
 Security: binds 127.0.0.1 only, per-run random token (header or ?t=), Host check, Origin check (POST requires a matching Origin),
-GET everywhere (incl. /api/roster: the cast of the team, /api/usage: plan usage percent + reset time) except two writes: POST /api/chat {"text"} puts a message in the team chat (<= 4000 chars), and
+GET everywhere (incl. /api/roster: the cast of the team, /api/usage: plan usage percent + reset time) except two writes: POST /api/chat {"text", "files": [{"name", "data": base64}]} puts a message in the team chat (<= 4000 chars; up to 5 files of 8 MB, stored in
+<chat dir>/files and served back only by GET /api/file?id=, pictures inline, everything else as a download), and
 POST /api/config switches one Skill / MCP server of one agent on or off (names must exist; see config.py), and
 POST /api/lang {"lang": "vi"|"en"|"ja"} switches the team language, and
 POST /api/skill {"action": "save"|"create", ...} edits a Skill's SKILL.md or adds a new Skill for one member (rules in skills_edit.py: only
@@ -34,6 +35,7 @@ import skills_edit  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_BODY = 16_384
+MAX_CHAT_BODY = 5 * 8 * 1024 * 1024 * 4 // 3 + 65_536      # 5 files of 8 MB in base64 + the text
 MAX_EVENTS = 500
 
 
@@ -218,7 +220,7 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Security-Policy", f"default-src 'none'; script-src 'nonce-{nonce}'; "
-                                 f"style-src 'nonce-{nonce}'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+                                 f"style-src 'nonce-{nonce}'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(body)
@@ -243,6 +245,25 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 if not self._authorized():
                     return self._deny()
                 self._json({"messages": chat.history(chat_dir), "lang": chat.get_lang(chat_dir)})
+            elif path == "/api/file":
+                if not self._authorized():
+                    return self._deny()
+                fid = (parse_qs(urlparse(self.path).query).get("id") or [""])[0]
+                f = chat.file_path(fid, chat_dir)
+                if not f:
+                    return self._deny(404, "not found")
+                ext = f.name.rsplit(".", 1)[-1].lower()
+                body = f.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", chat.IMG_EXT.get(ext, "application/octet-stream"))
+                if ext not in chat.IMG_EXT:
+                    self.send_header("Content-Disposition", 'attachment; filename="' + f.name.split("-", 1)[1] + '"')
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Content-Security-Policy", "default-src 'none'; sandbox")
+                self.send_header("Cache-Control", "private, max-age=3600")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
             elif path == "/api/dispatch":
                 if not self._authorized():
                     return self._deny()
@@ -290,13 +311,14 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 n = max(int(self.headers.get("Content-Length") or 0), 0)
             except ValueError:
                 n = 0
-            raw = self.rfile.read(min(n, 1 << 20)) if n else b""
             route = urlparse(self.path).path
+            cap = MAX_CHAT_BODY if route == "/api/chat" else MAX_BODY
+            raw = self.rfile.read(min(n, cap + 1)) if n else b""
             if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart", "/api/skill"):
                 return self._deny(405, "read-only")
             if not self._authorized(need_origin=True):
                 return self._deny()
-            if not 0 < n <= MAX_BODY:
+            if not 0 < n <= cap:
                 return self._deny(413, "bad size")
             if route == "/api/skill":
                 try:
@@ -329,10 +351,18 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 except (ValueError, config.ConfigError) as e:
                     return self._deny(400, str(e)[:120])
             try:
-                text = json.loads(raw).get("text")
+                req = json.loads(raw)
+                text, up = req.get("text") or "", req.get("files") or []
             except (ValueError, AttributeError):
                 return self._deny(400, "bad request")
-            if not isinstance(text, str) or not chat.post(text, "user", chat_dir):
+            if not isinstance(text, str):
+                return self._deny(400, "bad request")
+            files = chat.save_uploads(up, chat_dir) if up else []
+            if files is None:
+                return self._deny(400, "bad file (max 5 files, 8 MB each)")
+            if not chat.post(text, "user", chat_dir, files=files):
+                for m in files:
+                    (chat_dir / "files" / m["id"]).unlink(missing_ok=True)
                 return self._deny(400, "empty message")
             self._json({"ok": True})
 
