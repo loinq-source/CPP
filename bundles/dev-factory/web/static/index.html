@@ -1251,11 +1251,11 @@ addEventListener("pointerdown", () => { if (voiceOn) vUnlock(); }, true);   // a
 /* A message is spoken sentence by sentence: the first sentence starts playing as soon as it is made while the next is being made, so the wait between two people is about a second. */
 let vChain = Promise.resolve();
 const vBody = (j, i) => JSON.stringify(Object.assign(j.sample ? {sample: 1, who: j.who, lang: j.lg} : {t: j.m.t, from: j.m.from, lang: j.lg}, {part: i}));
-async function vGet(j, i){ for (let k = 0; k < 2; k++){ const r = await fetch("/api/speak", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: vBody(j, i)}).catch(() => null); if (r && r.status !== 500 && r.status !== 502 && r.status !== 503) return r; } return null; }
+async function vGet(j, i){ for (let k = 0; k < 2; k++){ if (k) await new Promise(w => setTimeout(w, 700)); const r = await fetch("/api/speak", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: vBody(j, i)}).catch(() => null); if (r && r.status !== 500 && r.status !== 502 && r.status !== 503 && r.status !== 204) return r; if (k) return r; } return null; }
 function vPush(j){ j.slot = []; j.res = []; const slot = i => j.slot[i] || (j.slot[i] = new Promise(ok => { j.res[i] = ok; }));
   j.get = slot; j.n = 1;
-  vChain = vChain.then(async () => { for (let i = 0; i < j.n && !j.dead; i++){ const r = await vGet(j, i); if (i === 0) j.n = Math.min(3, parseInt(r && r.headers.get("X-Parts")) || 1); slot(i); j.res[i](r); } }).catch(() => {});
-  vq.push(j); while (vq.length > 3){ const d = vq.shift(); d.dead = true; } vNext(); }
+  vChain = vChain.then(async () => { for (let i = 0; i < j.n && !j.dead; i++){ const r = await vGet(j, i); if (i === 0) j.n = Math.min(6, parseInt(r && r.headers.get("X-Parts")) || 1); slot(i); j.res[i](r); } }).catch(() => {});
+  vq.push(j); while (vq.length > 12){ const d = vq.shift(); d.dead = true; } vNext(); }
 async function vNext(){ if (vBusy || !vq.length) return; vBusy = true; const j = vq.shift();
   try { for (let i = 0; i < j.n && voiceOn; i++){ const r = await j.get(i); if (r && r.status === 200 && voiceOn) await vPlay(await r.arrayBuffer()); else if (i === 0) break; } } catch (e) { console.warn("voice engine: no sound for one message"); }   // never switch to the browser's voice while the engine is installed
   vSrc = null; vBusy = false; vNext(); }

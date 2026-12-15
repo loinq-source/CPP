@@ -2,6 +2,7 @@
 
 ## 1.0.0
 
+- Voice reads every message to the end: up to five sentences (about 400 characters) per message, and up to 12 messages may wait their turn before the oldest is dropped (it was 3); a sentence the engine could not make is tried a second time.
 - Voice starts sooner: a message is spoken sentence by sentence (`part` of `POST /api/speak`, `X-Parts` header), so the first sentence plays while the next one is still being made, and the next speaker follows about a second after the previous one.
 - Voice is off every time the page opens; press the Voice button when you want to listen.
 - Voice no longer falls back to the browser's voice when the local engine is installed: if the browser has not yet allowed sound (page opened with Voice already on), the lines wait and the Voice button says to click the page, then they play with the engine voices; a failed request is retried once, and a line that still cannot be made is skipped instead of being read in a different voice.

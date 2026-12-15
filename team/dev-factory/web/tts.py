@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VOICE_DIR = ROOT / "voice"
-MAX_CHARS = 200
+MAX_CHARS = 420
 VI_MALE = {"Phạm Tuyên", "Minh Triết", "Adam", "Quốc Tuấn"}
 VI_FEMALE = {"Trúc Ly", "Thùy Dung", "Ngọc Huyền", "Đoan Trang"}
 SAMPLE = {"vi": "Giọng nói đã bật. Xin chào sếp tổng.", "en": "Voice is on. Hello, Boss.", "ja": "音声をオンにしました。社長、おはようございます。"}
@@ -65,7 +65,7 @@ def available() -> dict[str, bool]:
 
 
 def summary(text: str) -> str:
-    """The key points to say aloud: no code blocks, links or markdown, at most three sentences and about 260 characters."""
+    """The key points to say aloud: no code blocks, links or markdown, at most five sentences and about 400 characters."""
     t = re.sub(r"```[\s\S]*?```", " ", text)
     t = re.sub(r"https?://\S+", " ", t)
     t = re.sub(r"`[^`]*`", " ", t)
@@ -75,10 +75,10 @@ def summary(text: str) -> str:
     parts = [x.strip() for x in re.split(r"(?<=[.!?。！？])\s+|\n+", t) if len(x.strip()) > 1]
     out: list[str] = []
     for x in parts:
-        if out and len(" ".join(out)) + len(x) > 170:
+        if out and len(" ".join(out)) + len(x) > 380:
             break
         out.append(x)
-        if len(out) >= 2:
+        if len(out) >= 5:
             break
     return (" ".join(out) or t.strip())[:MAX_CHARS]
 
@@ -92,7 +92,7 @@ def split_parts(text: str) -> list[str]:
             out[-1] += " " + x
         else:
             out.append(x)
-    return out[:3] or ([text] if text.strip() else [])
+    return out[:6] or ([text] if text.strip() else [])
 
 
 def pick_voice(kind: str, role: str, gender: str, rank: int = 0) -> tuple[str, dict]:
