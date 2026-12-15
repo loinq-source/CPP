@@ -1222,8 +1222,8 @@ function pills(){ const m = $("p4"); if (m){ m.textContent = memo.count + " " + 
 /* ---------- voice: reads the Lead's new replies aloud with the browser's own speech voices (nothing is sent anywhere) ---------- */
 const SYN = window.speechSynthesis, VL = {vi: "vi-VN", en: "en-US", ja: "ja-JP"};
 let voiceOn = false, spoken = -1; const openMsgs = new Set();
-try { voiceOn = localStorage.getItem("voiceOn") === "1" && !!SYN; } catch (e) {}
-function drawVoice(){ const b = $("vc"); b.disabled = !SYN; b.setAttribute("aria-pressed", String(voiceOn)); b.title = SYN ? L.voice_t : L.voice_none; b.textContent = voiceOn ? L.voice_on : L.voice_off; }
+// Voice always starts off: switch it on with the button when you want to listen (the choice is not kept between visits).
+function drawVoice(){ const b = $("vc"); b.disabled = !SYN; b.setAttribute("aria-pressed", String(voiceOn)); b.title = SYN ? L.voice_t : L.voice_none; b.textContent = voiceOn ? L.voice_on + (vLock ? " 🔇 " + ({vi: "(bấm vào trang để nghe)", en: "(click the page to hear)", ja: "(ページをクリックで再生)"})[lang] : "") : L.voice_off; }
 function keyPoints(text){ let t = text.replace(/```[\s\S]*?```/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/`[^`]*`/g, " ").replace(/^\s*\|.*$/gm, " ").replace(/[*#_>~|]/g, " ").replace(/^\s*[-•]\s+/gm, "");
   const parts = t.split(/(?<=[.!?。！？])\s+|\n+/).map(x => x.trim()).filter(x => x.length > 1), out = [];
   for (const x of parts){ if (out.join(" ").length + x.length > 220 && out.length) break; out.push(x); if (out.length >= 3) break; }
@@ -1245,11 +1245,13 @@ const vq = []; let vBusy = false, vSrc = null, vCtx = null;
 /* Sound goes through one Web Audio context that the Voice button unlocks with the click, so playback is allowed later when a message arrives (a plain Audio element is refused by Safari, and by Chrome without a recent click). */
 function vUnlock(){ try { vCtx = vCtx || new (window.AudioContext || window.webkitAudioContext)(); if (vCtx.state === "suspended") vCtx.resume(); } catch (e) {} }
 async function vPlay(buf){ vUnlock(); if (!vCtx) return false; const au = await new Promise((ok, no) => { const p = vCtx.decodeAudioData(buf, ok, no); if (p && p.catch) p.catch(no); });
-  if (vCtx.state !== "running") await Promise.race([vCtx.resume(), new Promise(r => setTimeout(r, 800))]); if (vCtx.state !== "running") return false; await new Promise(done => { const src = vSrc = vCtx.createBufferSource(); src.buffer = au; src.connect(vCtx.destination); src.onended = done; src.start(); }); return true; }
+  if (vCtx.state !== "running"){ vLocked(true); await new Promise(go => { const t = setTimeout(go, 90000), ok = () => { if (vCtx.state === "running"){ clearTimeout(t); vCtx.removeEventListener("statechange", ok); go(); } }; vCtx.addEventListener("statechange", ok); vCtx.resume().catch(() => {}); }); vLocked(false); if (vCtx.state !== "running") return false; } await new Promise(done => { const src = vSrc = vCtx.createBufferSource(); src.buffer = au; src.connect(vCtx.destination); src.onended = done; src.start(); }); return true; }
+var vLock = false; function vLocked(on){ if (vLock === on) return; vLock = on; drawVoice(); }
 addEventListener("pointerdown", () => { if (voiceOn) vUnlock(); }, true);   // a page opened with Voice already on is unlocked by the first click anywhere
 async function vNext(){ if (vBusy || !vq.length) return; vBusy = true; const j = vq.shift(); let ok = false;
-  try { const r = await j.p; if (r && r.status === 200 && voiceOn) ok = await vPlay(await r.arrayBuffer()); } catch (e) {}
-  if (!ok && voiceOn) speak(j.text, false, j.who, j.lg);      // the engine could not speak this one: the browser's voice does, so it is never silent
+  try { let r = await j.p; if (!r || (r.status !== 200 && r.status !== 204 && r.status !== 404)) r = await fetch("/api/speak", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify(j.sample ? {sample: 1, who: j.who, lang: j.lg} : {t: j.m.t, from: j.m.from, lang: j.lg})}).catch(() => null);   // one retry
+    if (r && r.status === 200 && voiceOn) ok = await vPlay(await r.arrayBuffer()); } catch (e) {}
+  if (!ok && voiceOn) console.warn("voice engine: no sound for one message");      // never switch to the browser's voice while the engine is installed: a mixed-up voice is worse than skipping a line
   vSrc = null; vBusy = false; vNext(); }
 /* The sound of every queued message is requested at once (the server makes them one after another while the previous one plays), so there is no gap between speakers; a long backlog drops the oldest lines. */
 function vPush(j){ j.p = fetch("/api/speak", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify(j.sample ? {sample: 1, who: j.who, lang: j.lg} : {t: j.m.t, from: j.m.from, lang: j.lg})}).catch(() => null);
@@ -1261,7 +1263,7 @@ function voiceTick(){ const say = chat.filter(m => (m.from === "lead" || m.from 
   for (const m of say){ const k = m.t + m.from; if (seenSay.has(k)) continue; seenSay.add(k); if (!voiceOn) continue;
     const tr = m.lang && m.lang !== lang ? trans[lang + k] : "", lg = tr ? lang : (m.lang || lang); const who = m.from === "lead" ? "lead" : m.who; if (ENG[lg]){ vq.push({m, lg, text: tr || m.text, who}); vNext(); } else speak(tr || m.text, false, who, lg); } }
 if (SYN) SYN.addEventListener("voiceschanged", () => {});
-$("vc").addEventListener("click", () => { voiceOn = !voiceOn; try { localStorage.setItem("voiceOn", voiceOn ? "1" : "0"); } catch (e) {} if (!voiceOn) vStop(); else if (voiceOn){ vUnlock(); if (ENG[lang]){ vPush({sample: 1, lg: lang, text: L.voice_on, who: "lead"}); } else speak(L.voice_on, true, "lead"); } drawVoice(); });
+$("vc").addEventListener("click", () => { voiceOn = !voiceOn; if (!voiceOn) vStop(); else if (voiceOn){ vUnlock(); if (ENG[lang]){ vPush({sample: 1, lg: lang, text: L.voice_on, who: "lead"}); } else speak(L.voice_on, true, "lead"); } drawVoice(); });
 const shownMsgs = new Set();
 function firstName(r){ return (r.n[lang] || r.n.en).split(" · ")[0]; }
 function fillText(el, text){ el.textContent = ""; text.split(/(@[^\s@,.;:!?]+)/).forEach(part => { if (/^@[^\s@]/.test(part)){ const sp = document.createElement("span"); sp.className = "mt"; sp.textContent = part; el.appendChild(sp); } else if (part) el.appendChild(document.createTextNode(part)); }); }

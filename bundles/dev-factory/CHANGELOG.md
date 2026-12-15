@@ -2,6 +2,8 @@
 
 ## 1.0.0
 
+- Voice is off every time the page opens; press the Voice button when you want to listen.
+- Voice no longer falls back to the browser's voice when the local engine is installed: if the browser has not yet allowed sound (page opened with Voice already on), the lines wait and the Voice button says to click the page, then they play with the engine voices; a failed request is retried once, and a line that still cannot be made is skipped instead of being read in a different voice.
 - Teammates now hold a real conversation: `say` takes `to` (the colleague spoken to, shown as "→ name"), and the Lead relays each question to the colleague who was asked and has them answer in the chat (parallel, one or two short lines each, at most 4 turns per topic, the Boss always first). A teammate repeating the same line within a minute is posted once.
 - Voice is quicker: the engines load when the page server starts (no 10 s wait at the first line), the sound of every waiting message is made while the previous one is still playing (no gap between speakers), repeated lines come from a small cache, and each message is shortened to about two sentences (200 characters); a backlog of more than three lines drops the oldest.
 - The Voice button now uses the voices you installed with the team: VieNeu-TTS for Vietnamese and English, VOICEVOX for Japanese (`GET /api/voice`, `POST /api/speak`; the server makes the sound locally, the page plays it one message at a time). Each teammate keeps their own voice, and when the Boss changes someone's gender on the page they get a voice of that gender. Messages are read in the language you see (the translation when there is one). Browser voices remain the fallback when no engine is installed.
