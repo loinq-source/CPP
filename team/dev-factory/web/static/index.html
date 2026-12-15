@@ -1264,7 +1264,7 @@ const seenSay = new Set(); let sayInit = false;
 function voiceTick(){ const say = chat.filter(m => (m.from === "lead" || m.from === "member") && !m.system), keys = say.map(m => m.t + m.from);
   if (!sayInit || keys.length < seenSay.size){ seenSay.clear(); keys.forEach(k => seenSay.add(k)); sayInit = true; return; }   // first load or a new run: history is never read aloud
   for (const m of say){ const k = m.t + m.from; if (seenSay.has(k)) continue; seenSay.add(k); if (!voiceOn) continue;
-    const tr = m.lang && m.lang !== lang ? trans[lang + k] : "", lg = tr ? lang : (m.lang || lang); const who = m.from === "lead" ? "lead" : m.who; if (ENG[lg]){ vq.push({m, lg, text: tr || m.text, who}); vNext(); } else speak(tr || m.text, false, who, lg); } }
+    const tr = m.lang && m.lang !== lang ? trans[lang + k] : "", lg = tr ? lang : (m.lang || lang); const who = m.from === "lead" ? "lead" : m.who; if (ENG[lg]){ vPush({m, lg, text: tr || m.text, who}); } else speak(tr || m.text, false, who, lg); } }
 if (SYN) SYN.addEventListener("voiceschanged", () => {});
 $("vc").addEventListener("click", () => { voiceOn = !voiceOn; if (!voiceOn) vStop(); else if (voiceOn){ vUnlock(); if (ENG[lang]){ vPush({sample: 1, lg: lang, text: L.voice_on, who: "lead"}); } else speak(L.voice_on, true, "lead"); } drawVoice(); });
 const shownMsgs = new Set();
