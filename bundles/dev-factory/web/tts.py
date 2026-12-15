@@ -16,12 +16,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VOICE_DIR = ROOT / "voice"
-MAX_CHARS = 260
+MAX_CHARS = 200
 VI_MALE = {"Phạm Tuyên", "Minh Triết", "Adam", "Quốc Tuấn"}
 VI_FEMALE = {"Trúc Ly", "Thùy Dung", "Ngọc Huyền", "Đoan Trang"}
 SAMPLE = {"vi": "Giọng nói đã bật. Xin chào sếp tổng.", "en": "Voice is on. Hello, Boss.", "ja": "音声をオンにしました。社長、おはようございます。"}
 _lock = threading.Lock()
 _engines: dict = {}
+_cache: dict = {}
 
 
 def _load(name: str):
@@ -74,10 +75,10 @@ def summary(text: str) -> str:
     parts = [x.strip() for x in re.split(r"(?<=[.!?。！？])\s+|\n+", t) if len(x.strip()) > 1]
     out: list[str] = []
     for x in parts:
-        if out and len(" ".join(out)) + len(x) > 220:
+        if out and len(" ".join(out)) + len(x) > 170:
             break
         out.append(x)
-        if len(out) >= 3:
+        if len(out) >= 2:
             break
     return (" ".join(out) or t.strip())[:MAX_CHARS]
 
@@ -140,15 +141,30 @@ def synth(text: str, role: str, gender: str, lang: str, rank: int = 0) -> bytes:
     if not available().get(lang) or not text.strip():
         return b""
     voice, extra = pick_voice(kind, role, gender, rank)
+    ck = (voice, text, json.dumps(extra, sort_keys=True))
+    if ck in _cache:
+        return _cache[ck]
     with _lock:
         try:
             e = _engines.get(kind)
             if e is None or e.p.poll() is not None:
                 e = _engines[kind] = _Engine(kind)
-            return e.ask({"voice": voice, "text": text, **extra})
+            wav = e.ask({"voice": voice, "text": text, **extra})
+            if wav:
+                if len(_cache) >= 40:
+                    _cache.pop(next(iter(_cache)))
+                _cache[ck] = wav
+            return wav
         except (OSError, ValueError, RuntimeError):
             _engines.pop(kind, None)
             return b""
+
+
+def warm() -> None:
+    """Load the installed engines in the background when the page server starts, so the first spoken line does not wait about 10 s for the model."""
+    for lang in ("vi", "ja"):
+        if available().get(lang):
+            synth("Vâng." if lang == "vi" else "はい。", "lead", "male", lang)
 
 
 def stop() -> None:

@@ -221,7 +221,7 @@ def file_path(fid: str, b: Path | None = None) -> Path | None:
     return f if f.is_file() else None
 
 
-def post(text: str, who: str = "user", b: Path | None = None, member: str | None = None, files: list | None = None) -> bool:
+def post(text: str, who: str = "user", b: Path | None = None, member: str | None = None, files: list | None = None, to: str | None = None) -> bool:
     """who: "user", "lead" or "member" (then `member` is the role id of the teammate speaking). `files`: metas from save_uploads / save_paths."""
     b = b or box()
     text = (text or "").strip()[:MAX_TEXT]
@@ -241,7 +241,13 @@ def post(text: str, who: str = "user", b: Path | None = None, member: str | None
         to = mention(text)
         if to:
             rec["to"] = to
+    elif to and to in roster() and to != (member or "lead"):       # a teammate or the Lead speaking to one colleague: the page shows "→ name"
+        rec["to"] = to
     with locked(b):
+        if who != "user":                  # the same teammate repeating the same line within a minute (a doubled `say`) is posted once
+            for old in reversed(_log(b)[-6:]):
+                if old.get("from") == who and old.get("who") == rec.get("who") and old.get("text") == text and rec["t"] - old.get("t", 0) < 60_000 and not files:
+                    return True
         with (b / "chat.jsonl").open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     return True
@@ -466,9 +472,12 @@ SAY = {"name": "say",
        "description": "Speak in the team's group chat as a teammate (the user and everyone read it): discuss, ask a colleague, answer the user when "
                      "you were addressed with @, or report. Short, like a real person, in the team language. Do not paste file contents or secrets in the text. "
                      "To show a picture or hand over a file, list its path in `files` (only files inside results/; they appear in the chat as a picture or download). "
-                     "It never gives or changes work: orders come from the Lead, or from the user when they @ you. The Lead uses member \"lead\".",
+                     "It never gives or changes work: orders come from the Lead, or from the user when they @ you. The Lead uses member \"lead\". "
+                     "This is a CONVERSATION, not a monologue: when you speak to one colleague (a question, an answer, a reaction to what they said), set `to` to their role id and "
+                     "talk to them by name, in one or two short sentences; when someone spoke to you, answer them directly and briefly. The Lead uses member \"lead\".",
        "inputSchema": {"type": "object", "required": ["member"], "properties": {
            "member": {"type": "string", "description": "Your own role id, e.g. research-agent (the Lead: lead)"},
+           "to": {"type": "string", "description": "Role id of the colleague you are talking to (omit when you speak to everybody)"},
            "text": {"type": "string", "description": "What you say in the chat (may be empty when you attach files)"},
            "files": {"type": "array", "maxItems": 5, "items": {"type": "string"}, "description": "Paths of files in results/ to attach (images show inline)"}}},
        "annotations": {"readOnlyHint": False, "openWorldHint": False}}
@@ -525,8 +534,8 @@ def serve() -> None:
             a = params.get("arguments") or {}
             fl = save_paths(a["files"]) if a.get("files") else []
             txt, mem = a.get("text") if isinstance(a.get("text"), str) else "", a.get("member")
-            ok = fl is not None and isinstance(mem, str) and (post(txt, "lead", files=fl) if mem == "lead" else post(txt, "member", member=mem, files=fl))
-            send({"id": rid, "result": {"content": [{"type": "text", "text": "posted" if ok else "not posted: unknown member, empty message, or a file refused (only files inside results/, up to 8 MB each, max 5)"}], "isError": not ok}})
+            ok = fl is not None and isinstance(mem, str) and (post(txt, "lead", files=fl, to=a.get("to")) if mem == "lead" else post(txt, "member", member=mem, files=fl, to=a.get("to")))
+            send({"id": rid, "result": {"content": [{"type": "text", "text": ("posted" + (f". @{a['to']} has not answered yet: the Lead passes your line on and they reply in the chat." if isinstance(a.get("to"), str) and a["to"] in roster() and a["to"] != mem else "")) if ok else "not posted: unknown member, empty message, or a file refused (only files inside results/, up to 8 MB each, max 5)"}], "isError": not ok}})
         elif method == "notifications/cancelled":
             cancelled.add(params.get("requestId"))
         elif rid is not None:

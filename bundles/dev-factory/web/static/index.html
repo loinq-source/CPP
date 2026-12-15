@@ -1248,10 +1248,12 @@ async function vPlay(buf){ vUnlock(); if (!vCtx) return false; const au = await 
   if (vCtx.state !== "running") await Promise.race([vCtx.resume(), new Promise(r => setTimeout(r, 800))]); if (vCtx.state !== "running") return false; await new Promise(done => { const src = vSrc = vCtx.createBufferSource(); src.buffer = au; src.connect(vCtx.destination); src.onended = done; src.start(); }); return true; }
 addEventListener("pointerdown", () => { if (voiceOn) vUnlock(); }, true);   // a page opened with Voice already on is unlocked by the first click anywhere
 async function vNext(){ if (vBusy || !vq.length) return; vBusy = true; const j = vq.shift(); let ok = false;
-  try { const r = await fetch("/api/speak", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify(j.sample ? {sample: 1, who: j.who, lang: j.lg} : {t: j.m.t, from: j.m.from, lang: j.lg})});
-    if (r.status === 200 && voiceOn) ok = await vPlay(await r.arrayBuffer()); else ok = r.status === 204 && false; } catch (e) {}
+  try { const r = await j.p; if (r && r.status === 200 && voiceOn) ok = await vPlay(await r.arrayBuffer()); } catch (e) {}
   if (!ok && voiceOn) speak(j.text, false, j.who, j.lg);      // the engine could not speak this one: the browser's voice does, so it is never silent
   vSrc = null; vBusy = false; vNext(); }
+/* The sound of every queued message is requested at once (the server makes them one after another while the previous one plays), so there is no gap between speakers; a long backlog drops the oldest lines. */
+function vPush(j){ j.p = fetch("/api/speak", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify(j.sample ? {sample: 1, who: j.who, lang: j.lg} : {t: j.m.t, from: j.m.from, lang: j.lg})}).catch(() => null);
+  vq.push(j); while (vq.length > 3) vq.shift(); vNext(); }
 function vStop(){ vq.length = 0; if (vSrc){ try { vSrc.stop(); } catch (e) {} vSrc = null; } if (SYN) SYN.cancel(); }
 const seenSay = new Set(); let sayInit = false;
 function voiceTick(){ const say = chat.filter(m => (m.from === "lead" || m.from === "member") && !m.system), keys = say.map(m => m.t + m.from);
@@ -1259,7 +1261,7 @@ function voiceTick(){ const say = chat.filter(m => (m.from === "lead" || m.from 
   for (const m of say){ const k = m.t + m.from; if (seenSay.has(k)) continue; seenSay.add(k); if (!voiceOn) continue;
     const tr = m.lang && m.lang !== lang ? trans[lang + k] : "", lg = tr ? lang : (m.lang || lang); const who = m.from === "lead" ? "lead" : m.who; if (ENG[lg]){ vq.push({m, lg, text: tr || m.text, who}); vNext(); } else speak(tr || m.text, false, who, lg); } }
 if (SYN) SYN.addEventListener("voiceschanged", () => {});
-$("vc").addEventListener("click", () => { voiceOn = !voiceOn; try { localStorage.setItem("voiceOn", voiceOn ? "1" : "0"); } catch (e) {} if (!voiceOn) vStop(); else if (voiceOn){ vUnlock(); if (ENG[lang]){ vq.push({sample: 1, lg: lang, text: L.voice_on, who: "lead"}); vNext(); } else speak(L.voice_on, true, "lead"); } drawVoice(); });
+$("vc").addEventListener("click", () => { voiceOn = !voiceOn; try { localStorage.setItem("voiceOn", voiceOn ? "1" : "0"); } catch (e) {} if (!voiceOn) vStop(); else if (voiceOn){ vUnlock(); if (ENG[lang]){ vPush({sample: 1, lg: lang, text: L.voice_on, who: "lead"}); } else speak(L.voice_on, true, "lead"); } drawVoice(); });
 const shownMsgs = new Set();
 function firstName(r){ return (r.n[lang] || r.n.en).split(" · ")[0]; }
 function fillText(el, text){ el.textContent = ""; text.split(/(@[^\s@,.;:!?]+)/).forEach(part => { if (/^@[^\s@]/.test(part)){ const sp = document.createElement("span"); sp.className = "mt"; sp.textContent = part; el.appendChild(sp); } else if (part) el.appendChild(document.createTextNode(part)); }); }

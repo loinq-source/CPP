@@ -447,6 +447,7 @@ if __name__ == "__main__":
         srv, tok, port = serve(Path(d), 0)   # preferred port busy: take a free one
     url = f"http://127.0.0.1:{port}/?t={tok}"
     print(f"Open: {url}  (token valid for this run only)", flush=True)
+    threading.Thread(target=tts.warm, daemon=True).start()     # load the installed voice engines now, not at the first spoken line
     if "--open" in sys.argv and os.environ.get("AGENT_TEAM_NO_BROWSER") != "1":   # tests set it: no browser tab per run
         try:
             webbrowser.open(url)
