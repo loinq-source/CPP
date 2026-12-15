@@ -83,6 +83,18 @@ def summary(text: str) -> str:
     return (" ".join(out) or t.strip())[:MAX_CHARS]
 
 
+def split_parts(text: str) -> list[str]:
+    """The summary cut into sentences (a very short one is joined to the next), so the first sound can start as soon as the first sentence is made."""
+    parts = [x.strip() for x in re.split(r"(?<=[.!?。！？])\s+", text) if x.strip()]
+    out: list[str] = []
+    for x in parts:
+        if out and len(out[-1]) < 10:
+            out[-1] += " " + x
+        else:
+            out.append(x)
+    return out[:3] or ([text] if text.strip() else [])
+
+
 def pick_voice(kind: str, role: str, gender: str, rank: int = 0) -> tuple[str, dict]:
     """(voice name, extra request fields) for a teammate: the cast voice of the role when its gender matches the person (the Boss may
     have changed it on the page), otherwise another voice of the right gender, shared out by rank."""

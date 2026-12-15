@@ -371,7 +371,9 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                         role = "lead" if frm == "lead" else m.get("who", "lead")
                     me = next((c for c in cast if c["id"] == role), {})
                     same = sorted(c["id"] for c in cast if c["id"] != "user" and (c.get("gender") == "female") == (me.get("gender") == "female"))
-                    wav = tts.synth(tts.summary(text), role, me.get("gender") or "male", lang, same.index(role) if role in same else 0) if text else b""
+                    parts = tts.split_parts(tts.summary(text)) if text else []
+                    part = req.get("part") if isinstance(req.get("part"), int) and 0 <= req.get("part") < len(parts) else 0
+                    wav = tts.synth(parts[part], role, me.get("gender") or "male", lang, same.index(role) if role in same else 0) if parts else b""
                 except (ValueError, TypeError, AttributeError, KeyError, OSError):
                     return self._deny(400, "bad request")
                 if not wav:
@@ -380,6 +382,7 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 self.send_header("Content-Type", "audio/wav")
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("Content-Length", str(len(wav)))
+                self.send_header("X-Parts", str(len(parts)))
                 self.end_headers()
                 return self.wfile.write(wav)
             if route == "/api/translate":

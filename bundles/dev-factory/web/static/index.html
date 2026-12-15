@@ -1248,14 +1248,17 @@ async function vPlay(buf){ vUnlock(); if (!vCtx) return false; const au = await 
   if (vCtx.state !== "running"){ vLocked(true); await new Promise(go => { const t = setTimeout(go, 90000), ok = () => { if (vCtx.state === "running"){ clearTimeout(t); vCtx.removeEventListener("statechange", ok); go(); } }; vCtx.addEventListener("statechange", ok); vCtx.resume().catch(() => {}); }); vLocked(false); if (vCtx.state !== "running") return false; } await new Promise(done => { const src = vSrc = vCtx.createBufferSource(); src.buffer = au; src.connect(vCtx.destination); src.onended = done; src.start(); }); return true; }
 var vLock = false; function vLocked(on){ if (vLock === on) return; vLock = on; drawVoice(); }
 addEventListener("pointerdown", () => { if (voiceOn) vUnlock(); }, true);   // a page opened with Voice already on is unlocked by the first click anywhere
-async function vNext(){ if (vBusy || !vq.length) return; vBusy = true; const j = vq.shift(); let ok = false;
-  try { let r = await j.p; if (!r || (r.status !== 200 && r.status !== 204 && r.status !== 404)) r = await fetch("/api/speak", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify(j.sample ? {sample: 1, who: j.who, lang: j.lg} : {t: j.m.t, from: j.m.from, lang: j.lg})}).catch(() => null);   // one retry
-    if (r && r.status === 200 && voiceOn) ok = await vPlay(await r.arrayBuffer()); } catch (e) {}
-  if (!ok && voiceOn) console.warn("voice engine: no sound for one message");      // never switch to the browser's voice while the engine is installed: a mixed-up voice is worse than skipping a line
+/* A message is spoken sentence by sentence: the first sentence starts playing as soon as it is made while the next is being made, so the wait between two people is about a second. */
+let vChain = Promise.resolve();
+const vBody = (j, i) => JSON.stringify(Object.assign(j.sample ? {sample: 1, who: j.who, lang: j.lg} : {t: j.m.t, from: j.m.from, lang: j.lg}, {part: i}));
+async function vGet(j, i){ for (let k = 0; k < 2; k++){ const r = await fetch("/api/speak", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: vBody(j, i)}).catch(() => null); if (r && r.status !== 500 && r.status !== 502 && r.status !== 503) return r; } return null; }
+function vPush(j){ j.slot = []; j.res = []; const slot = i => j.slot[i] || (j.slot[i] = new Promise(ok => { j.res[i] = ok; }));
+  j.get = slot; j.n = 1;
+  vChain = vChain.then(async () => { for (let i = 0; i < j.n && !j.dead; i++){ const r = await vGet(j, i); if (i === 0) j.n = Math.min(3, parseInt(r && r.headers.get("X-Parts")) || 1); slot(i); j.res[i](r); } }).catch(() => {});
+  vq.push(j); while (vq.length > 3){ const d = vq.shift(); d.dead = true; } vNext(); }
+async function vNext(){ if (vBusy || !vq.length) return; vBusy = true; const j = vq.shift();
+  try { for (let i = 0; i < j.n && voiceOn; i++){ const r = await j.get(i); if (r && r.status === 200 && voiceOn) await vPlay(await r.arrayBuffer()); else if (i === 0) break; } } catch (e) { console.warn("voice engine: no sound for one message"); }   // never switch to the browser's voice while the engine is installed
   vSrc = null; vBusy = false; vNext(); }
-/* The sound of every queued message is requested at once (the server makes them one after another while the previous one plays), so there is no gap between speakers; a long backlog drops the oldest lines. */
-function vPush(j){ j.p = fetch("/api/speak", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify(j.sample ? {sample: 1, who: j.who, lang: j.lg} : {t: j.m.t, from: j.m.from, lang: j.lg})}).catch(() => null);
-  vq.push(j); while (vq.length > 3) vq.shift(); vNext(); }
 function vStop(){ vq.length = 0; if (vSrc){ try { vSrc.stop(); } catch (e) {} vSrc = null; } if (SYN) SYN.cancel(); }
 const seenSay = new Set(); let sayInit = false;
 function voiceTick(){ const say = chat.filter(m => (m.from === "lead" || m.from === "member") && !m.system), keys = say.map(m => m.t + m.from);
