@@ -742,17 +742,50 @@ class TestWindowsSupport(Base):
                 mock.patch("builtins.input", lambda p="": "0"):
             self.assertIsNone(cli.choose_workspace.__globals__["pick_folder"]("x"))
 
-    def test_claude_folder_dialog_accepts_only_own_dot_claude(self):
+    @unittest.skipIf(sys.platform == "win32", "install.sh is for macOS/Linux")
+    def test_install_sh_reuses_a_python_already_there_and_never_downloads_without_asking(self):
+        import subprocess
+        bin_ = self.tmp / "sh-bin"; bin_.mkdir()
+        for t in ("bash", "ls", "sort", "dirname", "mktemp", "rm", "mkdir", "cat"):
+            src = next(Path(d, t) for d in ("/bin", "/usr/bin") if Path(d, t).exists())
+            (bin_ / t).symlink_to(src)                                       # a PATH with no python at all
+        base = self.tmp / "pybase"
+        fake = base / "cpython-3.99.0-test" / "bin" / "python3"
+        env = dict(os.environ, PATH=str(bin_), AGENT_TEAM_PYBASE=str(base), HOME=str(self.tmp))
+        env.pop("AGENT_TEAM_PYTHON", None)
+        run = lambda: subprocess.run(["/bin/bash", str(ROOT / "install.sh")], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL, timeout=60)
+        r = run()
+        self.assertEqual(r.returncode, 21)                                   # nothing on the machine, no terminal: says what to do, downloads nothing
+        self.assertIn("No Python >= 3.10", r.stderr)
+        self.assertFalse(base.exists())
+        fake.parent.mkdir(parents=True)
+        fake.write_text("#!/bin/sh\necho FAKE-PYTHON \"$@\"\n", encoding="utf-8"); fake.chmod(0o755)
+        r = run()                                                            # a Python fetched earlier is found and used: no question, no download
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("FAKE-PYTHON", r.stdout)
+        self.assertNotIn("Download", r.stderr)
+
+    def test_claude_folder_is_found_or_created_without_asking(self):
         from setup import update_menu
         S = json.loads((ROOT / "locales" / "en.json").read_text(encoding="utf-8"))
-        out = []
-        ok = lambda picks: update_menu.confirm_claude_folder(S, lambda p: "0", out.append, self.home, picker=lambda t, i: next(picks))
-        (self.home / ".claude").mkdir(exist_ok=True)
-        self.assertTrue(ok(iter([str(self.home / ".claude")])))
-        self.assertFalse(ok(iter([str(self.tmp)] * 3)))                       # wrong folder three times: refuse
-        self.assertFalse(ok(iter([str(self.home / "Documents")] * 3)))
-        self.assertTrue(update_menu.confirm_claude_folder(S, lambda p: "", out.append, self.home, picker=lambda t, i: None))  # no GUI: Enter accepts
-        self.assertFalse(update_menu.confirm_claude_folder(S, lambda p: "0", out.append, self.home, picker=lambda t, i: None))
+        home, out = self.tmp / "ch-home", []
+        home.mkdir()
+        with mock.patch.dict(os.environ, {}, clear=False), mock.patch("manager.security.sys.platform", "linux"):   # macOS insists on /Users/<name>; a temp home is not
+            os.environ.pop("CLAUDE_CONFIG_DIR", None)
+            self.assertTrue(update_menu.ensure_claude_folder(S, out.append, home))      # not there yet: the base folder is created
+            self.assertTrue((home / ".claude").is_dir())
+            self.assertIn(str(home.resolve() / ".claude"), out[-1])
+            (home / ".claude" / "keep.txt").write_text("mine", encoding="utf-8")
+            self.assertTrue(update_menu.ensure_claude_folder(S, out.append, home))      # already there: used as it is, nothing touched
+            self.assertEqual((home / ".claude" / "keep.txt").read_text(encoding="utf-8"), "mine")
+            self.assertEqual(len(out), 2)
+            other = self.tmp / "ch-file"; other.mkdir(); (other / ".claude").write_text("x", encoding="utf-8")
+            self.assertFalse(update_menu.ensure_claude_folder(S, out.append, other))     # a FILE named .claude: refused, with the reason
+            self.assertTrue(out[-1].startswith("Cannot use"))
+            link = self.tmp / "ch-link"; link.mkdir(); (link / ".claude").symlink_to(home / ".claude")
+            self.assertFalse(update_menu.ensure_claude_folder(S, out.append, link))      # a symlink: refused
+        with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(self.tmp / "elsewhere")}), mock.patch("manager.security.sys.platform", "linux"):
+            self.assertFalse(update_menu.ensure_claude_folder(S, out.append, home))      # Claude Code configured elsewhere: say so, do not guess
 
     def test_running_the_team_offers_update_when_installer_folder_has_another_build(self):
         from manager import cli

@@ -30,6 +30,29 @@ class TestChat(unittest.TestCase):
     def run_chat(self, mode, stdin=""):
         return subprocess.run([sys.executable, str(CHAT), mode], input=stdin, capture_output=True, text=True, env=self.env, timeout=60)
 
+    def test_member_files_only_from_results_and_lead_gets_paths(self):
+        root = Path(tempfile.mkdtemp()); (root / "results").mkdir(); (root / "results" / "chart.png").write_bytes(b"\x89PNG1234")
+        (root / "results" / ".env").write_text("K=1"); (root / "secret.txt").write_text("x")
+        old = chat.ROOT
+        try:
+            chat.ROOT = root                                  # only while resolving paths: the roster needs the real folder
+            ok = chat.save_paths(["results/chart.png"], self.b)
+            self.assertEqual((ok[0]["name"], ok[0]["img"]), ("chart.png", True))
+            for bad in (["secret.txt"], ["results/.env"], ["../secret.txt"], ["results/../secret.txt"], ["results/none.png"]):
+                self.assertIsNone(chat.save_paths(bad, self.b), bad)
+            chat.ROOT = old
+            self.assertTrue(chat.post("", "member", self.b, member="research-agent", files=ok))     # a picture alone is a message
+            self.assertEqual(chat.history(self.b)[-1]["files"][0]["id"], ok[0]["id"])
+            f = chat.save_uploads([{"name": "n.txt", "data": "aGk="}], self.b)
+            chat.post("see file", "user", self.b, files=f)
+            got = chat.take(self.b)[0]
+            self.assertIn("see file", got); self.assertIn(str(self.b / "files" / f[0]["id"]), got)
+            chat.reset(self.b)
+            self.assertFalse((self.b / "files").exists())
+        finally:
+            chat.ROOT = old
+            shutil_rm = __import__("shutil").rmtree; shutil_rm(root, ignore_errors=True)
+
     def test_store_take_once_and_reset(self):
         self.assertFalse(chat.post("   ", "user", self.b))
         self.assertFalse(chat.post("x", "root", self.b))
