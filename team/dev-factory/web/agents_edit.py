@@ -33,7 +33,7 @@ GARMENTS = {
     "shoe": ("sneaker", "hightop", "loafer", "oxford", "boot", "ankleboot", "heel", "flat", "sandal", "flip", "slipper"),
     "acc": ("scarf", "tie", "belt"),
 }
-LOOK_CHOICES = {"hair_style": ("short", "buzz", "side", "pixie", "bob", "long", "wavy", "pony", "twin", "bun", "braid", "curly", "afro", "mohawk", "bald"), "beard": ("none", "stubble", "full"), "glasses": ("none", "round", "square", "shades"),
+LOOK_CHOICES = {"hair_style": ("short", "buzz", "side", "pixie", "bob", "long", "wavy", "pony", "twin", "bun", "braid", "curly", "afro", "mohawk", "bald", "crew", "quiff", "undercut", "slick", "manbun", "longm", "lob", "bangs", "highpony", "halfup", "messybun"), "beard": ("none", "stubble", "full"), "glasses": ("none", "round", "square", "shades"),
                 "hat": ("none", "cap", "beanie"), "top": GARMENTS["top"], "bottom": GARMENTS["bottom"], "outer": ("none",) + GARMENTS["outer"], "dress": ("none",) + GARMENTS["dress"],
                 "socks": ("none",) + GARMENTS["socks"], "shoe": GARMENTS["shoe"], "acc": ("none",) + GARMENTS["acc"]}
 LOOK_COLOURS = ("skin", "hair", "hat_colour", "pants", "shoes", "outer_colour", "dress_colour", "socks_colour", "acc_colour", "eye_colour", "lip_colour")

@@ -672,6 +672,9 @@ const HAIRS = {
     short: {f: 1.18, s: 1.62, b: 2.0, th: 1.07}, buzz: {f: 1.12, s: 1.55, b: 1.9, th: 1.025, dark: .8}, side: {f: 1.3, s: 1.6, b: 2.0, th: 1.08, side: .24}, pixie: {f: 1.34, s: 1.52, b: 1.9, th: 1.08, side: -.2},
     long: {f: 1.2, s: 1.65, b: 2.15, th: 1.07, cur: {len: .5, flare: .04}, locks: 1}, wavy: {f: 1.22, s: 1.65, b: 2.15, th: 1.09, cur: {len: .4, flare: .07, wave: .018}, locks: 1}, bob: {f: 1.28, s: 1.7, b: 2.1, th: 1.08, cur: {len: .2, flare: .05}},
     pony: {f: 1.2, s: 1.6, b: 1.95, th: 1.06, tails: [0]}, twin: {f: 1.22, s: 1.6, b: 1.95, th: 1.06, tails: [-1, 1]}, bun: {f: 1.2, s: 1.6, b: 1.95, th: 1.06, bun: 1}, braid: {f: 1.2, s: 1.62, b: 2.0, th: 1.06, braid: 1},
+    crew: {f: 1.14, s: 1.55, b: 1.9, th: 1.04}, quiff: {f: 1.1, s: 1.6, b: 1.95, th: 1.07, quiff: 1}, undercut: {f: 1.15, s: 1.4, b: 1.8, th: 1.025, dark: .9, capx: 1}, slick: {f: 1.02, s: 1.5, b: 2.0, th: 1.075}, manbun: {f: 1.12, s: 1.55, b: 1.95, th: 1.06, bun: 1, bunR: .36},
+    longm: {f: 1.15, s: 1.65, b: 2.1, th: 1.07, cur: {len: .24, flare: .03}}, lob: {f: 1.25, s: 1.7, b: 2.1, th: 1.08, cur: {len: .3, flare: .05}}, bangs: {f: 1.38, s: 1.65, b: 2.15, th: 1.08, cur: {len: .46, flare: .04}, locks: 1},
+    highpony: {f: 1.15, s: 1.55, b: 1.9, th: 1.06, tails: [0], rp: .55}, halfup: {f: 1.2, s: 1.65, b: 2.1, th: 1.07, cur: {len: .4, flare: .05}, locks: 1, bun: 1, bunR: .3}, messybun: {f: 1.2, s: 1.6, b: 1.95, th: 1.07, bun: 1, bunR: .56},
     curly: {f: 1.25, s: 1.7, b: 2.0, th: 1.17, bump: .05}, afro: {f: 1.2, s: 1.6, b: 1.95, th: 1.06, big: 1.5}, mohawk: {f: 1.1, s: 1.5, b: 1.9, th: 1.03, mo: 1}};
 function hairShell(H, st, col, hi, bias, o){
   o = o || {}; const KP = hi > 1 ? 16 : hi ? 9 : 6, N = hi > 1 ? 28 : hi ? 16 : 10, P = [], th0 = st.th * (o.kx || 1);
@@ -690,11 +693,14 @@ function drawHair(Z, H, hi, facing){
     for (let k = 0; k < K; k++){ const u = k / (K - 1), row = []; for (let j = 0; j < Nc; j++){ const th = 3.1416 * (.52 + .96 * j / (Nc - 1)), B = headSurf(H, 1.95, th, st.th + .02), ox = B[0] - H.c[0], oz = B[2] - H.c[2], ol = Math.hypot(ox, oz) || 1, ln = c.len * sc * (1 - .22 * Math.pow(Math.abs(Math.sin(th)), 1.5)), wv = (c.wave || 0) * sc * Math.sin(u * 8 + th * 3) * u;
         row.push([B[0] + ox / ol * (c.flare * sc * Math.sin(u * 2.4) + wv), B[1] - ln * u, B[2] + oz / ol * (c.flare * sc * Math.sin(u * 2.4) + wv)]); } P.push(row); cc.push(v3.add(H.c, [0, -ln0(c, sc) * u, 0])); }
     addMesh(P, col, {wrap: false, both: true, bias: bk, noise: .16, cc, stroke: hi}); }
-  if (false && st.locks){ for (const sd of [-1, 1]){ const p0 = headSurf(H, 1.75, sd * 1.5, 1.06), sp = Z.sh[sd], J = [p0, v3.add(p0, [Z.Rc[0] * sd * .02 * sc, -.1 * sc, Z.Rc[2] * sd * .02 * sc]), v3.add(v3.add(sp, v3.mul(Z.fw, .075 * sc)), [-Z.Rc[0] * sd * .03 * sc, .03 * sc, -Z.Rc[2] * sd * .03 * sc]), v3.add(v3.add(Z.pel, v3.mul(Z.up2, .36 * sc)), v3.add(v3.mul(Z.fw, .11 * sc), v3.mul(Z.Rc, sd * .09 * sc)))];
-      hairTube(J, hi ? 4 : 2, .03 * sc, .014 * sc, col, hi, facing > 0 ? .14 : -.2); } }
-  if (st.tails){ for (const sd of st.tails){ const root = headSurf(H, sd ? 1.25 : 1.0, sd ? sd * 1.1 : 3.1416, st.th + .03), sw = Math.sin(Z.s * 2.1 + Z.i) * .02 * sc + Z.vw * .05 * sc;
+  if (st.locks){ for (const sd of [-1, 1]){ const T = (sv, da, ux, wd) => { const r = tRing(Z, sv, da * sc); return v3.add(v3.add(r.c, v3.mul(r.u, sd * (r.a * ux + .0))), v3.mul(r.w, wd > 0 ? r.b * wd : r.bb * wd)); };      // a lock of hair from behind the ear, down the side of the neck and over the shoulder onto the chest
+      const r99 = tRing(Z, .99, 0), J = [headSurf(H, 1.9, sd * 1.5, 1.02), v3.add(v3.add(r99.c, v3.mul(r99.u, sd * (r99.a + .005 * sc))), [0, .06 * sc, 0]), T(.9, .03, .86, 1.15), T(.7, .03, .7, 1.12), T(.5, .028, .62, 1.1)];
+      hairTube(J, hi ? 3 : 2, .034 * sc, .016 * sc, col, hi, facing > 0 ? .14 : -.2); } }
+  if (st.tails){ for (const sd of st.tails){ const root = headSurf(H, sd ? 1.25 : (st.rp || 1.0), sd ? sd * 1.1 : 3.1416, st.th + .03), sw = Math.sin(Z.s * 2.1 + Z.i) * .02 * sc + Z.vw * .05 * sc;
       hairTube([root, v3.add(v3.add(root, [0, -.1 * sc, 0]), v3.mul(sd ? [Z.Rh[0] * sd, 0, Z.Rh[2] * sd] : v3.mul(H.hf, -1), .06 * sc)), v3.add(v3.add(root, [0, -.27 * sc, 0]), v3.add(v3.mul(sd ? [Z.Rh[0] * sd, 0, Z.Rh[2] * sd] : v3.mul(H.hf, -1), .08 * sc), [sw, 0, sw]))], hi ? 4 : 2, .045 * sc, .018 * sc, col, hi, bk); } }
-  if (st.bun) ball(v3.add(v3.add(H.c, v3.mul(H.hu, H.hh * .98)), v3.mul(H.hf, -H.dd * .4)), H.dd * .42, col, .12);
+  if (st.bun) ball(v3.add(v3.add(H.c, v3.mul(H.hu, H.hh * (st.bunR > .5 ? .9 : .9))), v3.mul(H.hf, -H.dd * (st.bunR > .5 ? .62 : .55))), H.dd * (st.bunR || .42), col, .12);
+  if (st.quiff) ball(v3.add(v3.add(H.c, v3.mul(H.hu, H.hh * .8)), v3.mul(H.hf, H.dd * .42)), H.dd * .42, col, .12);
+  if (st.capx) hairShell(H, {f: 1.0, s: 1.0, b: 1.2, th: 1.11}, col, hi, .11);
   if (st.braid){ const root = headSurf(H, 1.9, 3.1416, st.th), pts = [root]; for (let k = 1; k < 4; k++) pts.push(v3.add(v3.add(root, [0, -.11 * sc * k, 0]), v3.add(v3.mul(H.hf, -.02 * sc * k), [Math.sin(Z.s * 2 + k) * .008 * sc * k, 0, 0])));
     hairTube(pts, hi ? 3 : 2, .042 * sc, .02 * sc, col, hi, bk, .3); } }
 const ln0 = (c, sc) => c.len * sc * .9;
@@ -794,8 +800,15 @@ function dressBody(Z){
   if (outer){ torsoLayer({...outer, neck: "crew"}, lk.outerc, .055); sleeve(outer, lk.outerc, .055); if (outer.sk) skirt(outer, lk.outerc, .05); }
   if (acc && lk.acc === "belt"){ band(.09, .19, .02, lk.accc, .06); const r = TR(.14, 0); ball(v3.add(r.c, v3.mul(r.w, r.b + .026)), .02 * sc, "#e5c36a", .07); }
   // ---- hands, neck, head
-  for (const sd of [-1, 1]){ CUR = GA[sd]; const a = Z.A[sd], d = v3.norm(v3.sub(a.wr, a.el)), hk = sc * (f ? .92 : 1) * Math.pow(lk.arms, .4), R = chainRings([a.wr, v3.add(a.wr, v3.mul(d, .09 * sc)), v3.add(a.wr, v3.mul(d, .17 * sc))], 2, HANDK, {ref: Z.Rt, k: hk});
-    addMesh(F2(R), SK, {bias: .07, stroke: st, lk: 1.02, sss: true}); }
+  for (const sd of [-1, 1]){ CUR = GA[sd]; const a = Z.A[sd], d = v3.norm(v3.sub(a.wr, a.el)), hk = sc * (f ? .92 : 1) * Math.pow(lk.arms, .4), hb = {bias: .07, stroke: st, lk: 1.02, sss: true};
+    if (hi < 1){ addMesh(F2(chainRings([a.wr, v3.add(a.wr, v3.mul(d, .09 * sc)), v3.add(a.wr, v3.mul(d, .17 * sc))], 2, HANDK, {ref: Z.Rt, k: hk})), SK, hb); continue; }
+    // palm, four fingers with a slight curl toward the palm, and a thumb
+    const side = v3.norm(cross3(d, Z.Rt)), inward = v3.mul(Z.Rt, -sd), pe = v3.add(a.wr, v3.mul(d, .085 * sc)), H2 = hi > 1 ? 8 : 6, G2 = rs => rs.map(r => ringPts(r, H2));
+    addMesh(F2(chainRings([a.wr, v3.add(a.wr, v3.mul(d, .045 * sc)), pe], 2, [[0, .03, .02], [.5, .037, .016], [1, .036, .013]], {ref: Z.Rt, k: hk})), SK, hb);
+    [[-.027, .062], [-.009, .075], [.009, .07], [.027, .054]].forEach(([off, ln]) => { const k0 = v3.add(pe, v3.mul(side, off * sc * hk)), l = ln * sc * hk, k1 = v3.add(v3.add(k0, v3.mul(d, l * .56)), v3.mul(inward, l * .08)), k2 = v3.add(v3.add(k1, v3.mul(d, l * .38)), v3.mul(inward, l * .3));
+      addMesh(G2(chainRings([k0, k1, k2], 1, [[0, .0095, .0095], [.6, .0082, .0082], [1, .0058, .0058]], {ref: Z.Rt, k: hk})), SK, hb); });
+    const t0 = v3.add(v3.add(a.wr, v3.mul(d, .025 * sc)), v3.mul(v3.mul(side, -1), .0), [0, 0, 0]), tdir = v3.norm(v3.add(v3.mul(d, .7), v3.mul(Z.fw, .6))), t1 = v3.add(t0, v3.mul(tdir, .035 * sc * hk)), t2 = v3.add(v3.add(t1, v3.mul(tdir, .03 * sc * hk)), v3.mul(inward, .006 * sc));
+    const tb = v3.add(t0, v3.mul(Z.fw, .012 * sc)); addMesh(G2(chainRings([tb, v3.add(tb, v3.mul(tdir, .035 * sc * hk)), v3.add(v3.add(tb, v3.mul(tdir, .066 * sc * hk)), v3.mul(inward, .006 * sc))], 1, [[0, .0125, .011], [.6, .0105, .01], [1, .0075, .007]], {ref: Z.Rt, k: hk})), SK, hb); }
   CUR = GT; const hh = Z.D.head * 1.08, nk = chainRings([v3.sub(Z.nb, v3.mul(Z.up2, .05 * sc)), v3.sub(v3.sub(Z.headC, v3.mul(Z.hu, hh * .55)), v3.mul(Z.hf, Z.D.head * .2))], 3, NECKK, {ref: fw, k: sc * (f ? .86 : 1) * Math.pow(bw, .5), ka: lk.neck});
   addMesh(F2(nk), SK, {bias: .02, stroke: st, lk: .95, rim: .1, sss: true});
   const nl = (col, tmax, off, bias) => { const rs = nk.filter(r => r.t <= tmax).map(r => ({...r, a: r.a + off, b: r.b + off})); if (rs.length > 1) addMesh(F2(rs), col, {bias, stroke: st}); };
@@ -1509,20 +1522,23 @@ const STS = {
     outer: "上着", dress: "ワンピース", socks: "靴下", acc: "小物", shoe: "靴・サンダル", none: "なし", colour: "色", sec_body: "体型", sec_wear: "服装", sec_hair: "髪と小物"}
 };
 const STO = {
-    en: {hair_style: {short: "Short", buzz: "Buzz cut", long: "Long", pony: "Ponytail", bun: "Bun", bald: "Bald", afro: "Afro", side: "Side part", bob: "Bob", wavy: "Wavy long", braid: "Braid", mohawk: "Mohawk", curly: "Curly", pixie: "Pixie", twin: "Twin tails"}, beard: {none: "None", stubble: "Stubble", full: "Full beard"}, glasses: {none: "None", round: "Round", square: "Square", shades: "Sunglasses"},
+    en: {hair_style: {short: "Short", buzz: "Buzz cut", long: "Long", pony: "Ponytail", bun: "Bun", bald: "Bald", afro: "Afro", side: "Side part", bob: "Bob", wavy: "Wavy long", braid: "Braid", mohawk: "Mohawk", curly: "Curly", pixie: "Pixie", twin: "Twin tails", crew: "Crew cut", quiff: "Quiff", undercut: "Undercut", slick: "Slicked back", manbun: "Man bun", longm: "Shoulder length", lob: "Long bob", bangs: "Long with bangs", highpony: "High ponytail", halfup: "Half up", messybun: "Messy bun"}, beard: {none: "None", stubble: "Stubble", full: "Full beard"}, glasses: {none: "None", round: "Round", square: "Square", shades: "Sunglasses"},
       hat: {none: "None", cap: "Cap", beanie: "Beanie"}, top: {tee: "T-shirt", long: "Long sleeve", hoodie: "Hoodie", suit: "Suit & tie"}, bottom: {long: "Trousers", shorts: "Shorts"}},
-    vi: {hair_style: {short: "Ngắn", buzz: "Cạo sát", long: "Dài", pony: "Buộc đuôi ngựa", bun: "Búi", bald: "Hói", afro: "Xù", side: "Rẽ ngôi", bob: "Tóc bob", wavy: "Dài gợn sóng", braid: "Tết", mohawk: "Mohawk", curly: "Xoăn", pixie: "Tém ngắn", twin: "Hai chỏm"}, beard: {none: "Không", stubble: "Râu ria", full: "Râu đầy"}, glasses: {none: "Không", round: "Tròn", square: "Vuông", shades: "Kính râm"},
+    vi: {hair_style: {short: "Ngắn", buzz: "Cạo sát", long: "Dài", pony: "Buộc đuôi ngựa", bun: "Búi", bald: "Hói", afro: "Xù", side: "Rẽ ngôi", bob: "Tóc bob", wavy: "Dài gợn sóng", braid: "Tết", mohawk: "Mohawk", curly: "Xoăn", pixie: "Tém ngắn", twin: "Hai chỏm", crew: "Cắt cua", quiff: "Vuốt phồng", undercut: "Cạo hai bên", slick: "Vuốt ngược", manbun: "Búi nam", longm: "Dài ngang vai", lob: "Bob dài", bangs: "Dài có mái", highpony: "Đuôi ngựa cao", halfup: "Nửa búi", messybun: "Búi rối"}, beard: {none: "Không", stubble: "Râu ria", full: "Râu đầy"}, glasses: {none: "Không", round: "Tròn", square: "Vuông", shades: "Kính râm"},
       hat: {none: "Không", cap: "Mũ lưỡi trai", beanie: "Mũ len"}, top: {tee: "Áo thun", long: "Áo dài tay", hoodie: "Áo hoodie", suit: "Vest & cà vạt"}, bottom: {long: "Quần dài", shorts: "Quần short"}},
-    ja: {hair_style: {short: "ショート", buzz: "坊主", long: "ロング", pony: "ポニーテール", bun: "お団子", bald: "スキンヘッド", afro: "アフロ", side: "サイドパート", bob: "ボブ", wavy: "ウェーブロング", braid: "三つ編み", mohawk: "モヒカン", curly: "カール", pixie: "ピクシー", twin: "ツインテール"}, beard: {none: "なし", stubble: "無精ひげ", full: "あごひげ"}, glasses: {none: "なし", round: "丸", square: "四角", shades: "サングラス"},
+    ja: {hair_style: {short: "ショート", buzz: "坊主", long: "ロング", pony: "ポニーテール", bun: "お団子", bald: "スキンヘッド", afro: "アフロ", side: "サイドパート", bob: "ボブ", wavy: "ウェーブロング", braid: "三つ編み", mohawk: "モヒカン", curly: "カール", pixie: "ピクシー", twin: "ツインテール", crew: "角刈り", quiff: "クイッフ", undercut: "ツーブロック", slick: "オールバック", manbun: "マンバン", longm: "肩までの長さ", lob: "ロブ", bangs: "前髪ありロング", highpony: "ハイポニー", halfup: "ハーフアップ", messybun: "ゆるお団子"}, beard: {none: "なし", stubble: "無精ひげ", full: "あごひげ"}, glasses: {none: "なし", round: "丸", square: "四角", shades: "サングラス"},
       hat: {none: "なし", cap: "キャップ", beanie: "ニット帽"}, top: {tee: "Tシャツ", long: "長袖", hoodie: "パーカー", suit: "スーツ＆ネクタイ"}, bottom: {long: "長ズボン", shorts: "ショートパンツ"}}
 };
-const STV = {hair_style: ["short", "buzz", "side", "pixie", "bob", "long", "wavy", "pony", "twin", "bun", "braid", "curly", "afro", "mohawk", "bald"], beard: ["none", "stubble", "full"], glasses: ["none", "round", "square", "shades"], hat: ["none", "cap", "beanie"], top: ["tee", "long", "hoodie", "suit"], bottom: ["long", "shorts"]};
+const HSM = ["short", "crew", "buzz", "quiff", "undercut", "slick", "side", "curly", "manbun", "longm", "afro", "mohawk", "bald"], HSF = ["long", "wavy", "bob", "lob", "bangs", "pixie", "pony", "highpony", "twin", "bun", "messybun", "halfup", "braid", "curly", "side", "short", "afro"];
+const STV = {hair_style: HSM.concat(HSF.filter(h => !HSM.includes(h))), beard: ["none", "stubble", "full"], glasses: ["none", "round", "square", "shades"], hat: ["none", "cap", "beanie"], top: ["tee", "long", "hoodie", "suit"], bottom: ["long", "shorts"]};
 const STK = {hair_style: "hs", beard: "beard", glasses: "glasses", hat: "hat", top: "top", bottom: "bottom", skin: "skin", hair: "hair", hat_colour: "hatc", pants: "pants", shoes: "shoes", shoulders: "shoulders", legs: "legs", head: "headS",
     bust: "bust", waist: "waist", hips: "hips", thighs: "thighs", calves: "calves", arms: "arms", neck: "neck", feet: "feet", jaw: "jaw", eyes: "eyes", lips: "lips", nose: "nose", brows: "brows", face: "faceW", eye_colour: "eyec", lip_colour: "lipc",
     outer: "outer", outer_colour: "outerc", dress: "dress", dress_colour: "dressc", socks: "socks", socks_colour: "socksc", shoe: "shoe", acc: "acc", acc_colour: "accc"};
 const STC = {skin: ["#ffdfc4", "#f1c9a5", "#e0ac84", "#c68b62", "#a8714a", "#8d5a3b", "#6b4429", "#4a2e1d"], hair: ["#17120f", "#2b2118", "#5a3825", "#8a5a2b", "#a56b3a", "#d9b36c", "#f2d16b", "#c0392b", "#c5c8cf", "#7c3aed", "#0ea5e9", "#ec4899"],
   top: ["#ef4444", "#f97316", "#facc15", "#22c55e", "#14b8a6", "#38bdf8", "#3b82f6", "#8b5cf6", "#ec4899", "#f8fafc", "#94a3b8", "#1f2937"], pants: ["#1f2937", "#2f3a4f", "#3d3a36", "#4a4036", "#64748b", "#1e3a8a", "#065f46", "#7f1d1d", "#d6c7a1", "#f1f5f9"],
   shoes: ["#111827", "#f8fafc", "#78350f", "#b91c1c", "#1d4ed8", "#64748b"], hat_colour: ["#111827", "#334155", "#b91c1c", "#1d4ed8", "#15803d", "#f59e0b", "#f8fafc"],
+  hairM: ["#0d0b0a", "#2b2118", "#3b2a1f", "#5a3825", "#8a5a2b", "#a56b3a", "#c9a56a", "#6b7280", "#c5c8cf", "#f1f5f9", "#0ea5e9", "#16a34a"],
+  hairF: ["#17120f", "#2b2118", "#5a3825", "#8a5a2b", "#a56b3a", "#d9b36c", "#f2d16b", "#e8d5a8", "#9b2c2c", "#c0392b", "#c5c8cf", "#ec4899", "#a855f7", "#0ea5e9", "#14b8a6"],
   eye: ["#7a5230", "#3b2a1f", "#5b8aa8", "#4f7a46", "#8a6a3a", "#6b7280"], lip: ["#c4636d", "#a8645c", "#d9808a", "#9f3d4a", "#e8a0a0", "#7a4040"]};
 const STS_ = () => STS[lang] || STS.en, STO_ = () => STO[lang] || STO.en;
 const stOpen = () => $("stu").classList.contains("open");
@@ -1570,7 +1586,7 @@ function stPanel(box, A){
     for (const [k, lb, lo, hi] of [["face", A.face_w, .9, 1.12], ["jaw", A.jaw, .85, 1.2], ["eyes", A.eyes, .8, 1.3], ["brows", A.brows, .7, 1.5], ["nose", A.nose, .8, 1.3], ["lips", A.lips, .7, 1.5]]) slider(lb, lo, hi, .01, () => stLook()[STK[k]], v => stSetLook(k, v), v => v.toFixed(2));
     swatches(A.eye_c, "eye_colour", STC.eye, () => stLook().eyec, v => stSetLook("eye_colour", v)); swatches(A.lip_c, "lip_colour", STC.lip, () => stLook().lipc, v => stSetLook("lip_colour", v));
     box.appendChild(el("div", "ssp", A.sec_hair));
-    chips(A.hair_style, STV.hair_style, stLook().hs, id => O.hair_style[id], id => stSetLook("hair_style", id)); swatches(A.hair, "hair", STC.hair, () => stLook().hair, v => stSetLook("hair", v));
+    chips(A.hair_style, (d.gender === "female" ? HSF : HSM).concat((d.gender === "female" ? HSF : HSM).includes(stLook().hs) ? [] : [stLook().hs]), stLook().hs, id => O.hair_style[id] || id, id => stSetLook("hair_style", id)); swatches(A.hair, "hair", d.gender === "female" ? STC.hairF : STC.hairM, () => stLook().hair, v => stSetLook("hair", v));
     cyc(A.beard, "beard"); cyc(A.glasses, "glasses");
     cyc(A.hat, "hat"); if (stLook().hat !== "none") swatches(A.hat_colour, "hat_colour", STC.hat_colour, () => stLook().hatc, v => stSetLook("hat_colour", v));
   } else {
@@ -1595,7 +1611,7 @@ $("strn").addEventListener("click", () => { const d = stDraft; if (!d) return; c
   d.height = Math.round(R(155, 188)); d.build = R(.85, 1.25); const top = pk(GSLOT.top), bot = pk(GSLOT.bottom.filter(id => fm || !GARM[id].sk)), sho = pk(GSLOT.shoe.filter(id => fm || id !== "heel"));
   const dr = fm && Math.random() < .3 ? pk(GSLOT.dress) : "none", ou = Math.random() < .3 ? pk(GSLOT.outer) : "none", so = Math.random() < .35 ? pk(GSLOT.socks) : "none", ac = Math.random() < .2 ? pk(GSLOT.acc) : "none";
   d.outfit = pk(GARM[top].c);
-  Object.assign(d.look, {skin: pk(STC.skin), hair: pk(STC.hair), hair_style: pk(fm ? STV.hair_style.filter(h => h !== "mohawk") : STV.hair_style.filter(h => !["bob", "twin", "pixie", "wavy"].includes(h))), beard: !fm ? pk(["none", "none", "stubble", "full"]) : "none", glasses: pk(["none", "none", "none", "round", "square", "shades"]), hat: pk(["none", "none", "none", "cap", "beanie"]),
+  Object.assign(d.look, {skin: pk(STC.skin), hair: pk(fm ? STC.hairF : STC.hairM), hair_style: pk(fm ? HSF : HSM), beard: !fm ? pk(["none", "none", "stubble", "full"]) : "none", glasses: pk(["none", "none", "none", "round", "square", "shades"]), hat: pk(["none", "none", "none", "cap", "beanie"]),
     hat_colour: pk(STC.hat_colour), top, bottom: bot, pants: pk(GARM[bot].c), shoe: sho, shoes: pk(GARM[sho].c), dress: dr, dress_colour: dr === "none" ? "#be185d" : pk(GARM[dr].c), outer: ou, outer_colour: ou === "none" ? "#1f2937" : pk(GARM[ou].c), socks: so, socks_colour: so === "none" ? "#f8fafc" : pk(GARM[so].c), acc: ac, acc_colour: ac === "none" ? "#b91c1c" : pk(GARM[ac].c),
     eye_colour: pk(STC.eye), lip_colour: pk(STC.lip), shoulders: R(.92, 1.12), legs: R(.94, 1.06), head: R(.95, 1.06), bust: R(.85, 1.2), waist: R(.9, 1.1), hips: R(.92, 1.15), thighs: R(.92, 1.15), calves: R(.92, 1.1), arms: R(.9, 1.15), neck: R(.92, 1.12), feet: R(.92, 1.1), face: R(.95, 1.06), jaw: R(.92, 1.12), eyes: R(.9, 1.2), brows: R(.8, 1.3), nose: R(.9, 1.15), lips: R(.8, 1.3)}); stRefresh(); drawStudio(); });
 function openStudio(id){ if (id) stSel = id; stDraft = null; stMsg = stErr = ""; $("stu").classList.add("open"); history.replaceState(null, "", "#agents"); drawStudio(); }
