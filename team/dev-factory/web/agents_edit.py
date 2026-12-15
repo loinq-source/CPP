@@ -23,10 +23,23 @@ COLOUR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 HEIGHT = (145, 200)      # cm
 BUILD = (0.75, 1.4)      # 1.0 = average
 AGE = (18, 70)
-LOOK_CHOICES = {"hair_style": ("short", "buzz", "long", "pony", "bun", "bald", "afro", "side"), "beard": ("none", "stubble", "full"), "glasses": ("none", "round", "square", "shades"),
-                "hat": ("none", "cap", "beanie"), "top": ("tee", "long", "hoodie", "suit"), "bottom": ("long", "shorts")}
-LOOK_COLOURS = ("skin", "hair", "hat_colour", "pants", "shoes")
-LOOK_RANGES = {"shoulders": (.85, 1.2), "legs": (.9, 1.1), "head": (.9, 1.12)}      # body proportions around 1.0
+# The wardrobe (the page holds the same list in GARM; a test keeps both in step): 56 pieces, one slot each
+GARMENTS = {
+    "top": ("tank", "camisole", "crop", "tube", "tee", "vtee", "polo", "long", "shirt", "blouse", "sweater", "turtle", "hoodie", "sweat", "suit"),      # "suit" is kept from the first studio (shirt + blazer + tie)
+    "outer": ("cardigan", "vest", "denim", "blazer", "bomber", "coat"),
+    "dress": ("sundress", "bodycon", "aline", "maxi", "pinafore"),
+    "bottom": ("jeans", "slim", "chinos", "cargo", "wide", "jogger", "leggings", "shorts", "bermuda", "capri", "mini", "midi", "longskirt", "long"),     # "long" = the first studio's trousers
+    "socks": ("ankle", "crew", "knee", "tights"),
+    "shoe": ("sneaker", "hightop", "loafer", "oxford", "boot", "ankleboot", "heel", "flat", "sandal", "flip", "slipper"),
+    "acc": ("scarf", "tie", "belt"),
+}
+LOOK_CHOICES = {"hair_style": ("short", "buzz", "side", "pixie", "bob", "long", "wavy", "pony", "twin", "bun", "braid", "curly", "afro", "mohawk", "bald"), "beard": ("none", "stubble", "full"), "glasses": ("none", "round", "square", "shades"),
+                "hat": ("none", "cap", "beanie"), "top": GARMENTS["top"], "bottom": GARMENTS["bottom"], "outer": ("none",) + GARMENTS["outer"], "dress": ("none",) + GARMENTS["dress"],
+                "socks": ("none",) + GARMENTS["socks"], "shoe": GARMENTS["shoe"], "acc": ("none",) + GARMENTS["acc"]}
+LOOK_COLOURS = ("skin", "hair", "hat_colour", "pants", "shoes", "outer_colour", "dress_colour", "socks_colour", "acc_colour", "eye_colour", "lip_colour")
+LOOK_RANGES = {"shoulders": (.85, 1.2), "legs": (.9, 1.1), "head": (.9, 1.12),      # body proportions around 1.0
+               "bust": (.6, 1.5), "waist": (.8, 1.2), "hips": (.85, 1.25), "thighs": (.85, 1.3), "calves": (.85, 1.2), "arms": (.8, 1.3), "neck": (.85, 1.25), "feet": (.85, 1.2),
+               "face": (.9, 1.12), "jaw": (.85, 1.2), "eyes": (.8, 1.3), "lips": (.7, 1.5), "nose": (.8, 1.3), "brows": (.7, 1.5)}
 
 
 class AgentError(ValueError):
@@ -122,7 +135,7 @@ def _look(v) -> dict:
 
 
 def save(root: Path, chat_dir: Path, req: dict) -> dict:
-    """req: {"id", "lang", "reset": true} or {"id", "lang", "name"?, "trait"?, "age"?, "gender"?, "outfit"?, "height"?, "build"?, "look"?: {hair_style, hair, skin, beard, glasses, hat, hat_colour, top, bottom, pants, shoes, shoulders, legs, head}}. Returns every override."""
+    """req: {"id", "lang", "reset": true} or {"id", "lang", "name"?, "trait"?, "age"?, "gender"?, "outfit"?, "height"?, "build"?, "look"?: {hair_style, hair, skin, beard, glasses, hat, hat_colour, top, outer, dress, bottom, socks, shoe, acc, their colours, eye/lip colour, body and face proportions}}. Returns every override."""
     import roster as _roster
     aid, lang = req.get("id"), req.get("lang")
     if not isinstance(aid, str) or aid not in {e["id"] for e in _roster.cast(root)}:

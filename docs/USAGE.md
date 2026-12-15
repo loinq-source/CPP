@@ -36,9 +36,10 @@ Claude Code vẫn hỏi bạn trước khi làm nhiều việc (chạy lệnh, g
 |---|---|
 | **Chat với team** | Gõ yêu cầu cho Team Lead (Enter để gửi, Shift+Enter xuống dòng). Tin dài được rút gọn, có nút "Xem thêm" |
 | **Chuông thông báo** (bên trái nút 3D) | Có chấm đỏ khi có **bản team mới** (bộ cài nhớ có build khác bản đang chạy) hoặc **bộ cài có thay đổi mới** (thư mục bộ cài là git và đang tụt so với kho mã). Bấm chuông để xem cách cập nhật. Trang chỉ báo, không tự cập nhật; kiểm tra kho mã (`git fetch`, tối đa 30 phút một lần) tắt bằng `AGENT_TEAM_NO_UPDATE_CHECK=1` |
-| **Văn phòng 3D / 2D** (nút 3D, 2D ở trên) | Xem team làm việc. 3D: kéo để xoay, cuộn để phóng to, bấm vào một người để xem thẻ thông tin. 2D: sơ đồ nhìn từ trên xuống, cùng dữ liệu |
+| **Văn phòng 3D / 2D** (nút 3D, 2D ở trên) | Xem team làm việc. 3D: kéo để xoay, giữ nút giữa chuột (hoặc Shift) kéo để dịch camera, cuộn để phóng to, bấm vào một người để xem thẻ thông tin. 2D: sơ đồ nhìn từ trên xuống, cùng dữ liệu |
 | **Sự kiện thật** | Bảng các lệnh team thực sự đã chạy (không có nội dung file hay kết quả lệnh) |
 | **Thanh thời gian** | Kéo lùi để xem lại team đã làm gì; nút **Trực tiếp** quay về hiện tại |
+| **Agent** (menu ≡) | Trang tạo nhân vật: mô hình 3D xoay được, chỉnh vóc dáng, khuôn mặt, tóc và 56 món trang phục nhiều màu cho từng người; lưu ở `.chat/agents.json` |
 | **VI / EN / 日本語** | Đổi ngôn ngữ trang và ngôn ngữ làm việc của team |
 | **Giọng nói: bật/tắt** | Đọc to các câu trả lời mới của Lead bằng giọng trình duyệt (không gửi đi đâu) |
 | **MCP** | Xem và bật/tắt các kết nối MCP của team |
@@ -50,7 +51,7 @@ Claude Code vẫn hỏi bạn trước khi làm nhiều việc (chạy lệnh, g
 - **Sếp** (bạn) ngồi trong **phòng kính riêng** ở góc sau bên phải.
 - **Bàn đầu**, gần phòng Sếp nhất: **Team Lead** và **Điều phối**. Hai hàng còn lại là các teammate chuyên môn, hàng xa Sếp nhất có cả Công cụ MCP.
 - Agent đang làm việc có **vòng xanh** quanh ghế và dấu chấm xanh trên nhãn tên. Số cạnh tên là số sự kiện của agent đó.
-- **Đường nét đứt có phong thư chạy** nối hai agent khi họ vừa trao đổi với nhau (gửi tin hoặc giao việc) trong 15 giây gần nhất. Phong thư chạy theo chiều gửi; hội thoại hai chiều hiện thành hai đường. Màu theo agent gửi, mờ dần khi cũ. Đường này chỉ vẽ từ **trao đổi có thật** ghi trong log, nên team phải thật sự gửi tin giữa các agent thì mới thấy.
+- (Chỉ ở **2D**) **đường nét đứt có phong thư chạy** nối hai agent khi họ vừa trao đổi với nhau (gửi tin hoặc giao việc) trong 15 giây gần nhất. Phong thư chạy theo chiều gửi; hội thoại hai chiều hiện thành hai đường. Màu theo agent gửi, mờ dần khi cũ. Đường này chỉ vẽ từ **trao đổi có thật** ghi trong log, nên team phải thật sự gửi tin giữa các agent thì mới thấy.
 
 ## 3. Tạo một team mới
 
@@ -66,7 +67,7 @@ Team mới nằm ở thư mục bạn chọn, độc lập với Factory. Đẩy
 
 ## 4. Đội ngũ
 
-Team gồm **1 Team Lead** (phiên chính, không phải một Agent riêng) và **9 teammate**:
+Team gồm **1 Team Lead** (phiên chính, không phải một Agent riêng) và **10 teammate**:
 
 | Vai | Việc chính |
 |---|---|
@@ -78,6 +79,7 @@ Team gồm **1 Team Lead** (phiên chính, không phải một Agent riêng) và
 | Release | Đóng gói, bàn giao |
 | Điều phối (Dispatcher) | Chia việc, chọn mức model vừa đủ cho từng việc |
 | Công cụ MCP (MCP curator) | Chọn và quản lý kết nối MCP |
+| Nhân sự (Staff creator) | Tạo và sửa hồ sơ nhân viên của team đầu ra (tên, tính cách, giọng nói), không đụng Skill, quyền, MCP |
 
 Team còn **ghi nhớ bài học** vào `results/memory/` khi làm việc; ghi nhớ giữ lại sau khi cập nhật.
 
@@ -109,6 +111,6 @@ Các giọng đọc cục bộ (tiếng Việt, tiếng Nhật) là tùy chọn 
 - Ghi người nhận tin cho đường truyền tin (chỉ tên, không có nội dung): [team/dev-factory/.claude/hooks/audit_log.py](../team/dev-factory/.claude/hooks/audit_log.py)
 - Cài đặt agent, MCP, ngôn ngữ: [docs/ARCHITECTURE.md](ARCHITECTURE.md) (các mục "Agent settings", "Language switch")
 - Giọng đọc cục bộ: [team/dev-factory/voice/README.md](../team/dev-factory/voice/README.md), [team/dev-factory/voice/voice_ja.py](../team/dev-factory/voice/voice_ja.py); VOICEVOX: https://voicevox.hiroshiba.jp/ , https://github.com/VOICEVOX/voicevox_engine
-- Đội ngũ 9 teammate: [team/dev-factory/manifest.json](../team/dev-factory/manifest.json); quy trình tạo team: [team/dev-factory/docs/WORKFLOW.md](../team/dev-factory/docs/WORKFLOW.md)
+- Đội ngũ 10 teammate: [team/dev-factory/manifest.json](../team/dev-factory/manifest.json); quy trình tạo team: [team/dev-factory/docs/WORKFLOW.md](../team/dev-factory/docs/WORKFLOW.md)
 - Bộ nhớ của team: [docs/ARCHITECTURE.md](ARCHITECTURE.md) (mục "Team memory")
 - Hộp thoại quyền của Claude Code: https://code.claude.com/docs/en/overview

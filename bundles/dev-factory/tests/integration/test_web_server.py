@@ -233,6 +233,21 @@ class TestWeb(unittest.TestCase):
 
 
 class TestPageSource(unittest.TestCase):
+    def test_wardrobe_matches_the_server_list(self):
+        """The page's catalogue (GARM) and the server's list of valid pieces are the same: 50+ pieces, each in 3 to 5 colours."""
+        import re
+        sys.path.insert(0, str(ROOT / "web"))
+        import agents_edit
+        h = (ROOT / "web" / "static" / "index.html").read_text(encoding="utf-8")
+        found = re.findall(r'^    (\w+): \{s: "(\w+)", n: "[^"]+\|[^"]+\|[^"]+",.*?c: \[([^\]]+)\]\},?$', h, re.M)
+        self.assertGreaterEqual(len(found), 50)
+        slots: dict = {}
+        for gid, slot, cols in found:
+            slots.setdefault(slot, []).append(gid)
+            self.assertTrue(3 <= len(re.findall(r"#[0-9a-f]{6}", cols)) <= 5, gid)
+        for slot, ids in agents_edit.GARMENTS.items():
+            self.assertEqual(sorted(i for i in ids if (slot, i) not in (("top", "suit"), ("bottom", "long"))), sorted(slots[slot]), slot)
+
     def test_no_3d_message_lines_and_middle_button_pan(self):
         h = (ROOT / "web" / "static" / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("function links3d", h)
@@ -341,7 +356,11 @@ class TestAgentDialog(unittest.TestCase):
         look = {"hair_style": "bun", "hair": "#112233", "skin": "#c68b62", "beard": "full", "glasses": "round", "hat": "cap", "hat_colour": "#aa0000", "top": "suit", "bottom": "shorts", "pants": "#222222", "shoes": "#ffffff", "shoulders": 1.1, "legs": 1.05, "head": 1.0}
         self.assertEqual(self.post("/api/agent", {"id": aid, "lang": "en", "look": look})[0], 200)
         self.assertEqual(self.cast()[aid]["look"], look)
-        for bad in ({"hair_style": "mohawk"}, {"skin": "brown"}, {"legs": 3}, {"beard": 1}, {"zzz": 1}, "x"):
+        wear = {"hair_style": "wavy", "top": "blouse", "outer": "blazer", "outer_colour": "#334155", "dress": "none", "bottom": "midi", "socks": "tights", "socks_colour": "#111111", "shoe": "heel", "acc": "scarf", "acc_colour": "#b91c1c",
+                "eye_colour": "#5b8aa8", "lip_colour": "#c4636d", "bust": 1.2, "waist": .9, "hips": 1.1, "thighs": 1.1, "calves": 1.0, "arms": 1.0, "neck": 1.0, "feet": 1.0, "face": 1.0, "jaw": 1.1, "eyes": 1.1, "lips": 1.1, "nose": 1.0, "brows": 1.0}
+        self.assertEqual(self.post("/api/agent", {"id": aid, "lang": "en", "look": wear})[0], 200)
+        self.assertEqual({k: self.cast()[aid]["look"][k] for k in wear}, wear)
+        for bad in ({"hair_style": "nonsense"}, {"top": "cape"}, {"bust": 3}, {"eye_colour": "blue"}, {"skin": "brown"}, {"legs": 3}, {"beard": 1}, {"zzz": 1}, "x"):
             self.assertEqual(self.post("/api/agent", {"id": aid, "lang": "en", "look": bad})[0], 400, bad)
         self.assertEqual(self.post("/api/agent", {"id": aid, "lang": "en", "reset": True})[0], 200)
         self.assertNotEqual(self.cast()[aid].get("outfit"), "#336699")

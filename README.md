@@ -1,6 +1,6 @@
 # Agent Team Setup
 
-Bộ cài **DEV Team – Team Builder** (`dev-factory`) cho [Claude Code](https://code.claude.com/docs/en/overview). Cài xong bạn có một team làm việc cùng bạn: **1 Team Lead + 9 teammate**. Team nhận yêu cầu qua một trang web trên máy bạn (chat, văn phòng 2D/3D) và dùng để nghiên cứu, thiết kế rồi tạo ra các team khác.
+Bộ cài **DEV Team – Team Builder** (`dev-factory`) cho [Claude Code](https://code.claude.com/docs/en/overview). Cài xong bạn có một team làm việc cùng bạn: **1 Team Lead + 10 teammate**. Team nhận yêu cầu qua một trang web trên máy bạn (chat, văn phòng 2D/3D) và dùng để nghiên cứu, thiết kế rồi tạo ra các team khác.
 
 > **Đây là bản phát triển.** Lớp cách ly nghiêm ngặt (sandbox) chưa được kiểm chứng, nên trước khi chạy team hỏi bạn **đúng một câu**: có cho phép Claude truy cập đầy đủ máy tính để team làm việc không (mặc định là có). Đọc mục [Lưu ý an toàn](#lưu-ý-an-toàn) trước khi dùng.
 
@@ -33,11 +33,51 @@ Trong menu: chọn ngôn ngữ (VI / EN / JA), bộ cài tự tìm thư mục `.
 
 Bộ cài đặt mọi thứ vào `~/.claude/agent-team/` và đặt một shortcut **RunTeam** ra Desktop. Cuối bước cài, bộ cài còn **thiết lập giọng nói** theo ngôn ngữ bạn đã chọn (tùy chọn, bỏ qua được): tiếng Việt/Anh tải giọng đọc sau khi hỏi xác nhận một lần; tiếng Nhật kiểm tra VOICEVOX bạn đang chạy. Gói cài (`bundles/`) đã có sẵn trong repo nên không cần dựng thêm. Nếu `./install.sh` báo `permission denied`, chạy `bash install.sh`.
 
+### Windows 10/11
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Menu giống macOS. Cần Python ≥ 3.10, Git for Windows, Claude Code đã đăng nhập; không chạy bằng quyền Administrator. Chi tiết và giới hạn: [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
+### Menu cài đặt
+
+| Mục | Việc |
+|---|---|
+| `[1]` Cài DEV Team | Cài team và shortcut RunTeam (không hỏi thêm) |
+| `[2]` Mở DEV Team | Mở team, hỏi một câu xác nhận |
+| `[3]` Cập nhật | `[1]` team, `[2]` bộ cài (Manager) |
+| `[4]` Sửa chữa / Tiếp tục | Khôi phục file hỏng, thiếu |
+| `[5]` Gỡ cài đặt | `[1]` team, `[2]` bộ cài |
+| `[6]` Ngôn ngữ | VI / EN / 日本語 |
+
 ## Mở team
 
 Chọn **`[2] Mở DEV Team`** trong menu (hoặc bấm shortcut RunTeam trên Desktop). Terminal cho bạn **chọn ngôn ngữ** (Enter = ngôn ngữ đang dùng) rồi hỏi **một câu duy nhất**: *"Bạn có cho phép Claude truy cập đầy đủ máy tính để team làm việc không? [Y/n]"*. Bấm Enter (hoặc `y`) để chạy, gõ `n` để hủy. Sau đó mở trang **http://127.0.0.1:8787/** (địa chỉ đầy đủ kèm mã truy cập được in trong terminal) và gõ yêu cầu cho Team Lead.
 
 Hướng dẫn dùng trang web và quy trình tạo team: [docs/USAGE.md](docs/USAGE.md).
+
+## Dùng team
+
+Trang web có chat với Team Lead, văn phòng 3D/2D, sự kiện thật và thanh thời gian. Điểm chính:
+
+- **Giao việc**: gõ yêu cầu trong chat (Enter gửi, Shift+Enter xuống dòng; nút kẹp giấy hoặc kéo-thả để đính kèm file và ảnh; nút `@` gọi tên một thành viên để giao việc trực tiếp).
+- **Văn phòng**: 3D kéo để xoay, giữ nút giữa chuột (hoặc Shift) và kéo để dịch camera, cuộn để phóng to, bấm vào người để xem thẻ. Tin nhắn của agent hiện thành biểu tượng thư nhỏ (rê chuột để đọc). Khi giao việc, người giao cầm hồ sơ đi đến người nhận; lúc rảnh, nhân viên ra sofa, bàn tròn nghỉ, ăn uống hoặc xem điện thoại. Thanh trạng thái dưới tên cho biết đang làm hay rảnh.
+- **Tạo team mới**: gõ yêu cầu, ví dụ *"Tạo Team DEV gồm Backend, Frontend, QA cho dự án SaaS Python"*. Quy trình: Brief → Cơ cấu → Nghiên cứu và Agent → Skill → QA độc lập → Bàn giao source. Lead **dừng chờ bạn duyệt** ở các cổng quan trọng; đẩy lên Git, phát hành, cài thêm thư viện luôn cần bạn xác nhận từng bước. Kết quả nằm ở thư mục `results/` của workspace. Mở team vừa tạo bằng `/runteam --<id>` hoặc `agent-team run <id>`.
+- Chi tiết từng thành phần của trang: [docs/USAGE.md](docs/USAGE.md).
+
+## Sửa team
+
+Có ba mức, tất cả đều **không sửa bản cài gốc** và giữ nguyên khi cập nhật:
+
+| Muốn sửa | Làm ở đâu | Lưu ở đâu |
+|---|---|---|
+| **Người trong team**: tên, tuổi, giới tính, tính cách, chiều cao, cân nặng, vóc dáng (vai, ngực, eo, hông, tay, đùi, bắp chân, bàn chân, cổ, đầu), khuôn mặt (độ rộng mặt, hàm, mắt, lông mày, mũi, môi, màu mắt, màu môi), 15 kiểu tóc, râu, kính, mũ và **56 món trang phục** (áo, áo khoác, váy liền, quần/váy, tất, giày dép, phụ kiện), mỗi món có 3 đến 5 màu cộng một màu tùy chọn | Menu **Agent** (≡) trên trang web: trang tạo nhân vật có mô hình 3D xoay được, các nút Toàn thân / Khuôn mặt / Thân trên / Chân, Đi bộ / Đứng, Ngẫu nhiên, Về mặc định, Hoàn tác, **Lưu** | `.chat/agents.json` trong workspace (không đổi giọng nói, Skill, quyền) |
+| **Skill, MCP** của từng thành viên | Nút **Skill và MCP**, **MCP** trên trang: bật/tắt, sửa SKILL.md bằng form, thêm Skill mới | Workspace; bản cũ ở `.chat/skill-backups/` |
+| **Cơ cấu, vai trò, quy trình** của team | Nhờ Team Lead trong chat (qua quy trình duyệt ở trên), hoặc sửa source trong `team/dev-factory/` (nếu bạn phát triển bộ cài) rồi dựng lại gói | Thư mục team sinh ra, hoặc repo |
+
+Sau khi đổi Skill mới hoặc danh sách Skill của thành viên, bấm **Khởi động lại team** trên trang để chắc chắn áp dụng. Giọng nói, đổi ngôn ngữ (VI/EN/日本語) cũng đổi ngay trên trang.
 
 ## Cập nhật
 
@@ -48,7 +88,10 @@ cd CPP && git pull                       # lấy bản mới của bộ cài
 
 - `[3] → [1]` cập nhật **DEV Team**. Dữ liệu và bản sao lưu của bạn không bị ghi đè.
 - `[3] → [2]` cập nhật **bộ cài đặt (Manager)**.
-- Hỏng hoặc thiếu file: `[4] Sửa chữa`. Quay lại bản trước: `agent-team rollback dev-factory`.
+- Hỏng hoặc thiếu file: `[4] Sửa chữa / Tiếp tục DEV Team`. Quay lại bản trước: `agent-team rollback dev-factory`.
+- Trang web có **chuông thông báo**: chấm đỏ khi có bản team mới hoặc bộ cài có thay đổi mới trên kho mã. Chuông chỉ báo, không tự cập nhật.
+- Sau khi cập nhật, đóng cửa sổ team đang chạy và mở lại (RunTeam). Phiên bản team giữ `1.0.0` có chủ đích; bộ cài tự thay file khi nội dung đổi.
+- Lệnh trực tiếp: `M=~/.claude/agent-team/manager/bin/agent-team; $M update dev-factory --bundle bundles/dev-factory --lock bundle.lock.json` (tương tự `repair`; `$M status dev-factory` xem phiên bản).
 
 Chi tiết: [docs/UPDATE.md](docs/UPDATE.md).
 
@@ -59,7 +102,25 @@ Chạy `./install.sh` rồi chọn **`[5] Gỡ cài đặt`**:
 - `[1] Gỡ DEV Team`: hỏi hai câu `[y/N]` (Enter = N): có gỡ team không, và có xóa luôn dữ liệu và bản sao lưu không. Gỡ xong, shortcut RunTeam trên Desktop cũng bị xóa.
 - `[2] Gỡ bộ cài đặt`: chỉ xóa thư mục bộ cài này (hỏi `[y/N]`). Team đã cài và các team bạn tạo ra không bị động tới.
 
+- **Xóa một team do Factory tạo ra**: team sinh ra chỉ là một thư mục trong workspace (mặc định `~/DevFactory`) và một dòng trong sổ đăng ký. Xóa thư mục đó bằng Finder hoặc terminal của bạn (team không tự xóa file của bạn); sổ đăng ký tự bỏ team không còn thư mục. Xem danh sách bằng `agent-team teams`.
+- **Xóa dữ liệu**: `.chat/` (hội thoại, `agents.json`, bản sao lưu Skill) và `results/` (kết quả, ghi nhớ) nằm trong workspace; chỉ bị xóa khi bạn chọn xóa dữ liệu ở bước gỡ hoặc xóa thư mục workspace.
+
 Chi tiết: [docs/UNINSTALL.md](docs/UNINSTALL.md).
+
+## Lệnh Manager
+
+```bash
+M=~/.claude/agent-team/manager/bin/agent-team
+$M status dev-factory      # phiên bản, trạng thái
+$M start dev-factory --workspace ~/DevFactory   # mở team
+$M teams                   # các team Factory đã tạo
+$M register <thư mục team> # đăng ký một team (manifest.json + run-team.sh)
+$M run <id>                # mở một team đã tạo (hoặc /runteam --<id> trong Claude Code)
+$M update | repair | rollback | uninstall dev-factory
+$M language vi|en|ja
+```
+
+Trong thư mục team: `bash run-team.sh check`, `--vi/--en/--ja`, `voice-vi`, `voice-ja`. Trong Claude Code ở bất kỳ thư mục nào: `/run-team` mở team gốc.
 
 ## Lưu ý an toàn
 
@@ -102,7 +163,7 @@ Mọi thông tin trong README này lấy từ mã nguồn và tài liệu của 
 - Menu và luồng cài, cập nhật, gỡ: [setup/main.py](setup/main.py), [setup/install_menu.py](setup/install_menu.py), [setup/update_menu.py](setup/update_menu.py), [setup/uninstall_menu.py](setup/uninstall_menu.py), [locales/vi.json](locales/vi.json)
 - Lệnh của Manager: [manager/cli.py](manager/cli.py), vị trí cài và shortcut: [manager/install.py](manager/install.py)
 - Phiên bản, digest: [bundle.lock.json](bundle.lock.json), [team/dev-factory/manifest.json](team/dev-factory/manifest.json), [team/dev-factory/version.json](team/dev-factory/version.json)
-- Thành phần team (Lead + 9 teammate) và lịch sử: [team/dev-factory/manifest.json](team/dev-factory/manifest.json), [team/dev-factory/CHANGELOG.md](team/dev-factory/CHANGELOG.md)
+- Thành phần team (Lead + 10 teammate) và lịch sử: [team/dev-factory/manifest.json](team/dev-factory/manifest.json), [team/dev-factory/CHANGELOG.md](team/dev-factory/CHANGELOG.md)
 - Lệnh mở team và cờ: [team/dev-factory/run-team.sh](team/dev-factory/run-team.sh)
 
 **Bên ngoài**
