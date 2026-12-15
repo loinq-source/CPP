@@ -233,6 +233,11 @@ class TestWeb(unittest.TestCase):
 
 
 class TestPageSource(unittest.TestCase):
+    def test_no_3d_message_lines_and_middle_button_pan(self):
+        h = (ROOT / "web" / "static" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("function links3d", h)
+        self.assertIn("e.button === 1", h)
+
     """The page must work under the strict CSP (no inline handlers or style attributes) and need nothing from the network."""
 
     def setUp(self):
@@ -249,7 +254,7 @@ class TestPageSource(unittest.TestCase):
     def test_features_present_in_the_page(self):
         for needle in ('id="cv"', 'id="vw"', 'id="lg"', 'id="cfgbtn"', 'id="vc"', "function voiceTick", "function keyPoints", "Sếp tổng", "社長", "/api/roster", "function applyRoster", "/api/memory", "id=\"p4\"", "openMsgs", "className = \"more\"", "speechSynthesis", 'id="tg"', "function draw2d", "function drawView", "function drawLang", "function drawCfg",
                        '"/api/chat"', '"/api/config"', '"/api/lang"', '"/api/mcp"', '"/api/events"', 'id="tlr"', 'id="tll"', "function drawTl", 'id="att"', "function addFiles", "/api/file",
-                       'id="atb"', 'id="agbtn"', "function drawAg", "function importSkill", '"/api/agent"'):
+                       'id="atb"', 'id="agbtn"', "function drawStudio", "function renderPreview", "function typingNames", "function roundSet", "function arcWall", "const SEENL = new Set(), DELIV", "function planWalk", "const REST = [", "st_idle:", "function importSkill", '"/api/agent"'):
             self.assertIn(needle, self.html, needle)
         import re
         keys = [set(re.findall(r"(\w+):\"", line)) for line in self.html.splitlines() if re.match(r"  (en|vi|ja): \{", line)]
@@ -333,6 +338,11 @@ class TestAgentDialog(unittest.TestCase):
         for bad in ({"name": "a@b"}, {"name": "x" * 40}, {"age": 5}, {"age": "x"}, {"gender": "robot"}, {"outfit": "red"}, {"height": 300}, {"build": 9}):
             self.assertEqual(self.post("/api/agent", {"id": aid, "lang": "en", **bad})[0], 400, bad)
         self.assertEqual(self.post("/api/agent", {"id": "nobody", "lang": "en", "name": "X"})[0], 400)
+        look = {"hair_style": "bun", "hair": "#112233", "skin": "#c68b62", "beard": "full", "glasses": "round", "hat": "cap", "hat_colour": "#aa0000", "top": "suit", "bottom": "shorts", "pants": "#222222", "shoes": "#ffffff", "shoulders": 1.1, "legs": 1.05, "head": 1.0}
+        self.assertEqual(self.post("/api/agent", {"id": aid, "lang": "en", "look": look})[0], 200)
+        self.assertEqual(self.cast()[aid]["look"], look)
+        for bad in ({"hair_style": "mohawk"}, {"skin": "brown"}, {"legs": 3}, {"beard": 1}, {"zzz": 1}, "x"):
+            self.assertEqual(self.post("/api/agent", {"id": aid, "lang": "en", "look": bad})[0], 400, bad)
         self.assertEqual(self.post("/api/agent", {"id": aid, "lang": "en", "reset": True})[0], 200)
         self.assertNotEqual(self.cast()[aid].get("outfit"), "#336699")
 

@@ -23,6 +23,10 @@ COLOUR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 HEIGHT = (145, 200)      # cm
 BUILD = (0.75, 1.4)      # 1.0 = average
 AGE = (18, 70)
+LOOK_CHOICES = {"hair_style": ("short", "buzz", "long", "pony", "bun", "bald", "afro", "side"), "beard": ("none", "stubble", "full"), "glasses": ("none", "round", "square", "shades"),
+                "hat": ("none", "cap", "beanie"), "top": ("tee", "long", "hoodie", "suit"), "bottom": ("long", "shorts")}
+LOOK_COLOURS = ("skin", "hair", "hat_colour", "pants", "shoes")
+LOOK_RANGES = {"shoulders": (.85, 1.2), "legs": (.9, 1.1), "head": (.9, 1.12)}      # body proportions around 1.0
 
 
 class AgentError(ValueError):
@@ -88,11 +92,37 @@ def _clean(ov: dict) -> dict:
         if isinstance(ov["build"], bool) or not isinstance(ov["build"], (int, float)) or not BUILD[0] <= ov["build"] <= BUILD[1]:
             raise AgentError(f"build: {BUILD[0]} to {BUILD[1]}")
         out["build"] = round(float(ov["build"]), 2)
+    if "look" in ov:
+        out["look"] = _look(ov["look"])
+    return out
+
+
+def _look(v) -> dict:
+    """The character-creator part: looks only (hair, skin, clothes, body proportions). Every key is optional and checked."""
+    if not isinstance(v, dict):
+        raise AgentError("look: an object")
+    out: dict = {}
+    for k, val in v.items():
+        if k in LOOK_CHOICES:
+            if val not in LOOK_CHOICES[k]:
+                raise AgentError(f"{k}: one of {', '.join(LOOK_CHOICES[k])}")
+            out[k] = val
+        elif k in LOOK_COLOURS:
+            if not isinstance(val, str) or not COLOUR_RE.match(val):
+                raise AgentError(f"{k}: a colour like #3b82f6")
+            out[k] = val.lower()
+        elif k in LOOK_RANGES:
+            lo, hi = LOOK_RANGES[k]
+            if isinstance(val, bool) or not isinstance(val, (int, float)) or not lo <= val <= hi:
+                raise AgentError(f"{k}: {lo} to {hi}")
+            out[k] = round(float(val), 2)
+        else:
+            raise AgentError(f"unknown look field: {k}")
     return out
 
 
 def save(root: Path, chat_dir: Path, req: dict) -> dict:
-    """req: {"id", "lang", "reset": true} or {"id", "lang", "name"?, "trait"?, "age"?, "gender"?, "outfit"?, "height"?, "build"?}. Returns every override."""
+    """req: {"id", "lang", "reset": true} or {"id", "lang", "name"?, "trait"?, "age"?, "gender"?, "outfit"?, "height"?, "build"?, "look"?: {hair_style, hair, skin, beard, glasses, hat, hat_colour, top, bottom, pants, shoes, shoulders, legs, head}}. Returns every override."""
     import roster as _roster
     aid, lang = req.get("id"), req.get("lang")
     if not isinstance(aid, str) or aid not in {e["id"] for e in _roster.cast(root)}:
@@ -110,6 +140,8 @@ def save(root: Path, chat_dir: Path, req: dict) -> dict:
         for key in ("age", "gender", "outfit", "height", "build"):
             if key in req:
                 ov[key] = req[key]
+        if "look" in req:
+            ov["look"] = {**ov.get("look", {}), **_look(req["look"])}
         allv[aid] = _clean(ov)
         if not allv[aid]:
             allv.pop(aid)
@@ -136,4 +168,6 @@ def merge(entry: dict, ov: dict | None) -> dict:
     for key in ("age", "gender", "outfit", "height", "build"):
         if key in ov:
             e[key] = ov[key]
+    if ov.get("look"):
+        e["look"] = {**(e.get("look") or {}), **ov["look"]}
     return e

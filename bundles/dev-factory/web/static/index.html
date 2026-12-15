@@ -123,6 +123,7 @@ header b{margin-right:4px}.pill{margin-right:auto}
 .pill span.us.u3{color:#b91c1c;border-color:#fca5a5;background:#fee2e2;font-weight:700}
 .pill span.us.u4{color:#991b1b;border-color:#dc2626;background:#fee2e2;font-weight:700;animation:usBlink 1s ease-in-out infinite}
 /* ---------- motion: every change eases in; nothing jumps ---------- */
+#typ{min-height:20px;font-size:12px;color:var(--soft);padding:2px 6px 4px;display:flex;align-items:center;gap:7px}#typ i{display:inline-flex;gap:3px}#typ i b{width:5px;height:5px;border-radius:50%;background:#94a3b8;animation:tdot 1.1s infinite ease-in-out}#typ i b:nth-child(2){animation-delay:.18s}#typ i b:nth-child(3){animation-delay:.36s}@keyframes tdot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes fadeDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @keyframes popIn{0%{opacity:0;transform:translateY(14px) scale(.96)}60%{opacity:1;transform:translateY(-2px) scale(1.01)}100%{opacity:1;transform:none}}
@@ -169,30 +170,49 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 #atb{position:absolute;left:36px;bottom:5px;width:26px;height:26px;padding:0;border-radius:8px;background:transparent;color:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}#atb:hover{background:#e2e8f0;color:var(--ink);filter:none}
 #s{position:absolute;right:6px;bottom:5px;width:28px;height:26px;padding:0;border-radius:8px;display:flex;align-items:center;justify-content:center}
 .comp textarea{padding-right:12px}
-#agd{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}#agd.open{display:flex}
-#agp{background:#fff;border-radius:18px;width:min(900px,100%);height:min(640px,100%);display:grid;grid-template-columns:210px 1fr;grid-template-rows:auto 1fr;box-shadow:0 24px 70px rgba(15,23,42,.35);overflow:hidden}
-#agp header{grid-column:1/3}
-#agx{margin-left:auto;background:#f1f5f9;color:var(--ink);padding:5px 14px}
-#agl{border-right:1px solid var(--line);overflow:auto;padding:10px;display:flex;flex-direction:column;gap:4px;background:#f8fafc}
-#agl button{display:flex;align-items:center;gap:8px;background:transparent;color:var(--ink);text-align:left;padding:8px 10px;font-weight:500;border-radius:10px}
-#agl button:hover{background:#eef2f8}#agl button.on{background:#dbeafe;color:#1d4ed8}
-#agl i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
-#agr{overflow:auto;padding:16px 20px}
-#agr h3{margin:0 0 2px;font-size:16px}#agr h4{margin:18px 0 6px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
-#agr .skh{display:flex;align-items:center;justify-content:space-between}#agr .skh h4{margin:18px 0 6px}
-#agr .nm.lnk{background:none;border:0;padding:0;color:#1d4ed8;text-align:left;cursor:pointer;font:inherit;font-weight:600}#agr .nm.lnk:hover{text-decoration:underline}
-#agr .edtop{display:flex;align-items:center;gap:10px}#agr .edtop h3{margin:0}
-#agr .guide{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 12px;color:#1e3a8a;line-height:1.5}
-#agr .fld{margin:12px 0}#agr .fld label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}#agr .fld .fh{font-size:12px;color:var(--soft);margin-top:3px}#agr .fld .cnt{font-size:11px;color:var(--soft);text-align:right}
-#agr textarea,#agr input:not([type=checkbox]),#agr select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;font-size:13px;resize:vertical;background:#fff}
-#agr textarea.raw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.45}
-#agr .edbar{display:flex;align-items:center;gap:8px;margin-top:14px;position:sticky;bottom:-16px;background:#fff;padding:10px 0;border-top:1px solid var(--line)}#agr .edbar .sp{flex:1}
-#agr .okmsg{color:#047857;font-size:12px;margin-top:6px}
-#agr .note{font-size:12px;color:var(--soft);margin:4px 0}#agr .err{color:#dc2626;font-size:12px;min-height:16px}
-#agd.open{animation:fadeIn .2s ease}#agd.open #agp{animation:popIn .35s cubic-bezier(.2,.9,.3,1)}
-#agr input[type=color]{height:36px;padding:2px;width:70px}#agr input[type=range]{padding:0;border:0;height:22px}#agr .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#agr .sizes{display:flex;justify-content:space-between;font-size:11px;color:var(--soft)}#agr .val{float:right;font-weight:500;color:var(--soft)}
-#agr .hd{display:flex;align-items:center;gap:10px}#agr .hd i{width:14px;height:14px;border-radius:50%;flex:none}
+#stu{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;background:radial-gradient(1100px 700px at 45% 35%,#223049,#0a101c);color:#e5e7eb}
+#stu.open{display:flex;animation:fadeIn .25s ease}
+#stu .sth{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,.09);background:rgba(2,6,23,.4)}
+#stu .sth b{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#f8fafc}
+#stu .sp{flex:1}
+#stu button{font:inherit;cursor:pointer}
+#stu .stb{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#e5e7eb;border-radius:8px;padding:6px 14px;font-weight:600;font-size:13px}
+#stu .stb:hover{background:rgba(255,255,255,.16)}
+#stu .stb.pri{background:#2563eb;border-color:#3b82f6;color:#fff}#stu .stb.pri:hover{background:#1d4ed8}
+#stu .stbody{flex:1;display:grid;grid-template-columns:190px minmax(0,1fr) 400px;min-height:0}
+#stl{padding:12px 10px;overflow:auto;display:flex;flex-direction:column;gap:4px;border-right:1px solid rgba(255,255,255,.08);background:rgba(2,6,23,.3)}
+#stl button{display:flex;align-items:center;gap:9px;background:transparent;border:0;border-left:3px solid transparent;color:#cbd5e1;text-align:left;padding:8px 10px;font-weight:600;font-size:13px;border-radius:0 8px 8px 0}
+#stl button:hover{background:rgba(255,255,255,.07)}#stl button.on{background:rgba(59,130,246,.22);border-left-color:#60a5fa;color:#fff}
+#stl i{width:10px;height:10px;border-radius:50%;flex:none}
+#stc{position:relative;min-width:0;min-height:0}
+#stcv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#stcv:active{cursor:grabbing}
+#stcb{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;background:rgba(2,6,23,.6);border:1px solid rgba(255,255,255,.12);border-radius:99px;padding:5px;backdrop-filter:blur(6px)}
+#stcb button{background:transparent;border:0;color:#cbd5e1;padding:6px 13px;border-radius:99px;font-weight:600;font-size:12px}#stcb button.on{background:#2563eb;color:#fff}#stcb button:hover:not(.on){background:rgba(255,255,255,.1)}
+#sthint{position:absolute;left:16px;top:12px;font-size:12px;color:#94a3b8}
+#stwho{position:absolute;left:16px;bottom:16px;font-size:13px;color:#cbd5e1}#stwho b{display:block;font-size:20px;color:#fff;letter-spacing:.03em}
+#str{display:flex;flex-direction:column;min-height:0;border-left:1px solid rgba(255,255,255,.08);background:rgba(2,6,23,.55)}
+#stab{display:flex;border-bottom:1px solid rgba(255,255,255,.09)}
+#stab button{flex:1;background:transparent;border:0;border-bottom:3px solid transparent;color:#94a3b8;padding:12px 4px;font-weight:700;font-size:12px;letter-spacing:.07em;text-transform:uppercase}
+#stab button.on{color:#fff;border-bottom-color:#3b82f6}#stab button:hover:not(.on){color:#e2e8f0}
+#stp{flex:1;overflow:auto;padding:10px 18px 18px}
+#stp .srw{padding:11px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+#stp .srl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;margin-bottom:7px;font-weight:700}
+#stp .srl em{font-style:normal;color:#f1f5f9;letter-spacing:0;text-transform:none;font-size:13px}
+#stp .scy{display:flex;align-items:center;gap:8px}
+#stp .scy button{width:34px;height:32px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#f1f5f9;font-size:15px;line-height:1}#stp .scy button:hover{background:rgba(59,130,246,.45)}
+#stp .sbr{flex:1;display:flex;gap:3px;height:8px}#stp .sbr i{flex:1;border-radius:3px;background:rgba(255,255,255,.14)}#stp .sbr i.on{background:#60a5fa}
+#stp .ssw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#stp .ssw button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}#stp .ssw button.on{border-color:#fff;box-shadow:0 0 0 2px #3b82f6}
+#stp input[type=color]{width:34px;height:28px;padding:0;border:1px solid rgba(255,255,255,.25);border-radius:6px;background:transparent}
+#stp input[type=range]{width:100%;accent-color:#3b82f6}
+#stp input[type=text],#stp input[type=number],#stp select{width:100%;box-sizing:border-box;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:8px;color:#f8fafc;padding:8px 10px;font:inherit;font-size:13px}
+#stp select option{color:#111827}
+#stp .stw{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#stp .sfh{font-size:11px;color:#94a3b8;margin-top:5px;line-height:1.4}
+#stp .srg{display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:2px}
+#stfoot{padding:12px 18px;border-top:1px solid rgba(255,255,255,.09);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#stmsg{font-size:12px;color:#86efac;flex-basis:100%}#stmsg.err{color:#fca5a5}#stnote{font-size:11px;color:#94a3b8;flex-basis:100%;line-height:1.4}
+@media(max-width:980px){#stu .stbody{grid-template-columns:1fr;grid-template-rows:auto minmax(260px,40vh) 1fr}#stl{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid rgba(255,255,255,.08)}#str{border-left:0}}
 #agbtn{display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:5px 14px;color:var(--ink);font-weight:500}#agbtn:hover{background:#e2e8f0}
 .hov3{cursor:pointer}
 </style></head><body>
@@ -216,7 +236,7 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 <div id="card"><h3 id="cn"></h3><div class="st" id="cs"></div><ul id="cl"></ul></div></div>
 <aside>
 <div class="box"><h2 id="t1"></h2><div id="log"></div>
-<form id="f"><div id="mnt" role="listbox"></div><div class="comp"><div id="pend"></div><textarea id="x" maxlength="4000" autofocus></textarea><button id="att" class="cb" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><button id="atb" class="cb" type="button">@</button><input id="fin" type="file" multiple hidden><button id="s" type="submit"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></button></div></form></div>
+<div id="typ" aria-live="polite"></div><form id="f"><div id="mnt" role="listbox"></div><div class="comp"><div id="pend"></div><textarea id="x" maxlength="4000" autofocus></textarea><button id="att" class="cb" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><button id="atb" class="cb" type="button">@</button><input id="fin" type="file" multiple hidden><button id="s" type="submit"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></button></div></form></div>
 <div class="box"><h2 id="t2"></h2><div id="ev"><table><thead><tr><th id="thz">UTC</th><th>Tool</th><th>Agent</th><th></th></tr></thead><tbody id="b"></tbody></table></div></div>
 </aside></main>
 <div id="mcpd" role="dialog" aria-modal="true" aria-labelledby="mcpt"><div id="mcpp">
@@ -225,18 +245,18 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 <div id="cfg" role="dialog" aria-modal="true" aria-labelledby="cfgt"><div id="cfgp">
 <header><b id="cfgt"></b><button id="cfgx" type="button"></button></header>
 <div id="cfgl"></div><div id="cfgr"></div><input id="skf" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden></div></div>
-<div id="agd" role="dialog" aria-modal="true" aria-labelledby="agt"><div id="agp">
-<header><b id="agt"></b><button id="agx" type="button"></button></header>
-<div id="agl"></div><div id="agr"></div></div></div>
+<div id="stu" role="dialog" aria-modal="true" aria-labelledby="stt"><div class="sth"><button id="stx" class="stb" type="button"></button><b id="stt"></b><span class="sp"></span><button id="strn" class="stb" type="button"></button></div>
+<div class="stbody"><div id="stl"></div><div id="stc"><canvas id="stcv"></canvas><div id="sthint"></div><div id="stwho"></div><div id="stcb"></div></div>
+<div id="str"><div id="stab"></div><div id="stp"></div><div id="stfoot"><button id="strs" class="stb" type="button"></button><button id="strv" class="stb" type="button"></button><span class="sp"></span><button id="stsv" class="stb pri" type="button"></button><div id="stmsg"></div><div id="stnote"></div></div></div></div></div>
 
 <script nonce="{{NONCE}}">
 "use strict";
 const T = {
-  en: {mention:"Mention a teammate (@)", att:"Attach files or pictures (or drag them into the chat)", att_big:"Too big (max 8 MB each, 5 files): ", att_rm:"Remove", att_dl:"Download", mcp:"MCP", tl_prev:"Previous moment (back in time)", tl_next:"Next moment (forward; the last one returns to Live)", us:"Usage", us_t:"Claude usage limit (plan). Resets at", rs:"Restart team", rs_ask:"Restart the team now? The Lead session stops and starts again from scratch (the page and the chat stay).", rs_ok:"Restarting…", rs_fail:"Could not restart (is the team running from run-team.sh?)", rs_na:"Not supported on this system: press Ctrl+C in the terminal and run it again", tl_live:"Live", tl_replay:"Replay", tl_back:"Back to live", tl_lbl:"Timeline: drag back to see what the team did earlier", mcp_next:"Next steps", mcp_st_env:"Set on your computer, never in the chat:", mcp_st_restart:"Restart the team (stop it, run run-team.sh again). The connection is kept, so this is only to load it.", mcp_st_signin:"In the team's Claude Code type /mcp, pick this server and sign in in the browser that opens.", mcp_t:"MCP connections", mcp_x:"Close", mcp_sub:"Ready-made MCP servers. Connect the ones you want; each one is given only to the teammates whose job it fits.", mcp_conn:"Connect", mcp_disc:"Disconnect", mcp_on_l:"On", mcp_for:"For", mcp_av:"Not connected", mcp_ready:"Connected, active", mcp_restart:"Connected: restart the team to load it", mcp_off_b:"Switched off", mcp_env:"Needs these environment variables set on your computer (this page never asks for a value):", mcp_signin:"You sign in to the service when it is first used; no password goes through this page.", mcp_cand:"Not verified yet: check the source before you connect.", mcp_src:"Source", mcp_ask:"Disconnect this MCP server? The teammates lose access at once and it leaves the team at the next start.", mcp_err:"Could not complete that", mcp_fail:"Could not load the MCP list", mcp_down:"The page cannot reach the team server: the team session was probably closed.", mcp_load:"Loading…", mcp_empty:"No MCP server in the catalog.", mcp_note:"Switching off or disconnecting blocks the calls at once. Connecting adds the server to the team; Claude Code loads it the next time the team starts. To switch it on or off for one teammate, use Agent settings.", voice_on:"Voice: on", voice_off:"Voice: off", voice_none:"This browser has no speech voices", voice_t:"Read the key points of the team replies aloud", model_l:"Model", caps_open:"Open capabilities", caps_none:"all capabilities closed (read only)", mem:"memory", mem_t:"What the team learned in earlier jobs (kept in results/memory)", more:"Show more", less:"Show less", cfg_down:"The page cannot reach the team server: the team session was probably closed. Start the team again from the {team} shortcut, then open the new link.", hint2:"Click a person to inspect", view_t:"View", cfg_load:"Loading…", cfg_fail:"Could not load the settings. Reload the page; if it persists, update the team to the latest version.", cfg_empty:"No agents found in this team folder.", lang_note:"Language switched", lang_t:"Language", cfg:"Skills & MCP", cfg_t:"Skills & MCP: edit, add and switch Skills; switch MCP servers", cfg_x:"Close", cfg_sk:"Skills", cfg_mcp:"MCP servers for this agent", cfg_lock:"required", cfg_note:"Switches apply from the agent's next tool call (a hook blocks the call). They are stored in your workspace (.chat/config.json), never in the team release. A Skill outside an agent's own role cannot be added. Skills a subagent preloads at start (the `skills:` field of its agent file) stay loaded: the switch blocks calling a Skill, it does not unload one.", cfg_err:"Could not save", cfg_lead:"The Lead can use every Skill.", show:"Show chat", hide:"Hide chat", chat:"Team chat", send:"Send", ev:"Live events", you:"Boss", lead:"Lead", ph:"Tell the team what to do, Boss…", hint:"Drag to rotate · wheel to zoom · click a person",
+  en: {st_work:"Working", st_idle:"Idle", typ:"is typing…", typ_pl:"are typing…", mention:"Mention a teammate (@)", att:"Attach files or pictures (or drag them into the chat)", att_big:"Too big (max 8 MB each, 5 files): ", att_rm:"Remove", att_dl:"Download", mcp:"MCP", tl_prev:"Previous moment (back in time)", tl_next:"Next moment (forward; the last one returns to Live)", us:"Usage", us_t:"Claude usage limit (plan). Resets at", rs:"Restart team", rs_ask:"Restart the team now? The Lead session stops and starts again from scratch (the page and the chat stay).", rs_ok:"Restarting…", rs_fail:"Could not restart (is the team running from run-team.sh?)", rs_na:"Not supported on this system: press Ctrl+C in the terminal and run it again", tl_live:"Live", tl_replay:"Replay", tl_back:"Back to live", tl_lbl:"Timeline: drag back to see what the team did earlier", mcp_next:"Next steps", mcp_st_env:"Set on your computer, never in the chat:", mcp_st_restart:"Restart the team (stop it, run run-team.sh again). The connection is kept, so this is only to load it.", mcp_st_signin:"In the team's Claude Code type /mcp, pick this server and sign in in the browser that opens.", mcp_t:"MCP connections", mcp_x:"Close", mcp_sub:"Ready-made MCP servers. Connect the ones you want; each one is given only to the teammates whose job it fits.", mcp_conn:"Connect", mcp_disc:"Disconnect", mcp_on_l:"On", mcp_for:"For", mcp_av:"Not connected", mcp_ready:"Connected, active", mcp_restart:"Connected: restart the team to load it", mcp_off_b:"Switched off", mcp_env:"Needs these environment variables set on your computer (this page never asks for a value):", mcp_signin:"You sign in to the service when it is first used; no password goes through this page.", mcp_cand:"Not verified yet: check the source before you connect.", mcp_src:"Source", mcp_ask:"Disconnect this MCP server? The teammates lose access at once and it leaves the team at the next start.", mcp_err:"Could not complete that", mcp_fail:"Could not load the MCP list", mcp_down:"The page cannot reach the team server: the team session was probably closed.", mcp_load:"Loading…", mcp_empty:"No MCP server in the catalog.", mcp_note:"Switching off or disconnecting blocks the calls at once. Connecting adds the server to the team; Claude Code loads it the next time the team starts. To switch it on or off for one teammate, use Agent settings.", voice_on:"Voice: on", voice_off:"Voice: off", voice_none:"This browser has no speech voices", voice_t:"Read the key points of the team replies aloud", model_l:"Model", caps_open:"Open capabilities", caps_none:"all capabilities closed (read only)", mem:"memory", mem_t:"What the team learned in earlier jobs (kept in results/memory)", more:"Show more", less:"Show less", cfg_down:"The page cannot reach the team server: the team session was probably closed. Start the team again from the {team} shortcut, then open the new link.", hint2:"Click a person to inspect", view_t:"View", cfg_load:"Loading…", cfg_fail:"Could not load the settings. Reload the page; if it persists, update the team to the latest version.", cfg_empty:"No agents found in this team folder.", lang_note:"Language switched", lang_t:"Language", cfg:"Skills & MCP", cfg_t:"Skills & MCP: edit, add and switch Skills; switch MCP servers", cfg_x:"Close", cfg_sk:"Skills", cfg_mcp:"MCP servers for this agent", cfg_lock:"required", cfg_note:"Switches apply from the agent's next tool call (a hook blocks the call). They are stored in your workspace (.chat/config.json), never in the team release. A Skill outside an agent's own role cannot be added. Skills a subagent preloads at start (the `skills:` field of its agent file) stay loaded: the switch blocks calling a Skill, it does not unload one.", cfg_err:"Could not save", cfg_lead:"The Lead can use every Skill.", show:"Show chat", hide:"Hide chat", chat:"Team chat", send:"Send", ev:"Live events", you:"Boss", lead:"Lead", ph:"Tell the team what to do, Boss…", hint:"Drag to rotate · middle button to move · wheel to zoom · click a person",
        sub:"Team Builder", idle:"Idle (no activity in the last 20 s)", work:"Working", none:"No events yet", ev_n:"events", live:"Team activity", msgs:"messages"},
-  vi: {mention:"Nhắc đến một thành viên (@)", att:"Đính kèm file hoặc ảnh (hoặc kéo thả vào khung chat)", att_big:"Quá lớn (tối đa 8 MB mỗi file, 5 file): ", att_rm:"Bỏ", att_dl:"Tải về", mcp:"MCP", tl_prev:"Lùi một mốc (xem lại trước đó)", tl_next:"Tới một mốc (xem tiếp; mốc cuối quay về Trực tiếp)", us:"Hạn mức", us_t:"Hạn mức dùng Claude (gói). Hồi lúc", rs:"Khởi động lại team", rs_ask:"Khởi động lại team ngay? Phiên của Lead sẽ dừng và bắt đầu lại từ đầu (trang web và khung chat vẫn giữ).", rs_ok:"Đang khởi động lại…", rs_fail:"Không khởi động lại được (team có đang chạy bằng run-team.sh không?)", rs_na:"Hệ thống này chưa hỗ trợ: bấm Ctrl+C trong terminal rồi chạy lại", tl_live:"Trực tiếp", tl_replay:"Xem lại", tl_back:"Về trực tiếp", tl_lbl:"Dòng thời gian: kéo lùi để xem team đã làm gì trước đó", mcp_next:"Bước tiếp theo", mcp_st_env:"Đặt trên máy của bạn, không bao giờ gửi vào chat:", mcp_st_restart:"Khởi động lại team (tắt rồi chạy lại run-team.sh). Kết nối được giữ nguyên, khởi động lại chỉ để nạp nó.", mcp_st_signin:"Trong Claude Code của team gõ /mcp, chọn MCP này rồi đăng nhập ở trình duyệt vừa mở.", mcp_t:"Kết nối MCP", mcp_x:"Đóng", mcp_sub:"Các MCP dựng sẵn. Bạn bấm Kết nối cái nào cần; mỗi cái chỉ được giao cho thành viên có chức vụ phù hợp.", mcp_conn:"Kết nối", mcp_disc:"Hủy liên kết", mcp_on_l:"Bật", mcp_for:"Dành cho", mcp_av:"Chưa kết nối", mcp_ready:"Đã kết nối, đang hoạt động", mcp_restart:"Đã kết nối: khởi động lại team để nạp", mcp_off_b:"Đã tắt", mcp_env:"Cần đặt các biến môi trường sau trên máy của bạn (trang này không bao giờ hỏi giá trị):", mcp_signin:"Bạn đăng nhập vào dịch vụ khi dùng lần đầu; không có mật khẩu nào đi qua trang này.", mcp_cand:"Chưa được kiểm chứng: hãy kiểm tra nguồn trước khi kết nối.", mcp_src:"Nguồn", mcp_ask:"Hủy liên kết MCP này? Các thành viên mất quyền dùng ngay và nó rời khỏi team ở lần khởi động sau.", mcp_err:"Không thực hiện được", mcp_fail:"Không tải được danh sách MCP", mcp_down:"Trang không nối được với máy chủ của team: có lẽ phiên team đã đóng.", mcp_load:"Đang tải…", mcp_empty:"Danh mục chưa có MCP nào.", mcp_note:"Tắt hoặc hủy liên kết sẽ chặn các lệnh gọi ngay. Kết nối thì thêm MCP vào team; Claude Code nạp nó ở lần khởi động team kế tiếp. Muốn bật/tắt cho riêng từng thành viên, vào Cài đặt agent.", voice_on:"Giọng nói: bật", voice_off:"Giọng nói: tắt", voice_none:"Trình duyệt này không có giọng đọc", voice_t:"Đọc to các ý chính trong câu trả lời của team", model_l:"Model", caps_open:"Quyền đang mở", caps_none:"mọi quyền đang đóng (chỉ đọc)", mem:"bộ nhớ", mem_t:"Những gì team đã học từ các job trước (lưu ở results/memory)", more:"Hiện thêm", less:"Thu gọn", cfg_down:"Trang không kết nối được máy chủ của team: có thể phiên team đã đóng. Hãy chạy lại team từ shortcut DevFactory rồi mở liên kết mới.", hint2:"Bấm vào một người để xem", view_t:"Chế độ xem", cfg_load:"Đang tải…", cfg_fail:"Không tải được cài đặt. Hãy tải lại trang; nếu vẫn lỗi, cập nhật team lên bản mới nhất.", cfg_empty:"Không tìm thấy agent nào trong thư mục team.", lang_note:"Đã đổi ngôn ngữ", lang_t:"Ngôn ngữ", cfg:"Skill và MCP", cfg_t:"Skill và MCP: sửa, thêm và bật/tắt Skill; bật/tắt MCP", cfg_x:"Đóng", cfg_sk:"Skill", cfg_mcp:"MCP của agent này", cfg_lock:"bắt buộc", cfg_note:"Nút bật/tắt có hiệu lực từ lần gọi tool tiếp theo của agent (hook sẽ chặn). Lưu trong workspace (.chat/config.json), không sửa bản team. Không thể thêm Skill ngoài vai trò của agent. Skill mà subagent đã nạp sẵn khi khởi động (trường `skills:`) vẫn còn: nút tắt chặn việc gọi Skill, không gỡ được Skill đã nạp.", cfg_err:"Không lưu được", cfg_lead:"Lead được dùng mọi Skill.", show:"Hiện chat", hide:"Ẩn chat", chat:"Chat với team", send:"Gửi", ev:"Sự kiện thật", you:"Sếp tổng", lead:"Lead", ph:"Sếp tổng giao việc cho team ở đây ạ…", hint:"Kéo để xoay · cuộn để phóng to · bấm vào một người",
+  vi: {st_work:"Đang làm", st_idle:"Rảnh", typ:"đang soạn…", typ_pl:"đang soạn…", mention:"Nhắc đến một thành viên (@)", att:"Đính kèm file hoặc ảnh (hoặc kéo thả vào khung chat)", att_big:"Quá lớn (tối đa 8 MB mỗi file, 5 file): ", att_rm:"Bỏ", att_dl:"Tải về", mcp:"MCP", tl_prev:"Lùi một mốc (xem lại trước đó)", tl_next:"Tới một mốc (xem tiếp; mốc cuối quay về Trực tiếp)", us:"Hạn mức", us_t:"Hạn mức dùng Claude (gói). Hồi lúc", rs:"Khởi động lại team", rs_ask:"Khởi động lại team ngay? Phiên của Lead sẽ dừng và bắt đầu lại từ đầu (trang web và khung chat vẫn giữ).", rs_ok:"Đang khởi động lại…", rs_fail:"Không khởi động lại được (team có đang chạy bằng run-team.sh không?)", rs_na:"Hệ thống này chưa hỗ trợ: bấm Ctrl+C trong terminal rồi chạy lại", tl_live:"Trực tiếp", tl_replay:"Xem lại", tl_back:"Về trực tiếp", tl_lbl:"Dòng thời gian: kéo lùi để xem team đã làm gì trước đó", mcp_next:"Bước tiếp theo", mcp_st_env:"Đặt trên máy của bạn, không bao giờ gửi vào chat:", mcp_st_restart:"Khởi động lại team (tắt rồi chạy lại run-team.sh). Kết nối được giữ nguyên, khởi động lại chỉ để nạp nó.", mcp_st_signin:"Trong Claude Code của team gõ /mcp, chọn MCP này rồi đăng nhập ở trình duyệt vừa mở.", mcp_t:"Kết nối MCP", mcp_x:"Đóng", mcp_sub:"Các MCP dựng sẵn. Bạn bấm Kết nối cái nào cần; mỗi cái chỉ được giao cho thành viên có chức vụ phù hợp.", mcp_conn:"Kết nối", mcp_disc:"Hủy liên kết", mcp_on_l:"Bật", mcp_for:"Dành cho", mcp_av:"Chưa kết nối", mcp_ready:"Đã kết nối, đang hoạt động", mcp_restart:"Đã kết nối: khởi động lại team để nạp", mcp_off_b:"Đã tắt", mcp_env:"Cần đặt các biến môi trường sau trên máy của bạn (trang này không bao giờ hỏi giá trị):", mcp_signin:"Bạn đăng nhập vào dịch vụ khi dùng lần đầu; không có mật khẩu nào đi qua trang này.", mcp_cand:"Chưa được kiểm chứng: hãy kiểm tra nguồn trước khi kết nối.", mcp_src:"Nguồn", mcp_ask:"Hủy liên kết MCP này? Các thành viên mất quyền dùng ngay và nó rời khỏi team ở lần khởi động sau.", mcp_err:"Không thực hiện được", mcp_fail:"Không tải được danh sách MCP", mcp_down:"Trang không nối được với máy chủ của team: có lẽ phiên team đã đóng.", mcp_load:"Đang tải…", mcp_empty:"Danh mục chưa có MCP nào.", mcp_note:"Tắt hoặc hủy liên kết sẽ chặn các lệnh gọi ngay. Kết nối thì thêm MCP vào team; Claude Code nạp nó ở lần khởi động team kế tiếp. Muốn bật/tắt cho riêng từng thành viên, vào Cài đặt agent.", voice_on:"Giọng nói: bật", voice_off:"Giọng nói: tắt", voice_none:"Trình duyệt này không có giọng đọc", voice_t:"Đọc to các ý chính trong câu trả lời của team", model_l:"Model", caps_open:"Quyền đang mở", caps_none:"mọi quyền đang đóng (chỉ đọc)", mem:"bộ nhớ", mem_t:"Những gì team đã học từ các job trước (lưu ở results/memory)", more:"Hiện thêm", less:"Thu gọn", cfg_down:"Trang không kết nối được máy chủ của team: có thể phiên team đã đóng. Hãy chạy lại team từ shortcut DevFactory rồi mở liên kết mới.", hint2:"Bấm vào một người để xem", view_t:"Chế độ xem", cfg_load:"Đang tải…", cfg_fail:"Không tải được cài đặt. Hãy tải lại trang; nếu vẫn lỗi, cập nhật team lên bản mới nhất.", cfg_empty:"Không tìm thấy agent nào trong thư mục team.", lang_note:"Đã đổi ngôn ngữ", lang_t:"Ngôn ngữ", cfg:"Skill và MCP", cfg_t:"Skill và MCP: sửa, thêm và bật/tắt Skill; bật/tắt MCP", cfg_x:"Đóng", cfg_sk:"Skill", cfg_mcp:"MCP của agent này", cfg_lock:"bắt buộc", cfg_note:"Nút bật/tắt có hiệu lực từ lần gọi tool tiếp theo của agent (hook sẽ chặn). Lưu trong workspace (.chat/config.json), không sửa bản team. Không thể thêm Skill ngoài vai trò của agent. Skill mà subagent đã nạp sẵn khi khởi động (trường `skills:`) vẫn còn: nút tắt chặn việc gọi Skill, không gỡ được Skill đã nạp.", cfg_err:"Không lưu được", cfg_lead:"Lead được dùng mọi Skill.", show:"Hiện chat", hide:"Ẩn chat", chat:"Chat với team", send:"Gửi", ev:"Sự kiện thật", you:"Sếp tổng", lead:"Lead", ph:"Sếp tổng giao việc cho team ở đây ạ…", hint:"Kéo để xoay · giữ chuột giữa để di chuyển · cuộn để phóng to · bấm vào một người",
        sub:"Team Builder", idle:"Đang rảnh (không có hoạt động trong 20 giây)", work:"Đang làm việc", none:"Chưa có sự kiện", ev_n:"sự kiện", live:"Hoạt động của team", msgs:"tin nhắn"},
-  ja: {mention:"メンバーをメンション（@）", att:"ファイルや画像を添付（チャットにドラッグも可）", att_big:"大きすぎます（1ファイル8MBまで、5ファイルまで）: ", att_rm:"削除", att_dl:"ダウンロード", mcp:"MCP", tl_prev:"ひとつ前へ（過去に戻る）", tl_next:"ひとつ先へ（最後はライブに戻る）", us:"上限", us_t:"Claude の利用上限（プラン）。回復予定", rs:"チーム再起動", rs_ask:"今すぐチームを再起動しますか？ リードのセッションが止まり、最初からやり直します（ページとチャットは残ります）。", rs_ok:"再起動中…", rs_fail:"再起動できませんでした（run-team.sh で動いていますか？）", rs_na:"この環境では未対応です: ターミナルで Ctrl+C を押して再実行してください", tl_live:"ライブ", tl_replay:"リプレイ", tl_back:"ライブに戻る", tl_lbl:"タイムライン: 戻して、チームが以前に行ったことを見る", mcp_next:"次の手順", mcp_st_env:"お使いのコンピューターに設定（チャットには決して送らない）:", mcp_st_restart:"チームを再起動します（停止して run-team.sh を再実行）。接続は保持されるので、読み込むためだけの操作です。", mcp_st_signin:"チームのClaude Codeで /mcp と入力し、このサーバーを選んで、開いたブラウザでサインインします。", mcp_t:"MCP接続", mcp_x:"閉じる", mcp_sub:"用意済みのMCPサーバー。必要なものを接続してください。各サーバーは役割に合うメンバーにだけ渡されます。", mcp_conn:"接続", mcp_disc:"接続解除", mcp_on_l:"オン", mcp_for:"対象", mcp_av:"未接続", mcp_ready:"接続済み・稼働中", mcp_restart:"接続済み: 読み込むにはチームを再起動してください", mcp_off_b:"オフ", mcp_env:"お使いのコンピューターに次の環境変数を設定してください（このページは値を一切尋ねません）:", mcp_signin:"初回利用時にサービスへサインインします。パスワードはこのページを通りません。", mcp_cand:"未検証: 接続前にソースを確認してください。", mcp_src:"ソース", mcp_ask:"このMCPを接続解除しますか？メンバーは直ちに使えなくなり、次回の起動でチームから外れます。", mcp_err:"実行できませんでした", mcp_fail:"MCP一覧を読み込めませんでした", mcp_down:"チームサーバーに接続できません。チームのセッションが閉じた可能性があります。", mcp_load:"読み込み中…", mcp_empty:"カタログにMCPがありません。", mcp_note:"オフまたは接続解除で呼び出しは直ちに止まります。接続はチームへ追加され、Claude Codeは次回の起動時に読み込みます。メンバーごとのオン/オフはエージェント設定で行えます。", voice_on:"音声: オン", voice_off:"音声: オフ", voice_none:"このブラウザには音声がありません", voice_t:"チームの返信の要点を読み上げる", model_l:"モデル", caps_open:"開いている権限", caps_none:"すべて閉鎖中（読み取りのみ）", mem:"記憶", mem_t:"過去のジョブでチームが学んだこと（results/memory に保存）", more:"もっと見る", less:"閉じる", cfg_down:"ページがチームのサーバーに接続できません。チームのセッションが終了した可能性があります。{team} のショートカットからチームを再起動し、新しいリンクを開いてください。", hint2:"人をクリックして確認", view_t:"表示", cfg_load:"読み込み中…", cfg_fail:"設定を読み込めません。ページを再読み込みし、直らなければチームを最新版に更新してください。", cfg_empty:"このチームフォルダにエージェントが見つかりません。", lang_note:"言語を切り替えました", lang_t:"言語", cfg:"スキルとMCP", cfg_t:"スキルとMCP: Skill の編集・追加・切り替え、MCP の切り替え", cfg_x:"閉じる", cfg_sk:"Skill", cfg_mcp:"このエージェントの MCP", cfg_lock:"必須", cfg_note:"切り替えは次のツール呼び出しから有効です（フックがブロック）。設定はワークスペース(.chat/config.json)に保存され、チーム本体は変更しません。役割外の Skill は追加できません。起動時に事前読み込みされた Skill（`skills:`）は残ります。切り替えは呼び出しを止めるもので、読み込み済みの内容は外せません。", cfg_err:"保存できません", cfg_lead:"リーダーはすべての Skill を使えます。", show:"チャットを表示", hide:"チャットを隠す", chat:"チームチャット", send:"送信", ev:"実際のイベント", you:"社長", lead:"リーダー", ph:"社長、チームへの依頼をどうぞ…", hint:"ドラッグで回転・ホイールで拡大・人をクリック",
+  ja: {st_work:"作業中", st_idle:"手が空いてます", typ:"が入力中…", typ_pl:"が入力中…", mention:"メンバーをメンション（@）", att:"ファイルや画像を添付（チャットにドラッグも可）", att_big:"大きすぎます（1ファイル8MBまで、5ファイルまで）: ", att_rm:"削除", att_dl:"ダウンロード", mcp:"MCP", tl_prev:"ひとつ前へ（過去に戻る）", tl_next:"ひとつ先へ（最後はライブに戻る）", us:"上限", us_t:"Claude の利用上限（プラン）。回復予定", rs:"チーム再起動", rs_ask:"今すぐチームを再起動しますか？ リードのセッションが止まり、最初からやり直します（ページとチャットは残ります）。", rs_ok:"再起動中…", rs_fail:"再起動できませんでした（run-team.sh で動いていますか？）", rs_na:"この環境では未対応です: ターミナルで Ctrl+C を押して再実行してください", tl_live:"ライブ", tl_replay:"リプレイ", tl_back:"ライブに戻る", tl_lbl:"タイムライン: 戻して、チームが以前に行ったことを見る", mcp_next:"次の手順", mcp_st_env:"お使いのコンピューターに設定（チャットには決して送らない）:", mcp_st_restart:"チームを再起動します（停止して run-team.sh を再実行）。接続は保持されるので、読み込むためだけの操作です。", mcp_st_signin:"チームのClaude Codeで /mcp と入力し、このサーバーを選んで、開いたブラウザでサインインします。", mcp_t:"MCP接続", mcp_x:"閉じる", mcp_sub:"用意済みのMCPサーバー。必要なものを接続してください。各サーバーは役割に合うメンバーにだけ渡されます。", mcp_conn:"接続", mcp_disc:"接続解除", mcp_on_l:"オン", mcp_for:"対象", mcp_av:"未接続", mcp_ready:"接続済み・稼働中", mcp_restart:"接続済み: 読み込むにはチームを再起動してください", mcp_off_b:"オフ", mcp_env:"お使いのコンピューターに次の環境変数を設定してください（このページは値を一切尋ねません）:", mcp_signin:"初回利用時にサービスへサインインします。パスワードはこのページを通りません。", mcp_cand:"未検証: 接続前にソースを確認してください。", mcp_src:"ソース", mcp_ask:"このMCPを接続解除しますか？メンバーは直ちに使えなくなり、次回の起動でチームから外れます。", mcp_err:"実行できませんでした", mcp_fail:"MCP一覧を読み込めませんでした", mcp_down:"チームサーバーに接続できません。チームのセッションが閉じた可能性があります。", mcp_load:"読み込み中…", mcp_empty:"カタログにMCPがありません。", mcp_note:"オフまたは接続解除で呼び出しは直ちに止まります。接続はチームへ追加され、Claude Codeは次回の起動時に読み込みます。メンバーごとのオン/オフはエージェント設定で行えます。", voice_on:"音声: オン", voice_off:"音声: オフ", voice_none:"このブラウザには音声がありません", voice_t:"チームの返信の要点を読み上げる", model_l:"モデル", caps_open:"開いている権限", caps_none:"すべて閉鎖中（読み取りのみ）", mem:"記憶", mem_t:"過去のジョブでチームが学んだこと（results/memory に保存）", more:"もっと見る", less:"閉じる", cfg_down:"ページがチームのサーバーに接続できません。チームのセッションが終了した可能性があります。{team} のショートカットからチームを再起動し、新しいリンクを開いてください。", hint2:"人をクリックして確認", view_t:"表示", cfg_load:"読み込み中…", cfg_fail:"設定を読み込めません。ページを再読み込みし、直らなければチームを最新版に更新してください。", cfg_empty:"このチームフォルダにエージェントが見つかりません。", lang_note:"言語を切り替えました", lang_t:"言語", cfg:"スキルとMCP", cfg_t:"スキルとMCP: Skill の編集・追加・切り替え、MCP の切り替え", cfg_x:"閉じる", cfg_sk:"Skill", cfg_mcp:"このエージェントの MCP", cfg_lock:"必須", cfg_note:"切り替えは次のツール呼び出しから有効です（フックがブロック）。設定はワークスペース(.chat/config.json)に保存され、チーム本体は変更しません。役割外の Skill は追加できません。起動時に事前読み込みされた Skill（`skills:`）は残ります。切り替えは呼び出しを止めるもので、読み込み済みの内容は外せません。", cfg_err:"保存できません", cfg_lead:"リーダーはすべての Skill を使えます。", show:"チャットを表示", hide:"チャットを隠す", chat:"チームチャット", send:"送信", ev:"実際のイベント", you:"社長", lead:"リーダー", ph:"社長、チームへの依頼をどうぞ…", hint:"ドラッグで回転・中ボタンで移動・ホイールで拡大・人をクリック",
        sub:"Team Builder", idle:"待機中（直近20秒に動きなし）", work:"作業中", none:"イベントなし", ev_n:"件", live:"チームの活動", msgs:"件"}
 };
 const LN = {vi: "Tiếng Việt", en: "English", ja: "日本語"};
@@ -251,7 +271,7 @@ const $ = id => document.getElementById(id);
 let L = T.en, lang = "en", lastKey = "", events = [], chat = [], picked = null, view = null;   // view: null = live, else the moment (ms) being replayed
 
 /* ---------- tiny 3D engine (no libraries): orbit camera, perspective, painter's algorithm ---------- */
-const cv = $("cv"), g = cv.getContext("2d");
+const cv = $("cv"); let g = cv.getContext("2d");
 let W = 0, H = 0, dpr = 1;
 const cam = {yaw: .38, pitch: .5, dist: 30, tx: 0, ty: .9, tz: 1.4};
 function resize(){ dpr = Math.min(devicePixelRatio || 1, 2); const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; }
@@ -296,12 +316,14 @@ function sphere(cx, cy, cz, r, color){ const p = project([cx, cy, cz]); if (p.z 
   g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, R, 0, 6.2832); g.fill(); }}); }
 /* Name labels and speech bubbles are collected each frame and laid out together (flushTags), so they never sit on top of each other. */
 let tags = [];
-function label(text, x, y, z, color, big, work, sub, hover){ const p = project([x, y, z]); if (p.z < .3 || p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > H + 30) return; tags.push({kind: "label", text, sub, hover, x: Math.round(p.x), y: Math.round(p.y), color, big, work, size: Math.max(10, Math.min(14, 12.5 * p.k / 38))}); }
+function label(text, x, y, z, color, big, work, sub, hover, stat){ const p = project([x, y, z]); if (p.z < .3 || p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > H + 30) return; tags.push({kind: "label", text, sub, hover, stat, up: true, x: Math.round(p.x), y: Math.round(p.y), color, big, work, size: Math.max(10, Math.min(14, 12.5 * p.k / 38))}); }
 function memberTalk(){ const now = view == null ? Date.now() : view, seenWho = {}, out = [];
   for (let i = chat.length - 1; i >= 0; i--){ const m = chat[i]; if (m.from !== "member" || seenWho[m.who] || !POS[m.who] || now - m.t > 25000 || m.t > now) continue; seenWho[m.who] = 1; out.push(m); } return out; }
-function bubble(text, x, y, z){ const p = project([x, y, z]); if (p.z < .3) return; tags.push({kind: "bubble", text, x: Math.round(p.x), y: Math.round(p.y)}); }
-function measureTag(t){ if (t.kind === "label"){ g.font = (t.big ? 700 : 600) + " " + t.size + "px system-ui"; t.w = g.measureText(t.text).width + 26; t.h = 21; if (t.sub){ g.font = "500 " + Math.max(9, t.size - 2.5) + "px system-ui"; t.w = Math.max(t.w, g.measureText(t.sub).width + 26); t.h = 21 + Math.max(9, t.size - 2.5) + 5; } t.top = t.y - 10.5; }
-  else { g.font = "12px system-ui"; const maxw = Math.max(110, Math.min(180, W * .26)), words = t.text.slice(0, 90).split(" "), lines = []; let cur = "";
+let hoverBub = null, pinBub = null, BUBR = [];      // speech bubbles are small message icons; the text opens while the pointer is on one (or after a click)
+function bubble(text, x, y, z, id){ const p = project([x, y, z]); if (p.z < .3) return; tags.push({kind: "bubble", text, id, x: Math.round(p.x), y: Math.round(p.y)}); }
+function measureTag(t){ if (t.kind === "label"){ g.font = (t.big ? 700 : 600) + " " + t.size + "px system-ui"; t.w = g.measureText(t.text).width + 26; t.h = 21; if (t.sub){ g.font = "500 " + Math.max(9, t.size - 2.5) + "px system-ui"; t.w = Math.max(t.w, g.measureText(t.sub).width + 26); t.h = 21 + Math.max(9, t.size - 2.5) + 5; } t.top = t.up ? t.y - t.h - (t.stat ? 22 : 0) - 8 : t.y - 10.5; }
+  else if (t.id !== hoverBub && t.id !== pinBub){ t.icon = true; t.w = 30; t.h = 22; t.top = t.y - t.h; }
+  else { t.icon = false; g.font = "12px system-ui"; const maxw = Math.max(110, Math.min(180, W * .26)), words = t.text.slice(0, 90).split(" "), lines = []; let cur = "";
     for (const w of words){ const tryl = cur ? cur + " " + w : w; if (g.measureText(tryl).width <= maxw - 18 || !cur) cur = tryl; else { lines.push(cur); cur = w; } } if (cur) lines.push(cur);
     t.lines = lines.slice(0, 2); if (lines.length > 2 || t.text.length > 90) t.lines[1] = (t.lines[1] || "").replace(/[\s.,;:!?]*$/, "") + "…";
     t.lines = t.lines.map(l => { while (g.measureText(l).width > maxw - 18 && l.length > 3) l = l.slice(0, -2) + "…"; return l; });
@@ -319,13 +341,21 @@ function drawTag(t){
     g.save(); g.shadowColor = "rgba(15,23,42,.22)"; g.shadowBlur = 8; g.shadowOffsetY = 2; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(t.left, t.top, t.w, t.h, 11); g.fill(); g.restore();
     g.fillStyle = t.work ? "#10b981" : t.color; g.beginPath(); g.arc(t.left + 11, t.top + 10.5, 4, 0, 6.2832); g.fill();
     g.fillStyle = "#1f2937"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(t.text, t.left + 20, t.top + 11.5);
-    if (t.sub){ g.font = "500 " + Math.max(9, t.size - 2.5) + "px system-ui"; g.fillStyle = "#64748b"; g.fillText(t.sub, t.left + 20, t.top + 11.5 + t.size + .5); } }
+    if (t.sub){ g.font = "500 " + Math.max(9, t.size - 2.5) + "px system-ui"; g.fillStyle = "#64748b"; g.fillText(t.sub, t.left + 20, t.top + 11.5 + t.size + .5); }
+    if (t.stat){ const on = !!t.work, txt = on ? L.st_work : L.st_idle, fs = Math.max(9, t.size - 3); g.font = "600 " + fs + "px system-ui"; const w = Math.round(g.measureText(txt).width + 26), h = Math.round(fs + 7), x = Math.round(t.left + (t.w - w) / 2), y = t.top + t.h + 3;
+      g.fillStyle = on ? "#dcfce7" : "#eef2f7"; g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fill();
+      g.fillStyle = on ? "#10b981" : "#94a3b8"; g.globalAlpha = on ? .55 + .45 * Math.sin(s_now * 5) ** 2 : 1; g.beginPath(); g.arc(x + 9, y + h / 2, 3, 0, 6.2832); g.fill(); g.globalAlpha = 1;
+      g.fillStyle = on ? "#047857" : "#64748b"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(txt, x + 17, y + h / 2 + .5);
+      if (on){ g.fillStyle = "#10b981"; g.fillRect(x + h / 2, y + h - 2, (w - h) * (.5 + .5 * Math.sin(s_now * 2.2)), 1.5); } } }
+  else if (t.icon){ const px = t.x; g.save(); g.shadowColor = "rgba(15,23,42,.25)"; g.shadowBlur = 8; g.shadowOffsetY = 2; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(t.left, t.top, t.w, t.h, 9); g.fill();
+    const tx = Math.max(t.left + 9, Math.min(t.left + t.w - 9, px)); g.beginPath(); g.moveTo(tx - 4, t.top + t.h - .5); g.lineTo(tx + 4, t.top + t.h - .5); g.lineTo(px, t.top + t.h + 6); g.fill(); g.restore();
+    g.fillStyle = "#475569"; for (let k = 0; k < 3; k++){ g.globalAlpha = .45 + .55 * Math.max(0, Math.sin(s_now * 4 - k * .9)); g.beginPath(); g.arc(t.left + 9 + k * 6, t.top + t.h / 2, 2, 0, 6.2832); g.fill(); } g.globalAlpha = 1; }
   else { g.font = "12px system-ui"; const px = t.x;
     g.save(); g.shadowColor = "rgba(15,23,42,.25)"; g.shadowBlur = 10; g.shadowOffsetY = 3; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(t.left, t.top, t.w, t.h, 10); g.fill();
     const tx = Math.max(t.left + 12, Math.min(t.left + t.w - 12, px)); g.beginPath(); g.moveTo(tx - 5, t.top + t.h); g.lineTo(tx + 5, t.top + t.h); g.lineTo(px, t.top + t.h + 7); g.fill(); g.restore();
     g.fillStyle = "#1f2937"; g.textAlign = "center"; g.textBaseline = "middle"; t.lines.forEach((l, i) => g.fillText(l, t.left + t.w / 2, t.top + 5 + 7.5 + i * 15)); }
 }
-function flushTags(){ layoutTags(tags); tags.sort((a, b) => (a.hover ? 1 : 0) - (b.hover ? 1 : 0)); tags.forEach(drawTag); tags = []; }
+function flushTags(){ layoutTags(tags); BUBR = tags.filter(t => t.kind === "bubble" && t.id).map(t => ({id: t.id, left: t.left, top: t.top, w: t.w, h: t.h})); tags.sort((a, b) => (a.hover ? 1 : 0) - (b.hover ? 1 : 0)); tags.forEach(drawTag); tags = []; }
 function shadow(cx, cz, sx, sz, a){ bgPoly([[cx - sx / 2, .01, cz - sz / 2], [cx + sx / 2, .01, cz - sz / 2], [cx + sx / 2, .01, cz + sz / 2], [cx - sx / 2, .01, cz + sz / 2]], "#000000", 1, a); }
 
 /* ---------- the office: room, furniture, people ---------- */
@@ -354,13 +384,13 @@ function applyRoster(resp){
   let mem = cast.filter(e => e.kind !== "boss" && e.kind !== "lead"); const lead = cast.find(e => e.kind === "lead") || {id: "lead", kind: "lead", colour: "#ffd166", names: {en: "Lead", vi: "Lead", ja: "リーダー"}, titles: {en: "Lead", vi: "Lead", ja: "リーダー"}};
   if (mem.length > TEAM_MAX - 1){ const keep = new Set(mem.filter(e => e.kind === "dispatcher" || e.kind === "research").map(e => e.id)); let room = TEAM_MAX - 1 - keep.size; mem = mem.filter(e => keep.has(e.id) || room-- > 0); console.warn("roster: more than " + TEAM_MAX + " people, the page shows the first " + TEAM_MAX); }
   const list = [lead].concat(mem), plan = seatPlan(list);
-  ROLES = list.map(e => { const n = {}; for (const l of LANGS){ const t = ttl(e, l); n[l] = nm(e, l) + (t ? " · " + t : ""); } return {id: e.id, kind: e.kind, c: /^#[0-9a-f]{6}$/i.test(e.colour || "") ? e.colour : "#94a3b8", n, gender: e.gender || "", age: e.age, traits: e.traits, outfit: /^#[0-9a-f]{6}$/i.test(e.outfit || "") ? e.outfit : "", height: e.height, build: e.build}; });
+  ROLES = list.map(e => { const n = {}; for (const l of LANGS){ const t = ttl(e, l); n[l] = nm(e, l) + (t ? " · " + t : ""); } return {id: e.id, kind: e.kind, c: /^#[0-9a-f]{6}$/i.test(e.colour || "") ? e.colour : "#94a3b8", n, gender: e.gender || "", age: e.age, traits: e.traits, outfit: /^#[0-9a-f]{6}$/i.test(e.outfit || "") ? e.outfit : "", height: e.height, build: e.build, look: e.look || {}}; });
   for (const k in POS) delete POS[k];
   const rowsUsed = Math.max(...plan.map(p => p.row)) + 1;
   list.forEach((e, i) => { POS[e.id] = {x: (plan[i].row === 0 ? BACKX : SEATS)[plan[i].col], z: ROWZ[plan[i].row]}; });
   ZONES = []; for (let r = rowsUsed - 1; r >= 0; r--) ZONES.push(ROWMAT[r]);
   if (boss){ for (const l of LANGS) USER.n[l] = nm(boss, l); if (/^#[0-9a-f]{6}$/i.test(boss.colour || "")) USER.c = boss.colour;
-    Object.assign(BOSS, {c: USER.c, gender: boss.gender || "male", age: boss.age, traits: boss.traits, outfit: /^#[0-9a-f]{6}$/i.test(boss.outfit || "") ? boss.outfit : "", height: boss.height, build: boss.build}); }
+    Object.assign(BOSS, {c: USER.c, gender: boss.gender || "male", age: boss.age, traits: boss.traits, outfit: /^#[0-9a-f]{6}$/i.test(boss.outfit || "") ? boss.outfit : "", height: boss.height, build: boss.build, look: boss.look || {}}); }
   for (const l of LANGS){ const hon = l === "vi" ? (lead.gender === "female" ? "Chị " : lead.gender === "male" ? "Anh " : "") : ""; T[l].lead = hon + nm(lead, l); T[l].you = USER.n[l]; }
 }
 const SKIN = ["#f1c9a5", "#e0ac84", "#c68b62", "#f5d5b8", "#d9a37a", "#b87a52", "#f0c8a0", "#e3b08a"], HAIR = ["#2b2118", "#5a3825", "#1c1c1f", "#8a5a2b", "#3a2a1f", "#6b4a2f", "#17120f", "#a56b3a"];
@@ -374,6 +404,7 @@ function derive(){
   for (const e of shown()){ const ts = Date.parse(e.at); if (!e.peer || isNaN(ts) || ts > now || now - ts >= LINK_MS) continue;
     const a = (e.agent_type || "").trim() || "lead", b = roleOf(e.peer); if (!b || a === b || !POS[a] || !POS[b]) continue; lk[a + ">" + b] = Math.max(lk[a + ">" + b] || 0, ts); }
   links = Object.entries(lk).map(([k, ts]) => { const [a, b] = k.split(">"); return {a, b, ts}; });
+  if (view == null) for (const l of links){ const key = l.a + ">" + l.b + ">" + l.ts; if (!SEENL.has(key)){ SEENL.add(key); if (l.a !== "user" && !DELIV.some(j => j.a === l.a && j.b === l.b && !j.taken) && DELIV.length < 8) DELIV.push({a: l.a, b: l.b, at: Date.now(), taken: false}); } }
   for (const id in by){ const old = status[id]; by[id].pick = old && old.pick; by[id].pickR = old && old.pickR; }
   const keepUser = status.user; for (const k in status) delete status[k]; Object.assign(status, by); if (keepUser) status.user = keepUser;
 }
@@ -419,12 +450,23 @@ function room(s){
       bgPoly([[x, y0, zz], [x, y0, zz + bw], [x, y0 + bh, zz + bw], [x, y0 + bh, zz]], cols2[(r * 3 + i) % 7], 1); zz += bw + .02; } wq("r", 5.25, 8.75, .6 * (r + 1) - .04, .6 * (r + 1), "#7a5a3a"); } }
   // soft shadows of everything on the floor
   for (const id in POS){ const p = POS[id]; shadow(p.x, p.z + .95, 1.9, 1.0, .1); shadow(p.x, p.z, .9, .9, .1); }
-  shadow(USER.x, USER.z + .95, 1.6, 1.0, .1); shadow(USER.x, USER.z, .9, .9, .1); shadow(-9.1, 6.5, 1.5, 2.7, .1); shadow(-7.8, 6.5, .9, 1.4, .08);
+  shadow(USER.x, USER.z + .95, 1.6, 1.0, .1); shadow(USER.x, USER.z, .9, .9, .1); shadow(-9.1, 6.5, 1.5, 2.7, .1); shadow(-7.3, 6.5, .9, 1.4, .08); shadow(-6.5, 6.0, .6, .6, .08); shadow(-6.5, 6.8, .6, .6, .08);
 }
 function plant(x, z, h){ shadow(x, z, .8, .8, .12); cyl(x, 0, z, .26, .38, "#b9855f", 10); cyl(x, .38, z, .22, .03, "#4a3425", 10);
   [[0, .75, 0, .3], [.17, .98, .05, .26], [-.16, .92, -.06, .25], [.03, 1.22, .03, .22], [-.05, 1.0, .18, .22]].forEach(([dx, dy, dz, r], i) => sphere(x + dx, dy * (h || 1) + .2, z + dz, r, ["#3f9d62", "#4cb272", "#358a55"][i % 3])); }
 function sofa(){ const x = -9.1, z = 6.5; box(x, 0, z, 1.0, .4, 2.6, "#6b7fa8"); box(x - .42, .4, z, .2, .6, 2.6, "#5d7096"); box(x, .4, z - 1.25, 1.0, .35, .18, "#5d7096"); box(x, .4, z + 1.25, 1.0, .35, .18, "#5d7096");
-  box(x + .05, .4, z - .5, .55, .14, .8, "#8aa0cc"); box(x + .05, .4, z + .5, .55, .14, .8, "#8aa0cc"); box(-7.8, 0, z, .8, .38, 1.4, "#b08a5e"); cyl(-7.8, .38, z + .3, .09, .12, "#ffffff", 8); }
+  box(x + .05, .4, z - .5, .55, .14, .8, "#8aa0cc"); box(x + .05, .4, z + .5, .55, .14, .8, "#8aa0cc"); box(-7.3, 0, z, .8, .38, 1.4, "#b08a5e"); cyl(-7.3, .38, z + .3, .09, .12, "#ffffff", 8); for (const sz of [6.0, 6.8]){ cyl(-6.5, 0, sz, .21, .46, "#8aa0cc", 10); cyl(-6.5, .46, sz, .21, .03, "#6b7fa8", 10); } }
+function arcWall(cx, cz, r0, r1, a0, a1, y0, y1, color){ const n = 6, P = (r, b, y) => [cx + Math.cos(b) * r, y, cz + Math.sin(b) * r];
+  for (let i = 0; i < n; i++){ const b0 = a0 + (a1 - a0) * i / n, b1 = a0 + (a1 - a0) * (i + 1) / n, bm = (b0 + b1) / 2;
+    addPoly([P(r1, b0, y0), P(r1, b1, y0), P(r1, b1, y1), P(r1, b0, y1)], color, .78 + .3 * Math.cos(bm - .9)); addPoly([P(r0, b0, y0), P(r0, b1, y0), P(r0, b1, y1), P(r0, b0, y1)], color, .78 + .3 * Math.cos(bm + 2.24)); addPoly([P(r0, b0, y1), P(r0, b1, y1), P(r1, b1, y1), P(r1, b0, y1)], color, 1.1); } }
+function roundSet(){ const {x, z} = RC, ring = r => { const pts = []; for (let k = 0; k < 32; k++){ const a = k / 32 * 6.2832; pts.push([x + Math.cos(a) * r, .006, z + Math.sin(a) * r]); } return pts; };
+  bgPoly(ring(2.2), "#b9d3dc", 1); bgPoly(ring(2.0), "#cfe4ea", 1); shadow(x, z, 1.6, 1.6, .14);
+  cyl(x, 0, z, .13, .44, "#8b6b4a", 10); cyl(x, .44, z, .62, .05, "#d9b98d", 20); cyl(x, .49, z, .5, .008, "#ecd9b8", 20);
+  const food = [["pizza", "#f59e0b"], ["burger", "#e3a857"], ["fries", "#facc15"], ["cup", "#38bdf8"], ["salad", "#4ade80"], ["cup", "#f472b6"]];
+  for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, px = x + Math.cos(a) * .36, pz = z + Math.sin(a) * .36, [kind, col] = food[k];
+    cyl(px, .498, pz, .11, .012, "#ffffff", 12); if (kind === "pizza") cyl(px, .51, pz, .095, .016, col, 12); else if (kind === "burger"){ cyl(px, .51, pz, .06, .03, col, 10); cyl(px, .54, pz, .055, .015, "#7c2d12", 10); } else if (kind === "fries") box(px, .51, pz, .07, .06, .05, col); else if (kind === "salad") cyl(px, .51, pz, .08, .025, col, 10); else cyl(px, .498, pz, .04, .09, col, 8); }
+  for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, c = rpt(1.25, a); shadow(c[0], c[1], .85, .85, .1); cyl(c[0], 0, c[1], .36, .4, RCOL[k], 14); cyl(c[0], .4, c[1], .33, .05, RCOL[k], 14);
+    arcWall(x, z, 1.55, 1.76, a - .3, a + .3, .4, .98, RCOL[k]); } }
 function cooler(x, z){ shadow(x, z, .7, .7, .12); box(x, 0, z, .5, .9, .5, "#e5e7eb"); cyl(x, .9, z, .2, .5, "#93c5fd", 10); box(x, .9, z - .26, .2, .05, .02, "#2563eb"); }
 function glass(ax, az, bx, bz){ addPoly([[ax, 0, az], [bx, 0, bz], [bx, 2.6, bz], [ax, 2.6, az]], "#bfe3f5", 1, .2, 1.2); }
 function bossRoom(){
@@ -452,8 +494,11 @@ function ik2(root, target, l1, l2, pole){      // elbow / knee position for a tw
   let p = v3.sub(pole, v3.mul(dir, v3.dot(pole, dir))); if (v3.len(p) < 1e-4) p = [0, 0, 1]; p = v3.norm(p);
   return [v3.add(v3.add(root, v3.mul(dir, a)), v3.mul(p, h)), v3.add(root, v3.mul(dir, dist))]; }
 const PANTS = ["#2f3a4f", "#3d3a36", "#27323f", "#4a4036", "#2c2f3a"];
-function lookOf(r, i){ const f = r.gender === "female", sc = (r.height || (f ? 160 : 172) + ((i * 5) % 7 - 3)) / 172, b = clampN(r.build || 1, .7, 1.45), age = r.age || 30;
-  return {f, sc, b, bw: Math.pow(b, .9), shirt: r.outfit || r.c || "#64748b", pants: PANTS[i % PANTS.length], skin: SKIN[i % 8], hair: age >= 52 ? "#c5c8cf" : HAIR[(i * 3 + 1) % 8]}; }
+const HSTYLE = {short: [.56, 1, 0], buzz: [.42, 0, 0], long: [.66, 1, 0], pony: [.56, 1, 0], bun: [.56, 1, 0], bald: [0, 0, 0], afro: [.7, 0, 0], side: [.62, 1, .35]};   // crown height, fringe, fringe side
+function lookOf(r, i){ const f = r.gender === "female", sc = (r.height || (f ? 160 : 172) + ((i * 5) % 7 - 3)) / 172, b = clampN(r.build || 1, .7, 1.45), age = r.age || 30, K = r.look || {};
+  return {f, sc, b, bw: Math.pow(b, .9), shirt: r.outfit || r.c || "#64748b", pants: K.pants || PANTS[i % PANTS.length], skin: K.skin || SKIN[i % 8], hair: K.hair || (age >= 52 ? "#c5c8cf" : HAIR[(i * 3 + 1) % 8]),
+    hs: K.hair_style || (f ? "long" : "short"), beard: K.beard || "none", glasses: K.glasses || "none", hat: K.hat || "none", hatc: K.hat_colour || "#334155", top: K.top || "tee", bottom: K.bottom || "long", shoes: K.shoes || "#1f2937",
+    shoulders: K.shoulders || 1, legs: K.legs || 1, headS: K.head || 1}; }
 function capsule(a, b, r, col, bias){ const p = project(a), q = project(b); if (p.z < .3 || q.z < .3) return; const w = Math.max(1.5, r * (p.k + q.k));
   items.push({z: (p.z + q.z) / 2 - (bias || 0), draw(){ g.lineCap = "round"; g.strokeStyle = "rgba(15,23,42,.4)"; g.lineWidth = w + 1.8; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
     g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
@@ -467,19 +512,67 @@ function headItem(c, rad, lk, hf, Rh, hu, blink, talk){
   items.push({z: p.z - .05, draw(){
     g.save(); g.beginPath(); g.arc(p.x, p.y, R, 0, 6.2832); g.clip();
     const gr = g.createRadialGradient(p.x - R * .35, p.y - R * .35, R * .1, p.x, p.y, R); gr.addColorStop(0, shade(lk.skin, 1.1)); gr.addColorStop(1, shade(lk.skin, .8)); g.fillStyle = gr; g.fillRect(p.x - R, p.y - R, R * 2, R * 2);
-    g.fillStyle = lk.hair;
-    const top = at(-.1, 0, .62); g.beginPath(); g.ellipse(top.x, top.y - R * .02, R * 1.02, R * (lk.f ? .66 : .56), 0, 0, 6.2832); g.fill();            // the crown
-    const bk = clampN((.4 - facing) / .6, 0, 1); if (bk > 0){ const back = at(-.55, 0, .05); g.beginPath(); g.arc(back.x, back.y, R * (.25 + .82 * bk), 0, 6.2832); g.fill(); }   // the back of the head, more of it the more it turns away
-    if (facing > -.05){ const fr = at(.7, 0, .5); g.beginPath(); g.ellipse(fr.x, fr.y - R * .08, R * .92, R * .3, 0, Math.PI, 6.2832); g.fill(); }                          // the fringe
+    const hsx = HSTYLE[lk.hs] || HSTYLE.short; g.fillStyle = lk.hair;
+    if (hsx[0] > 0){ const top = at(-.1, 0, .62); g.beginPath(); g.ellipse(top.x, top.y - R * .02, R * 1.02, R * hsx[0], 0, 0, 6.2832); g.fill(); }            // the crown
+    const bk = clampN((.4 - facing) / .6, 0, 1); if (bk > 0 && lk.hs !== "bald"){ const back = at(-.55, 0, .05); g.beginPath(); g.arc(back.x, back.y, R * (.25 + .82 * bk), 0, 6.2832); g.fill(); }   // the back of the head, more of it the more it turns away
+    if (facing > -.05 && hsx[1]){ const fr = at(.7, hsx[2], .5); g.beginPath(); g.ellipse(fr.x, fr.y - R * .08, R * .92, R * .3, 0, Math.PI, 6.2832); g.fill(); }                          // the fringe
+    if (lk.hat !== "none"){ const cap = lk.hat === "cap", dm = at(-.05, 0, cap ? .5 : .42); g.fillStyle = lk.hatc; g.beginPath(); g.ellipse(dm.x, dm.y - R * .05, R * 1.08, R * (cap ? .62 : .8), 0, 0, 6.2832); g.fill();
+      if (!cap){ g.fillStyle = shade(lk.hatc, .78); g.beginPath(); g.ellipse(dm.x, dm.y + R * .36, R * 1.06, R * .15, 0, 0, 6.2832); g.fill(); } }
     g.restore(); g.strokeStyle = "rgba(15,23,42,.4)"; g.lineWidth = 1.2; g.beginPath(); g.arc(p.x, p.y, R, 0, 6.2832); g.stroke();
+    if (lk.hat === "cap" && facing > -.3){ const br = at(1.05, 0, .3); g.fillStyle = shade(lk.hatc, .72); g.beginPath(); g.ellipse(br.x, br.y, R * .78, R * .17, 0, 0, 6.2832); g.fill(); }
     if (facing > .12){ g.globalAlpha = Math.min(1, (facing - .12) * 4); g.fillStyle = "#1f2937";
       for (const sd of [-1, 1]){ const e = at(.9, sd * .38, .02); g.beginPath(); g.ellipse(e.x, e.y, R * .09, R * .115 * (1 - blink * .92), 0, 0, 6.2832); g.fill(); }
+      if (lk.glasses !== "none"){ g.lineWidth = Math.max(1, R * .06); g.strokeStyle = "#111827"; const gl = lk.glasses;
+        for (const sd of [-1, 1]){ const e = at(.9, sd * .38, .02); g.beginPath(); if (gl === "round") g.ellipse(e.x, e.y, R * .21, R * .21, 0, 0, 6.2832); else g.rect(e.x - R * .21, e.y - R * .15, R * .42, R * .3); if (gl === "shades"){ g.fillStyle = "rgba(17,24,39,.88)"; g.fill(); } g.stroke(); }
+        const e1 = at(.9, -.17, .02), e2 = at(.9, .17, .02); g.beginPath(); g.moveTo(e1.x, e1.y); g.lineTo(e2.x, e2.y); g.stroke(); g.fillStyle = "#1f2937"; }
+      if (lk.beard !== "none"){ g.save(); g.beginPath(); g.arc(p.x, p.y, R, 0, 6.2832); g.clip(); const bd = at(.75, 0, -.62); g.fillStyle = lk.hair; g.globalAlpha *= lk.beard === "full" ? .95 : .3;
+        g.beginPath(); g.ellipse(bd.x, bd.y, R * .78, R * .5, 0, 0, 6.2832); g.fill(); if (lk.beard === "full"){ const mu = at(.95, 0, -.22); g.beginPath(); g.ellipse(mu.x, mu.y, R * .36, R * .08, 0, 0, 6.2832); g.fill(); } g.restore(); g.fillStyle = "#1f2937"; }
       const m = at(.95, 0, -.4); g.strokeStyle = "#7c3f3f"; g.lineWidth = Math.max(1, R * .07); g.beginPath();
       if (talk > .3){ g.ellipse(m.x, m.y, R * .13, R * (.04 + .05 * Math.abs(Math.sin(s_now * 9))), 0, 0, 6.2832); g.fillStyle = "#7c3f3f"; g.fill(); } else { g.arc(m.x, m.y - R * .06, R * .15, .25, Math.PI - .25); g.stroke(); }
       g.globalAlpha = 1; } }}); }
 let s_now = 0;
-const FIG = {}, LANE = -8.0, COOLER = {x: -6.45, z: 7.45};
-function tripPath(px, pz){ const az = pz - 1.15, P = [[px, pz - .5], [px, az], [LANE, az], [LANE, 4.8], [-6.6, 5.0], [COOLER.x, COOLER.z]], cum = [0];
+const SEENL = new Set(), DELIV = [], FOLD = {};      // a message from A to B: A walks the folder over to B (DELIV = the errands waiting), FOLD[id] = until when a folder lies on that desk
+const FIG = {}, COOLER = {x: -6.45, z: 7.45}, RAD = .26;
+// The rest corner (sofa, low table, two stools): whoever has nothing to do can sit down there with a phone. x,z = where the pelvis sits, psi = facing, h = seat height, S = where they stand before sitting down
+const REST = [{kind: "sofa", x: -9.0, z: 6.5, psi: Math.PI / 2, h: .54, goal: [-8.3, 6.5], tail: []}, {kind: "stool", x: -6.5, z: 6.0, psi: -Math.PI / 2, h: .46, goal: [-5.85, 6.0], tail: []}, {kind: "stool", x: -6.5, z: 6.8, psi: -Math.PI / 2, h: .46, goal: [-5.85, 6.8], tail: []}], RESTBY = [null, null, null];
+// The round lounge (right side of the room): a low round table with food and six round armchairs with curved backs. Each chair is entered through the gap beside it: goal = outside the set, tail = in through the gap, then along the table to the front of the chair.
+const RC = {x: 7.3, z: -1.5}, RN = 6, RA0 = .26, RCOL = ["#f4a261", "#2a9d8f", "#e76f51", "#8ab17d", "#e9c46a", "#7b8cde"], rpt = (r, b) => [RC.x + Math.cos(b) * r, RC.z + Math.sin(b) * r];
+for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, ga = a + Math.PI / RN, c = rpt(1.25, a); REST.push({kind: "round", food: true, x: c[0], z: c[1], psi: Math.atan2(-Math.cos(a), -Math.sin(a)), h: .45, a, goal: rpt(2.35, ga), tail: [rpt(1.3, ga), rpt(.97, ga), rpt(.97, a)]}); RESTBY.push(null); }
+function obstacleRects(){   // everything a person must not walk through (floor footprints), in world units
+  const R = [], add = (x0, x1, z0, z1) => R.push([x0, x1, z0, z1]), seats = [];
+  for (const id in POS){ const p = POS[id], w = (ROLES.find(r => r.id === id) || {}).kind === "lead" ? 2.1 : 1.7; seats.push([p.x, p.z, w]); }
+  seats.push([USER.x, USER.z, 1.5]);
+  for (const [x, z, w] of seats){ add(x - w / 2, x + w / 2, z + .5, z + 1.4); add(x - .33, x + .33, z - .33, z + .33); }     // desk (with the monitor) and the chair
+  for (const [x, z] of [[-9.3, -6.2], [9.3, -6.2], [5.0, 3.6], [6.2, 8.3]]) add(x - .3, x + .3, z - .3, z + .3);               // plants
+  add(-9.65, -8.55, 5.1, 7.9); add(-7.7, -6.9, 5.8, 7.2); add(-6.77, -6.23, 5.74, 7.06); add(-6.65, -6.15, 8.05, 8.55);       // sofa, low table, stools, water cooler
+  add(9.25, 10, 5.3, 8.7); add(BR.x0 - .05, BR.x0 + .05, BR.z0, BR.z1); add(BR.x0 + BR.door, BR.x1, BR.z0 - .05, BR.z0 + .05);   // bookshelf, the glass of the Boss office
+  return R; }
+// A* on a 10 cm grid with every obstacle grown by the body radius, then string-pulled into a few straight legs: nobody walks through a desk, a chair, a plant or a glass wall
+function planWalk(p0, p1){
+  const X0 = -9.8, Z0 = -6.8, S = .1, nx = 196, nz = 156, blk = new Uint8Array(nx * nz);
+  for (let i = 0; i < nx; i++){ const x = X0 + (i + .5) * S; if (x < -9.72 || x > 9.72) for (let j = 0; j < nz; j++) blk[j * nx + i] = 1; }
+  for (let j = 0; j < nz; j++){ const z = Z0 + (j + .5) * S; if (z < -6.72 || z > 8.72) for (let i = 0; i < nx; i++) blk[j * nx + i] = 1; }
+  for (const [a, b, c, d] of obstacleRects()){
+    for (let j = Math.max(0, Math.floor((c - RAD - Z0) / S)); j <= Math.min(nz - 1, Math.ceil((d + RAD - Z0) / S)); j++) for (let i = Math.max(0, Math.floor((a - RAD - X0) / S)); i <= Math.min(nx - 1, Math.ceil((b + RAD - X0) / S)); i++){
+      const x = X0 + (i + .5) * S, z = Z0 + (j + .5) * S; if (x >= a - RAD && x <= b + RAD && z >= c - RAD && z <= d + RAD) blk[j * nx + i] = 1; } }
+  for (const [cx, cz, cr] of [[RC.x, RC.z, 1.85]]){ for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++){ if (Math.hypot(X0 + (i + .5) * S - cx, Z0 + (j + .5) * S - cz) < cr + RAD) blk[j * nx + i] = 1; } }      // the round lounge
+  const cell = p => [clampN(Math.floor((p[0] - X0) / S), 0, nx - 1), clampN(Math.floor((p[1] - Z0) / S), 0, nz - 1)], a = cell(p0), b = cell(p1);
+  for (const [ci, cj] of [a, b]) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ const i = ci + di, j = cj + dj; if (i >= 0 && j >= 0 && i < nx && j < nz) blk[j * nx + i] = 0; }
+  const N = nx * nz, gc = new Float32Array(N).fill(1e9), par = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [];
+  const push = (f, k) => { heap.push([f, k]); let i = heap.length - 1; while (i > 0){ const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length){ heap[0] = last; let i = 0; for (;;){ const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  const sk = a[1] * nx + a[0], gk = b[1] * nx + b[0]; gc[sk] = 0; push(0, sk);
+  while (heap.length){ const k = pop()[1]; if (done[k]) continue; done[k] = 1; if (k === gk) break; const ci = k % nx, cj = (k / nx) | 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ if (!di && !dj) continue; const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
+      const q = j * nx + i; if (blk[q] || done[q] || (di && dj && (blk[cj * nx + i] || blk[j * nx + ci]))) continue;
+      const c = gc[k] + (di && dj ? 1.414 : 1); if (c < gc[q]){ gc[q] = c; par[q] = k; push(c + Math.hypot(i - b[0], j - b[1]), q); } } }
+  if (gk !== sk && par[gk] < 0) return null;
+  const cells = []; for (let k = gk; k >= 0; k = par[k]) cells.push([X0 + ((k % nx) + .5) * S, Z0 + (((k / nx) | 0) + .5) * S]); cells.reverse();
+  const pts = [p0, ...cells.slice(1, -1), p1];
+  const free = (A, B) => { const d = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.max(1, Math.ceil(d / .04)); for (let t = 0; t <= n; t++){ const x = A[0] + (B[0] - A[0]) * t / n, z = A[1] + (B[1] - A[1]) * t / n, i = Math.floor((x - X0) / S), j = Math.floor((z - Z0) / S); if (i < 0 || j < 0 || i >= nx || j >= nz || blk[j * nx + i]) return false; } return true; };
+  const out = [pts[0]]; let i = 0; while (i < pts.length - 1){ let j = pts.length - 1; while (j > i + 1 && !free(pts[i], pts[j])) j--; out.push(pts[j]); i = j; }
+  return out; }
+function tripPath(px, pz, goal, tail){ const P = planWalk([px + .6, pz - .1], goal); if (!P) return null; P.push(...(tail || [])); const cum = [0];
   for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return {P, cum}; }
 function pathAt(F, d){ const C = F.cum, P = F.P; d = clampN(d, 0, C[C.length - 1]); let i = 1; while (i < C.length - 1 && C[i] < d) i++;
   const u = (d - C[i - 1]) / ((C[i] - C[i - 1]) || 1), a = P[i - 1], b = P[i]; return {x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, hx: b[0] - a[0], hz: b[1] - a[1]}; }
@@ -489,61 +582,85 @@ function speaking(id){ const now = view == null ? Date.now() : view;
   return false; }
 function figPos(id, seat){ const F = FIG[id]; return F && F.mode !== "sit" && F.P ? {x: F.x, z: F.z, walking: true} : {x: seat.x, z: seat.z, walking: false}; }
 function figure(r, i, seat, s, dt, o){
-  const id = r.id, st = status[id], work = !!(st && st.work), lk = lookOf(r, i), sc = lk.sc, f_ = lk.f, bw = lk.bw, D = {thigh: .45 * sc, shin: .44 * sc, low: .2 * sc, up: .33 * sc, neck: .1 * sc, head: .108 * sc * (f_ ? .96 : 1),
-    uarm: .31 * sc, farm: .28 * sc, sw: (f_ ? .165 : .195) * sc * (.85 + .15 * lk.b), hw: (f_ ? .098 : .088) * sc * (.8 + .2 * lk.b), ank: .07 * sc};
-  const F = FIG[id] || (FIG[id] = {mode: "sit", rise: 0, d: 0, v: 0, psi: 0, phase: 0, n: 0, next: s + 20 + hs(i * 13.7) * 60, t0: 0, workW: work ? 1 : 0, talkW: 0, x: seat.x, z: seat.z, cup: 0, look: 0, P: null, cum: null});
+  const id = r.id, st = status[id], work = !!(st && st.work), lk = lookOf(r, i), sc = lk.sc, f_ = lk.f, bw = lk.bw, D = {thigh: .45 * sc * lk.legs, shin: .44 * sc * lk.legs, low: .2 * sc, up: .33 * sc, neck: .1 * sc, head: .108 * sc * lk.headS * (f_ ? .96 : 1),
+    uarm: .31 * sc, farm: .28 * sc, sw: (f_ ? .165 : .195) * sc * lk.shoulders * (.85 + .15 * lk.b), hw: (f_ ? .098 : .088) * sc * (.8 + .2 * lk.b), ank: .07 * sc};
+  const F = FIG[id] || (FIG[id] = {mode: "sit", rise: 0, d: 0, v: 0, psi: 0, phase: 0, n: 0, next: s + 12 + hs(i * 13.7) * 45, t0: 0, dur: 0, workW: work ? 1 : 0, talkW: 0, restW: 0, eatW: 0, x: seat.x, z: seat.z, cup: 0, look: 0, P: null, cum: null, dest: "cooler", ri: -1, spot: null});
   const talking = speaking(id), calm = !work && !talking, live = !!o.trips && view == null;
-  const busy = Object.keys(FIG).some(k => k !== id && FIG[k].mode !== "sit");
+  const pv = !!o.preview, busy = Object.keys(FIG).some(k => k !== id && FIG[k].mode !== "sit" && FIG[k].mode !== "rest" && FIG[k].mode !== "pv");      // one walker at a time; people sitting in the rest corner do not block anybody
   const Sc = 1.27 * sc, vmax = 1.3 * sc, L = F.cum ? F.cum[F.cum.length - 1] : 0;
   const move = dir => { const tgt = dir > 0 ? L : 0, rem = Math.abs(tgt - F.d), p = pathAt(F, F.d), hd = Math.atan2(p.hx * dir, p.hz * dir), err = Math.abs(angDiff(F.psi, hd));
     const vt = Math.min(vmax, Math.sqrt(2 * 1.3 * rem)) * Math.max(.2, Math.cos(Math.min(err, 1.4))); F.v += clampN(vt - F.v, -2.4 * dt, 1.3 * dt);
     if (rem < .015 && F.v < .06) F.v = 0; F.d = clampN(F.d + dir * F.v * dt, 0, L); F.psi += clampN(angDiff(F.psi, hd) * 7 * dt, -4.2 * dt, 4.2 * dt); F.phase = (F.phase + F.v * dt / Sc) % 1; return rem < .03 && F.v < .08; };
-  if (!live){ if (F.mode !== "sit"){ F.mode = "settle"; } }
-  if (F.mode === "sit" && live && calm && s > F.next && !busy){ const t = tripPath(seat.x, seat.z); Object.assign(F, {P: t.P, cum: t.cum, d: 0, v: 0, psi: 0, rise: 0, mode: "rise"}); }
-  if (F.mode === "rise"){ if (!calm) F.mode = "settle"; else { F.rise = Math.min(1, F.rise + dt / 1.3); if (F.rise >= 1) F.mode = "go"; } }
-  else if (F.mode === "go"){ if (move(1)){ F.mode = "drink"; F.t0 = s; F.cup = 1; } else if (!calm) F.mode = "back"; }
+  const turnTo = (a, rate) => { F.v = damp(F.v, 0, 6, dt); F.psi += clampN(angDiff(F.psi, a) * rate * dt, -4 * dt, 4 * dt); return Math.abs(angDiff(F.psi, a)); };
+  const release = () => { if (F.ri >= 0){ RESTBY[F.ri] = null; F.ri = -1; } F.spot = null; };
+  if (!live && F.mode !== "sit" && !pv){ release(); Object.assign(F, {mode: "sit", rise: 0, P: null, cum: null, v: 0, psi: 0, cup: 0, d: 0, carry: 0}); }
+  const job = F.mode === "sit" && live && !busy && DELIV.find(j => j.a === id && !j.taken && POS[j.b] && Date.now() - j.at < 45000);
+  if (job){ job.taken = true; const bp = POS[job.b], t = tripPath(seat.x, seat.z, [bp.x - .62, bp.z - .1], []);
+    if (t) Object.assign(F, {P: t.P, cum: t.cum, d: 0, v: 0, psi: 0, rise: 0, mode: "rise", dest: "hand", tid: job.b, tp: bp, carry: 1, gave: 0}); }
+  if (F.mode === "sit" && live && calm && s > F.next && !busy){
+    const free = REST.map((q, k) => k).filter(k => !RESTBY[k]), toRest = free.length > 0 && hs(i * 3.7 + F.n * 5.1 + Math.floor(s)) < .7, k = toRest ? free[Math.floor(hs(i * 1.9 + F.n * 2.3 + Math.floor(s)) * free.length) % free.length] : -1;
+    const t = tripPath(seat.x, seat.z, toRest ? REST[k].goal : [COOLER.x, COOLER.z], toRest ? REST[k].tail : []);
+    if (t){ Object.assign(F, {P: t.P, cum: t.cum, d: 0, v: 0, psi: 0, rise: 0, mode: "rise", dest: toRest ? "rest" : "cooler"}); if (toRest){ F.ri = k; RESTBY[k] = id; F.spot = REST[k]; } }
+    else F.next = s + 30; }
+  if (F.mode === "rise"){ if (!calm && F.dest !== "hand") F.mode = "settle"; else { F.rise = Math.min(1, F.rise + dt / 1.3); if (F.rise >= 1) F.mode = "go"; } }
+  else if (F.mode === "go"){ if (move(1)){ if (F.dest === "rest"){ F.mode = "turn"; } else if (F.dest === "hand"){ F.mode = "hand"; F.t0 = s; } else { F.mode = "drink"; F.t0 = s; F.cup = 1; } } else if (!calm && F.dest !== "hand") F.mode = "back"; }
+  else if (F.mode === "hand"){ F.v = damp(F.v, 0, 6, dt); F.psi += clampN(angDiff(F.psi, Math.atan2(F.tp.x - F.x, F.tp.z - F.z)) * 6 * dt, -4 * dt, 4 * dt);
+    if (!F.gave && s - F.t0 > 1.5){ F.gave = 1; F.carry = 0; FOLD[F.tid] = s + 30; } if (s - F.t0 > 2.7) F.mode = "back"; }
   else if (F.mode === "drink"){ F.v = 0; F.psi += clampN(angDiff(F.psi, 0) * 5 * dt, -3 * dt, 3 * dt); if (s - F.t0 > 5.6 || !calm) F.mode = "back"; }
+  else if (F.mode === "turn"){ const e = turnTo(F.spot.psi, 6); if (work) F.mode = "back"; else if (e < .12 && F.v < .05) F.mode = "sitdown"; }
+  else if (F.mode === "sitdown"){ turnTo(F.spot.psi, 6); F.rise = Math.max(0, F.rise - dt / 1.5); if (work) F.mode = "standup"; else if (F.rise <= 0){ F.mode = "rest"; F.t0 = s; F.dur = 25 + hs(i * 5.3 + F.n * 2.7) * 55; } }
+  else if (F.mode === "rest"){ F.rise = 0; F.v = 0; F.psi = F.spot.psi; if (work || s - F.t0 > F.dur || DELIV.some(j => j.a === id && !j.taken)) F.mode = "standup"; }
+  else if (F.mode === "standup"){ turnTo(F.spot.psi, 6); F.rise = Math.min(1, F.rise + dt / 1.4); if (F.rise >= 1) F.mode = "back"; }
   else if (F.mode === "back"){ if (move(-1)) F.mode = "settle"; }
   else if (F.mode === "settle"){ F.v = damp(F.v, 0, 6, dt); F.psi += clampN(angDiff(F.psi, 0) * 6 * dt, -4 * dt, 4 * dt); if (Math.abs(angDiff(F.psi, 0)) < .5 && F.v < .05) F.rise = Math.max(0, F.rise - dt / 1.4);
-    if (F.rise <= 0){ F.mode = "sit"; F.psi = 0; F.cup = 0; F.n++; F.next = s + 70 + hs(i * 7.3 + F.n * 3.1) * 90; } }
+    if (F.rise <= 0){ F.mode = "sit"; F.psi = 0; F.cup = 0; F.carry = 0; F.dest = "cooler"; F.n++; release(); F.next = s + 40 + hs(i * 7.3 + F.n * 3.1) * 70; } }
   if (F.mode === "sit"){ F.rise = 0; F.v = 0; F.psi = 0; }
+  if (pv){ F.mode = "pv"; F.rise = 1; F.P = null; F.cum = null; F.d = 0; F.psi = 0; F.v = damp(F.v, o.walk ? vmax * .9 : 0, 3, dt); F.phase = (F.phase + F.v * dt / Sc) % 1; }
+  const onRest = !!F.spot && (F.mode === "sitdown" || F.mode === "rest" || F.mode === "standup");
+  const eating = onRest && F.mode === "rest" && !!F.spot.food && hs(i * 4.1 + Math.floor((s - F.t0) / 14) * 2.3 + F.n) < .65; F.eatW = damp(F.eatW || 0, eating ? 1 : 0, 3, dt);
+  const eatC = ((s + i * 1.7) % 7) / 7, eatUp = sstep(eatC / .1) * (1 - sstep((eatC - .45) / .1)), chew = F.eatW * sstep((eatC - .14) / .04) * (1 - sstep((eatC - .46) / .04));
+  const Q = onRest ? F.spot : {x: seat.x, z: seat.z, psi: 0, h: .51}, qf = [Math.sin(Q.psi), 0, Math.cos(Q.psi)], qr = [Math.cos(Q.psi), 0, -Math.sin(Q.psi)];
+  const Lq = (a, y, b) => [Q.x + qr[0] * a + qf[0] * b, y, Q.z + qr[2] * a + qf[2] * b];      // a point in the seat's own frame (a = to its right, b = forward)
   if (F.P){ const p = pathAt(F, F.d); F.x = p.x; F.z = p.z; } else { F.x = seat.x; F.z = seat.z; }
-  F.workW = damp(F.workW, work ? 1 : 0, 3.2, dt); F.talkW = damp(F.talkW, talking ? 1 : 0, 4, dt); F.cupW = damp(F.cupW || 0, F.cup, 5, dt);
+  F.workW = damp(F.workW, work ? 1 : 0, 3.2, dt); F.talkW = damp(F.talkW, talking ? 1 : 0, 4, dt); F.cupW = damp(F.cupW || 0, F.cup, 5, dt); F.restW = damp(F.restW, onRest ? 1 : 0, 4, dt); F.carryW = damp(F.carryW || 0, F.carry ? 1 : 0, 6, dt);
   const E = sstep(F.rise), amp = sstep(F.v / .45), ph = F.phase, psi = F.psi, fw = [Math.sin(psi), 0, Math.cos(psi)], Rt = [Math.cos(psi), 0, -Math.sin(psi)], G = {x: F.x, z: F.z};
   // pelvis
   const breath = Math.sin(s * 1.7 + i) * .004 * sc, tt = (s + i * 17.3) % 52, stW = F.mode === "sit" && calm ? sstep(tt / .9) * sstep((4.2 - tt) / .9) : 0;
-  const sitPel = [seat.x, .51 + .09 * sc, seat.z + .02], H0 = D.ank + (D.thigh + D.shin) * .985, bob = .02 * sc * amp * (1 - Math.cos(12.566 * (ph - .3))) / 2, sway = .03 * sc * amp * Math.sin(6.2832 * ph);
+  const sitPel = Lq(0, Q.h + .09 * sc, .02), H0 = D.ank + (D.thigh + D.shin) * .985, bob = .02 * sc * amp * (1 - Math.cos(12.566 * (ph - .3))) / 2, sway = .03 * sc * amp * Math.sin(6.2832 * ph);
   const standPel = [G.x - Rt[0] * sway, H0 - bob + breath, G.z - Rt[2] * sway];
   let pel = v3.mix(sitPel, standPel, E); pel[1] += .07 * sc * Math.sin(3.1416 * E);
   // spine: forward lean (positive) while typing and standing up, back while relaxed or stretching
-  const seatedLean = (-.1 + .27 * F.workW) - .22 * stW + .015 * Math.sin(s * .9 + i), lean = seatedLean + (.055 * amp - seatedLean) * E + .55 * Math.sin(3.1416 * E) * (1 - amp);
+  const seatedLean = (-.1 + .27 * F.workW + .05 * F.restW) - .22 * stW + .015 * Math.sin(s * .9 + i), lean = seatedLean + (.055 * amp - seatedLean) * E + .55 * Math.sin(3.1416 * E) * (1 - amp);
   const tw = -.13 * amp * Math.sin(6.2832 * ph), l1 = lean * .5;
   const up1 = [fw[0] * Math.sin(l1), Math.cos(l1), fw[2] * Math.sin(l1)], c1 = v3.add(pel, v3.mul(up1, D.low)), up2 = [fw[0] * Math.sin(lean), Math.cos(lean), fw[2] * Math.sin(lean)];
   const nb = v3.add(c1, v3.mul(up2, D.up)), pc = psi + tw, Rc = [Math.cos(pc), 0, -Math.sin(pc)], shC = v3.sub(nb, v3.mul(up2, .045 * sc));
   const sh = {[-1]: v3.sub(shC, v3.mul(Rc, D.sw)), [1]: v3.add(shC, v3.mul(Rc, D.sw))};
   // head: looks at the screen while working, glances around when relaxed, nods when speaking
-  const look = F.workW < .5 ? .25 * Math.sin(s * .31 + i) + .13 * Math.sin(s * .83 + i * 2) : .05 * Math.sin(s * .9 + i), drinkU = F.mode === "drink" ? s - F.t0 : 0, lift = sstep((drinkU - 1.3) / .8) * (1 - sstep((drinkU - 4.3) / .8));
-  const hyaw = psi - tw * .6 + look * (1 - .7 * E), hpit = .12 * F.workW * (1 - E) - .05 * Math.sin(s * .6 + i) - .3 * stW - .28 * lift + .06 * Math.sin(s * 5.2) * F.talkW + .06 * amp;
+  const look = (F.workW < .5 ? .25 * Math.sin(s * .31 + i) + .13 * Math.sin(s * .83 + i * 2) : .05 * Math.sin(s * .9 + i)) * (1 - .75 * F.restW), drinkU = F.mode === "drink" ? s - F.t0 : 0, lift = sstep((drinkU - 1.3) / .8) * (1 - sstep((drinkU - 4.3) / .8));
+  const hyaw = psi - tw * .6 + look * (1 - .7 * E), hpit = .12 * F.workW * (1 - E) - .05 * Math.sin(s * .6 + i) - .3 * stW - .28 * lift + .06 * Math.sin(s * 5.2) * F.talkW + .06 * amp + .3 * F.restW * (1 - .6 * F.eatW) * (1 - E) * (.85 + .15 * Math.sin(s * .7 + i));
   const hf = [Math.sin(hyaw) * Math.cos(hpit), -Math.sin(hpit), Math.cos(hyaw) * Math.cos(hpit)], hu = [Math.sin(hyaw) * Math.sin(hpit), Math.cos(hpit), Math.cos(hyaw) * Math.sin(hpit)], Rh = [Math.cos(hyaw), 0, -Math.sin(hyaw)];
   const headC = v3.add(nb, v3.mul(v3.norm(v3.mix(up2, hu, .6)), D.neck + D.head * .85));
   // arms
   const arm = side => {
-    const key = [seat.x + side * .13 * sc, .79, seat.z + .58], jit = F.workW * .008 * (.5 + .5 * Math.sin(s * 1.7 + i)), ty = Math.sin(s * 17 + side * 2.1) * jit + Math.sin(s * 29 + side) * jit * .6;
-    key[1] += ty * .6; key[2] += ty;
-    const rest = side > 0 ? [seat.x + .4, .785 + Math.sin(s * .6) * .003, seat.z + .66 + Math.sin(s * .4 + i) * .02] : [seat.x - .27, .775, seat.z + .55];
+    const key = Lq(side * .13 * sc, .79, .58), jit = F.workW * .008 * (.5 + .5 * Math.sin(s * 1.7 + i)), ty = Math.sin(s * 17 + side * 2.1) * jit + Math.sin(s * 29 + side) * jit * .6;
+    key[1] += ty * .6; key[0] += qf[0] * ty; key[2] += qf[2] * ty;
+    const rest = side > 0 ? Lq(.4, .785 + Math.sin(s * .6) * .003, .66 + Math.sin(s * .4 + i) * .02) : Lq(-.27, .775, .55);
     let sitT = v3.mix(rest, key, F.workW);
+    if (F.restW > .01) sitT = v3.mix(sitT, side > 0 ? v3.add(v3.add(sh[1], v3.mul(fw, .3 * sc)), [0, -.3 * sc + .012 * Math.sin(s * 3.1 + i), 0]) : v3.add(v3.add(pel, v3.mul(fw, .3 * sc)), v3.add(v3.mul(Rt, -.12 * sc), [0, .11 * sc, 0])), F.restW);
+    if (side > 0 && F.eatW > .01) sitT = v3.mix(sitT, v3.mix(v3.add(v3.add(sh[1], v3.mul(fw, .3 * sc)), [0, -.27 * sc, 0]), v3.sub(v3.add(headC, v3.mul(hf, D.head * 1.05)), [0, .07 * sc, 0]), eatUp), F.eatW);
     const up = v3.add(shC, [Rc[0] * side * .12 * sc, .6 * sc, Rc[2] * side * .12 * sc]); sitT = v3.mix(sitT, up, stW);
     const swing = .3 * sc * amp * Math.cos(6.2832 * ph) * side, lift_ = .035 * sc * amp * Math.max(0, Math.cos(6.2832 * ph) * side);
     const stand = v3.add(v3.add(sh[side], [Rc[0] * side * .05 * sc, -.5 * sc + lift_, Rc[2] * side * .05 * sc]), v3.mul(fw, swing));
     let t = v3.mix(sitT, stand, E);
     if (side > 0 && F.talkW > .01){ const gest = v3.add(v3.add(v3.add(sh[1], v3.mul(fw, .3 * sc)), [0, -.12 * sc + .07 * sc * Math.sin(s * 4.3), 0]), v3.mul(Rc, .12 * sc * Math.sin(s * 2.7))); t = v3.mix(t, gest, F.talkW * (1 - E * .6)); }
+    if (side > 0 && F.carryW > .01){ const hand = F.mode === "hand" ? sstep((s - F.t0 - .4) / .5) * (1 - sstep((s - F.t0 - 1.6) / .5)) : 0, hold = v3.add(v3.add(sh[1], v3.mul(fw, .26 * sc)), [0, -.3 * sc, 0]), reach = v3.add(v3.add(sh[1], v3.mul(fw, .5 * sc)), [0, -.2 * sc, 0]); t = v3.mix(t, v3.mix(hold, reach, hand), F.carryW); }
     if (side > 0 && F.cupW > .01){ const hold = v3.add(v3.add(sh[1], v3.mul(fw, .3 * sc)), [0, -.3 * sc, 0]), mouth = v3.sub(v3.add(headC, v3.mul(hf, D.head * 1.05)), [0, .07 * sc, 0]); t = v3.mix(t, v3.mix(hold, mouth, lift), F.cupW); }
     const pole = v3.add(v3.add([0, -1, 0], v3.mul(Rc, side * .8)), v3.mul(fw, -.3));
     const [el, wr] = ik2(sh[side], t, D.uarm, D.farm, pole); return {sh: sh[side], el, wr}; };
   const A = {[-1]: arm(-1), [1]: arm(1)};
   // legs
   const hips = {[-1]: v3.sub(pel, v3.mul(Rt, D.hw)), [1]: v3.add(pel, v3.mul(Rt, D.hw))};
-  const foot = side => { const sitF = [seat.x + side * .15 * sc * Math.sqrt(bw), D.ank, seat.z + .34 * sc], p = (ph + (side > 0 ? .5 : 0)) % 1, Ax = .38 * sc * amp, ss = .6; let fwd, lf = 0;
+  const foot = side => { const sitF = Lq(side * .15 * sc * Math.sqrt(bw), D.ank, (.34 + .08 * F.restW) * sc), p = (ph + (side > 0 ? .5 : 0)) % 1, Ax = .38 * sc * amp, ss = .6; let fwd, lf = 0;
     if (p < ss) fwd = Ax - 2 * Ax * (p / ss); else { const u = (p - ss) / (1 - ss); fwd = -Ax + 2 * Ax * (.5 - .5 * Math.cos(3.1416 * u)); lf = Math.sin(3.1416 * u) * .1 * sc * amp; }
     const stF = [G.x + Rt[0] * side * .1 * sc + fw[0] * fwd, D.ank + lf, G.z + Rt[2] * side * .1 * sc + fw[2] * fwd]; return v3.mix(sitF, stF, E); };
   const Lg = {};
@@ -551,19 +668,31 @@ function figure(r, i, seat, s, dt, o){
   // ---- draw (the painter's algorithm sorts the parts by depth) ----
   const rT = .15 * sc * bw * (f_ ? .93 : 1), rP = .115 * sc * bw * (f_ ? 1.1 : 1);
   for (const side of [-1, 1]){ const l = Lg[side], heel = v3.sub(l.an, v3.add(v3.mul(fw, .045 * sc), [0, .035 * sc, 0])), toe = v3.add(v3.add(l.an, v3.mul(fw, .2 * sc)), [0, -.04 * sc, 0]);
-    capsule(heel, toe, .05 * sc * Math.sqrt(bw), "#1f2937"); capsule(l.kn, l.an, .058 * sc * Math.pow(bw, .8), lk.pants); capsule(l.hip, l.kn, .088 * sc * bw, lk.pants); }
+    capsule(heel, toe, .05 * sc * Math.sqrt(bw), lk.shoes); const sh0 = lk.bottom === "shorts"; capsule(l.kn, l.an, .058 * sc * Math.pow(bw, .8), sh0 ? lk.skin : lk.pants);
+    if (sh0){ const md = v3.mix(l.hip, l.kn, .55); capsule(l.hip, md, .088 * sc * bw, lk.pants); capsule(md, l.kn, .08 * sc * bw, lk.skin); } else capsule(l.hip, l.kn, .088 * sc * bw, lk.pants); }
   capsule(Lg[-1].hip, Lg[1].hip, rP, lk.pants, -.03);
   capsule(pel, c1, rP * .98, lk.shirt, -.02); capsule(c1, v3.sub(nb, v3.mul(up2, .03 * sc)), rT, lk.shirt, -.03);
   if (lk.b > 1.12) capsule(v3.add(pel, v3.mul(up1, D.low * .6)), v3.add(v3.add(pel, v3.mul(up1, D.low * .6)), v3.mul(fw, .06 * sc * (lk.b - 1))), rT * .9, lk.shirt, -.01);
   capsule(sh[-1], sh[1], .065 * sc * Math.sqrt(bw), lk.shirt, -.01);
-  for (const side of [-1, 1]){ const a = A[side]; capsule(a.sh, a.el, .055 * sc * Math.pow(bw, .8), lk.shirt); capsule(a.el, a.wr, .044 * sc * Math.pow(bw, .7), lk.skin); ball(a.wr, .04 * sc * Math.pow(bw, .6), lk.skin, .02); }
+  if (lk.top === "hoodie") capsule(v3.add(nb, [0, .02 * sc, 0]), v3.sub(v3.add(nb, [0, -.07 * sc, 0]), v3.mul(fw, .09 * sc)), .075 * sc, shade(lk.shirt, .85), -.12);
+  if (lk.top === "suit") capsule(v3.add(v3.sub(nb, v3.mul(up2, .07 * sc)), v3.mul(fw, rT * .9)), v3.add(v3.add(c1, v3.mul(up2, .04 * sc)), v3.mul(fw, rT * .95)), .016 * sc, "#b91c1c", .05);
+  for (const side of [-1, 1]){ const a = A[side]; capsule(a.sh, a.el, .055 * sc * Math.pow(bw, .8), lk.shirt); capsule(a.el, a.wr, .044 * sc * Math.pow(bw, .7), lk.top === "tee" ? lk.skin : lk.shirt); ball(a.wr, .04 * sc * Math.pow(bw, .6), lk.skin, .02); }
   if (F.cupW > .05){ const w = A[1].wr; ball(v3.add(w, [0, .035 * sc, 0]), .04 * sc, "#f8fafc", .05); }
   capsule(nb, v3.sub(headC, v3.mul(hu, D.head * .75)), .04 * sc * Math.sqrt(bw), lk.skin, .02);
-  if (f_){ const cpos = camPos(), toC = v3.norm([cpos.x - headC[0], 0, cpos.z - headC[2]]), facingC = hf[0] * toC[0] + hf[2] * toC[2];
-    capsule(v3.add(v3.sub(headC, v3.mul(hf, D.head * .55)), [0, -.02 * sc, 0]), v3.add(v3.sub(nb, v3.mul(hf, .06 * sc)), [0, -.12 * sc, 0]), .075 * sc, lk.hair, facingC > 0 ? -.12 : .12); }
-  headItem(headC, D.head, lk, hf, Rh, hu, sstep(Math.sin(s * 1.5 + i * 2.3) * 12 - 10.8), F.talkW);
+  if (lk.hs === "long" || lk.hs === "pony" || lk.hs === "bun" || lk.hs === "afro"){ const cpos = camPos(), toC = v3.norm([cpos.x - headC[0], 0, cpos.z - headC[2]]), facingC = hf[0] * toC[0] + hf[2] * toC[2], bkp = v3.add(v3.sub(headC, v3.mul(hf, D.head * .55)), [0, -.02 * sc, 0]);
+    if (lk.hs === "long") capsule(bkp, v3.add(v3.sub(nb, v3.mul(hf, .06 * sc)), [0, -.12 * sc, 0]), .075 * sc, lk.hair, facingC > 0 ? -.12 : .12);
+    else if (lk.hs === "pony") capsule(v3.add(bkp, [0, .03 * sc, 0]), v3.add(v3.sub(bkp, v3.mul(hf, .06 * sc)), [0, -.2 * sc, 0]), .045 * sc, lk.hair, facingC > 0 ? -.12 : .12);
+    else if (lk.hs === "bun") ball(v3.add(v3.sub(headC, v3.mul(hf, D.head * .3)), v3.mul(hu, D.head * .95)), D.head * .4, lk.hair, facingC > 0 ? -.05 : .05);
+    else ball(v3.add(v3.sub(headC, v3.mul(hf, D.head * .1)), v3.mul(hu, D.head * .12)), D.head * 1.3, lk.hair, -.2); }
+  if (F.restW > .3 && F.eatW < .5 && E < .6){ const w = A[1].wr, ax = v3.norm(v3.add([0, .8, 0], v3.mul(fw, .6))), nm = v3.norm(v3.add(v3.mul(fw, -.6), [0, .8, 0])), c = v3.add(w, v3.add(v3.mul(ax, .05 * sc), v3.mul(fw, .02 * sc))), c2 = v3.add(c, v3.mul(nm, .022 * sc));
+    capsule(v3.sub(c, v3.mul(ax, .08 * sc)), v3.add(c, v3.mul(ax, .08 * sc)), .032 * sc, "#111827", .02); capsule(v3.sub(c2, v3.mul(ax, .06 * sc)), v3.add(c2, v3.mul(ax, .06 * sc)), .02 * sc, Math.sin(s * 1.3 + i) > .4 ? "#a5b4fc" : "#7dd3fc", .04); }
+  if (F.carryW > .25){ const w = A[1].wr, c = v3.add(w, [0, .07 * sc, 0]), q = (a, b) => v3.add(v3.add(c, v3.mul(Rt, a * sc)), v3.mul(fw, b * sc));
+    addPoly([v3.add(q(-.12, .02), [0, -.1 * sc, 0]), v3.add(q(.12, .02), [0, -.1 * sc, 0]), v3.add(q(.12, .02), [0, .12 * sc, 0]), v3.add(q(-.12, .02), [0, .12 * sc, 0])], "#f59e0b", 1, 1, .06);
+    addPoly([v3.add(q(-.1, .03), [0, -.08 * sc, 0]), v3.add(q(.1, .03), [0, -.08 * sc, 0]), v3.add(q(.1, .03), [0, .09 * sc, 0]), v3.add(q(-.1, .03), [0, .09 * sc, 0])], "#fffdf5", 1, 1, .07); }
+  if (F.eatW > .3 && E < .6){ const w = A[1].wr; ball(v3.add(w, [0, .03 * sc, 0]), .05 * sc, "#e3a857", .05); capsule(v3.sub(w, v3.mul(Rt, .05 * sc)), v3.add(w, v3.mul(Rt, .05 * sc)), .018 * sc, "#7c2d12", .06); ball(v3.add(w, [0, -.02 * sc, 0]), .045 * sc, "#e3a857", .04); }
+  headItem(headC, D.head, lk, hf, Rh, hu, sstep(Math.sin(s * 1.5 + i * 2.3) * 12 - 10.8), Math.max(F.talkW, chew));
   const walking = F.mode !== "sit", anchorY = (1.4 + .3 * E) * sc + .3;
-  return {x: seat.x + (G.x - seat.x) * E, z: seat.z + (G.z - seat.z) * E, top: anchorY, head: headC, headTop: headC[1] + D.head, mid: [pel[0], 1.0 * sc, pel[2]], sc, walking, E};
+  return {x: Q.x + (G.x - Q.x) * E, z: Q.z + (G.z - Q.z) * E, top: anchorY, head: headC, headTop: headC[1] + D.head, mid: [pel[0], 1.0 * sc, pel[2]], sc, walking, E};
 }
 let hoverId = null, DT = .016, lastFrame = 0; const ANCH = {};
 function workstation(r, i, p, s, o){
@@ -574,7 +703,8 @@ function workstation(r, i, p, s, o){
   box(px - wide / 2 + .05, 0, pz + .95, .06, .72, .75, "#8d6e4c"); box(px + wide / 2 - .05, 0, pz + .95, .06, .72, .75, "#8d6e4c"); box(px, .25, pz + 1.3, wide - .1, .47, .04, "#a98860");
   box(px, .72, pz + .95, wide, .05, .85, "#d2ad82");
   // keyboard, mouse, mug
-  box(px, .77, pz + .66, .5, .025, .16, "#eef1f6"); box(px + .42, .77, pz + .68, .08, .025, .12, "#eef1f6"); cyl(px - .62, .77, pz + .85, .055, .1, "#ffffff", 8);
+  box(px, .77, pz + .66, .5, .025, .16, "#eef1f6"); box(px + .42, .77, pz + .68, .08, .025, .12, "#eef1f6");
+  if ((FOLD[r.id] || 0) > s){ box(px - .38, .77, pz + .72, .26, .018, .34, "#f59e0b"); box(px - .38, .788, pz + .72, .22, .006, .3, "#fffdf5"); } cyl(px - .62, .77, pz + .85, .055, .1, "#ffffff", 8);
   if (o.laptop){ box(px, .77, pz + .9, .5, .02, .34, "#cfd5df"); box(px, .79, pz + 1.08, .5, .32, .02, "#1c2333"); addPoly([[px - .23, .81, pz + 1.065], [px + .23, .81, pz + 1.065], [px + .23, 1.07, pz + 1.065], [px - .23, 1.07, pz + 1.065]], "#8fb0ec", 1, .05); }
   else {
     box(px, .77, pz + 1.12, .3, .02, .2, "#222a38"); box(px, .77, pz + 1.12, .06, .22, .06, "#222a38"); box(px, .98, pz + 1.12, .74, .46, .05, "#1b2230");
@@ -587,7 +717,7 @@ function workstation(r, i, p, s, o){
   // chair (seen from behind), then the person on it
   cyl(px, .02, pz, .3, .04, "#2f3542", 10); cyl(px, .05, pz, .04, .38, "#3b4252", 6); box(px, .42, pz, .56, .09, .52, chair); box(px, .5, pz - .26, .54, .5, .08, chair);
   const A = figure(r, i, p, s, DT, {trips: o.trips !== false && r.id !== "user"}); ANCH[r.id] = A;
-  const hv = hoverId === r.id; label(hv ? (r.n[lang] || r.n.en) : firstName(r), A.x, A.top, A.z, r.c, r.id === "lead", work, hv ? modelOf(r.id) : "", hv);
+  const hv = hoverId === r.id; label(hv ? (r.n[lang] || r.n.en) : firstName(r), A.x, A.top, A.z, r.c, r.id === "lead", work, hv ? modelOf(r.id) : "", hv, r.id !== "user");
   if (A.E > .02) shadow(A.x, A.z, .8, .8, .1 * A.E);
   if (work) { const q = project([A.head[0], A.headTop + .08, A.head[2]]); items.push({z: -102, draw(){ g.fillStyle = "#10b981"; for (let k = 0; k < 3; k++){ g.globalAlpha = .3 + .7 * (((s * 3) | 0) % 3 === k); g.beginPath(); g.arc(q.x - 9 + k * 9, q.y - 10, 3, 0, 6.2832); g.fill(); } g.globalAlpha = 1; }}); }
   st.pick = project(A.mid); st.pickR = .62 * st.pick.k * A.sc;
@@ -595,8 +725,8 @@ function workstation(r, i, p, s, o){
 /* ---------- 2D mode: the same office as a floor plan seen from above (same data, same click-to-inspect) ---------- */
 let mode = "3d";
 try { mode = localStorage.getItem("viewMode") === "2d" ? "2d" : "3d"; } catch (e) {}
-function chip(text, x, y, color, big, work, sub, hover){ tags.push({kind: "label", text, sub, hover, x: Math.round(x), y: Math.round(y), color, big, work, size: 12.5}); }
-function bubble2d(text, x, y){ tags.push({kind: "bubble", text, x, y}); }
+function chip(text, x, y, color, big, work, sub, hover, stat){ tags.push({kind: "label", text, sub, hover, stat, x: Math.round(x), y: Math.round(y), color, big, work, size: 12.5}); }
+function bubble2d(text, x, y, id){ tags.push({kind: "bubble", text, id, x, y}); }
 function draw2d(t){
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   tags = [];
@@ -618,7 +748,9 @@ function draw2d(t){
   fillR(RX - .75, 5.3, RX, 8.7, "#9a7552", 3); for (let i = 0; i < 12; i++) fillR(RX - .65, 5.4 + i * .27, RX - .12, 5.4 + i * .27 + .2, ["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6"][i % 5]);
   g.font = "700 " + Math.max(11, k * .5) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DEV FACTORY", X(0), Y(ZB - .55));
   // sofa, table, plants, cooler
-  fillR(-9.6, 5.2, -8.6, 7.8, "#6b7fa8", 6); fillR(-9.6, 5.2, -9.35, 7.8, "#5d7096", 4); fillR(-8.2, 5.8, -7.4, 7.2, "#b08a5e", 4);
+  fillR(-9.6, 5.2, -8.6, 7.8, "#6b7fa8", 6); fillR(-9.6, 5.2, -9.35, 7.8, "#5d7096", 4); fillR(-7.7, 5.8, -6.9, 7.2, "#b08a5e", 4);
+  g.fillStyle = "#cfe4ea"; g.beginPath(); g.arc(X(RC.x), Y(RC.z), 2.0 * k, 0, 6.2832); g.fill(); g.fillStyle = "#d9b98d"; g.beginPath(); g.arc(X(RC.x), Y(RC.z), .62 * k, 0, 6.2832); g.fill();
+  for (let q = 0; q < RN; q++){ const a = RA0 + q * 6.2832 / RN, c = rpt(1.25, a); g.fillStyle = RCOL[q]; g.beginPath(); g.arc(X(c[0]), Y(c[1]), .36 * k, 0, 6.2832); g.fill(); g.strokeStyle = shade(RCOL[q], .8); g.lineWidth = Math.max(3, .2 * k); g.beginPath(); g.arc(X(RC.x), Y(RC.z), 1.66 * k, -(a + .3), -(a - .3)); g.stroke(); } for (const sz of [6.0, 6.8]){ g.fillStyle = "#8aa0cc"; g.beginPath(); g.arc(X(-6.5), Y(sz), .22 * k, 0, 6.2832); g.fill(); }
   for (const [px, pz] of [[-9.3, -6.2], [9.3, -6.2], [5.0, 3.6], [6.2, 8.3]]){ g.fillStyle = "#3f9d62"; g.beginPath(); g.arc(X(px), Y(pz), .42 * k, 0, 6.2832); g.fill(); g.fillStyle = "#4cb272"; g.beginPath(); g.arc(X(px - .1), Y(pz + .1), .26 * k, 0, 6.2832); g.fill(); }
   g.fillStyle = "#93c5fd"; g.beginPath(); g.arc(X(-6.4), Y(8.3), .26 * k, 0, 6.2832); g.fill();
   // the Boss's glass office: two glass walls and a door gap
@@ -626,12 +758,13 @@ function draw2d(t){
   g.font = "700 " + Math.max(10, k * .4) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.fillText({vi: "Phòng sếp", en: "Boss office", ja: "社長室"}[lang] || "Boss office", X(BR.x0 + (BR.x1 - BR.x0) / 2 + .45), Y(BR.z1 - .45));   // the far end of the glass room: the Boss chip and bubble sit near the desk
   // workstations
   const desks = ROLES.filter(r => POS[r.id]).map((r, i) => ({r, i, p: POS[r.id], o: r.kind === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : {wide: 1.7, chair: "#3b4a66"}}));
-  desks.push({r: BOSS, i: 9, p: USER, o: {wide: 1.5, chair: "#475569", laptop: true}});
+  desks.push({r: BOSS, i: 7, p: USER, o: {wide: 1.5, chair: "#475569", laptop: true}});
   const labels = [];
   for (const d of desks){
     const px = d.p.x, pz = d.p.z, st = status[d.r.id] || (status[d.r.id] = {n: 0, work: false, last: []}), work = st.work, wide = d.o.wide;
     g.save(); g.shadowColor = "rgba(15,23,42,.2)"; g.shadowBlur = 6; g.shadowOffsetY = 2; fillR(px - wide / 2, pz + .55, px + wide / 2, pz + 1.35, "#d2ad82", 3); g.restore();
     fillR(px - .25, pz + .62, px + .25, pz + .78, "#eef1f6", 2);
+    if ((FOLD[d.r.id] || 0) > s) fillR(px - .52, pz + .58, px - .24, pz + .92, "#f59e0b", 2);
     if (d.o.laptop){ fillR(px - .25, pz + .8, px + .25, pz + 1.1, "#cfd5df", 2); fillR(px - .25, pz + 1.08, px + .25, pz + 1.14, "#1c2333", 1); }
     else { fillR(px - .37, pz + 1.03, px + .37, pz + 1.15, "#1b2230", 2); fillR(px - .33, pz + 1.04, px + .33, pz + 1.08, work ? "#10b981" : "#3b4b66", 1);
       if (work) for (let q = 0; q < 4; q++){ const wd = .1 + (hs(q * 9 + Math.floor(s * 1.6) * 3 + d.i) * 4 | 0) * .1; fillR(px - .3, pz + 1.045 + q * .008, px - .3 + wd, pz + 1.05 + q * .008, "rgba(255,255,255,.8)"); } }
@@ -639,17 +772,17 @@ function draw2d(t){
     if (work){ g.strokeStyle = "rgba(16,185,129," + (.35 + .3 * Math.sin(s * 5)) + ")"; g.lineWidth = 3; g.beginPath(); g.arc(X(px), Y(pz), (.62 + .05 * Math.sin(s * 5)) * k, 0, 6.2832); g.stroke(); }
     const bob = work ? Math.sin(s * 14) * .02 : 0;
     items = []; bg = []; const A = figure(d.r, d.i, d.p, s, DT, {trips: d.r.id !== "user"}); items = []; bg = [];      // the same people as in 3D (so a walk goes on when you switch views); only their position is used here
-    const lk = lookOf(d.r, d.i), fx = A.x, fz = A.z, ws = lk.sc * Math.sqrt(lk.bw);
+    ANCH[d.r.id] = A; const lk = lookOf(d.r, d.i), fx = A.x, fz = A.z, ws = lk.sc * Math.sqrt(lk.bw);
     g.fillStyle = lk.shirt; g.beginPath(); g.ellipse(X(fx), Y(fz + .02 + bob), .3 * k * ws, .2 * k * lk.sc, 0, 0, 6.2832); g.fill();
     g.fillStyle = lk.skin; g.beginPath(); g.arc(X(fx), Y(fz + .08 + bob), .19 * k * lk.sc, 0, 6.2832); g.fill();
     g.fillStyle = lk.hair; g.beginPath(); g.arc(X(fx), Y(fz + .02 + bob), .2 * k * lk.sc, 0.25, Math.PI - .25); g.fill();
-    const hv = hoverId === d.r.id; labels.push([hv ? (d.r.n[lang] || d.r.n.en) : firstName(d.r), X(fx), Y(fz - .75), d.r.c, d.r.id === "lead", work, hv ? modelOf(d.r.id) : "", hv]);
+    const hv = hoverId === d.r.id; labels.push([hv ? (d.r.n[lang] || d.r.n.en) : firstName(d.r), X(fx), Y(fz - .75), d.r.c, d.r.id === "lead", work, hv ? modelOf(d.r.id) : "", hv, d.r.id !== "user"]);
     st.pick = {x: X(fx), y: Y(fz + .3), z: 0}; st.pickR = .75 * k * lk.sc;
   }
   links2d(s, X, Y);
   for (const l of labels) chip(...l);
   const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
-  if (lm && POS.lead) bubble2d(fixedText(lm.text).replace(/\s+/g, " "), X(POS.lead.x), Y(POS.lead.z + 1.5)); if (um) bubble2d(um.text.replace(/\s+/g, " "), X(USER.x), Y(USER.z + 1.5)); for (const m of memberTalk()) bubble2d(m.text.replace(/\s+/g, " "), X(POS[m.who].x), Y(POS[m.who].z + 1.5));
+  if (lm && POS.lead) bubble2d(fixedText(lm.text).replace(/\s+/g, " "), X(POS.lead.x), Y(POS.lead.z + 1.5), "lead"); if (um) bubble2d(um.text.replace(/\s+/g, " "), X(USER.x), Y(USER.z + 1.5), "user"); for (const m of memberTalk()) bubble2d(m.text.replace(/\s+/g, " "), X(POS[m.who].x), Y(POS[m.who].z + 1.5), m.who);
   flushTags();
 }
 function drawView(){ const box = $("vw"); box.textContent = "";
@@ -677,44 +810,36 @@ function links2d(s, X, Y){
       envelope(px, py, 17, l.col, Math.min(1, Math.sin(u * Math.PI) * 2)); }
   }
 }
-function links3d(s){
-  for (const l of liveLinks()){ const A = POS[l.a], B = POS[l.b], dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1, bow = d * .12, arc = .7 + d * .09;
-    const at = u => { const side = Math.sin(u * Math.PI) * bow; return [A.x + dx * u - dz / d * side, 1.7 + Math.sin(u * Math.PI) * arc, A.z + dz * u + dx / d * side]; };
-    const pts = []; for (let i = 0; i <= 28; i++) pts.push(at(i / 28));
-    items.push({z: -60, draw(){ const pr = pts.map(project); if (pr.some(p => p.z < .3)) return;
-      g.save(); g.strokeStyle = rgba(l.col, .35 + .5 * l.fade); g.lineWidth = 2.5; g.setLineDash([7, 6]); g.lineDashOffset = -s * 36; g.beginPath(); pr.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.restore();
-      for (let i = 0; i < 3; i++){ const u = (s * .5 + i / 3) % 1, P = at(u), p = project(P), fl = project([P[0], .02, P[2]]);
-        g.fillStyle = "rgba(15,23,42,.16)"; g.beginPath(); g.ellipse(fl.x, fl.y, 8 * p.k / 38, 3.2 * p.k / 38, 0, 0, 6.2832); g.fill();   // the letter's shadow on the floor: it floats above the desks
-        for (let t = 1; t <= 3; t++){ const q = project(at(Math.max(0, u - t * .02))); g.fillStyle = rgba(l.col, .28 / t); g.beginPath(); g.arc(q.x, q.y, Math.max(1.5, (3.6 - t * .6) * p.k / 38), 0, 6.2832); g.fill(); }
-        envelope(p.x, p.y, Math.max(11, 19 * p.k / 38), l.col, Math.min(1, Math.sin(u * Math.PI) * 2)); } }}); }
-}
 function frame(t){
   s_now = t / 1000; DT = clampN((t - lastFrame) / 1000, .001, .05); lastFrame = t;
+  if (stOpen()){ renderPreview(t / 1000, DT); requestAnimationFrame(frame); return; }
   if (mode === "2d"){ draw2d(t); requestAnimationFrame(frame); return; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#e9eef7"); gr.addColorStop(1, "#d3dcea"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   bg = []; items = []; tags = []; const s = t / 1000;
-  room(s); plant(-9.3, -6.2, .9); plant(9.3, -6.2, 1); plant(5.0, 3.6, 1.1); plant(6.2, 8.3, 1); sofa(); cooler(-6.4, 8.3); bossRoom();
+  room(s); plant(-9.3, -6.2, .9); plant(9.3, -6.2, 1); plant(5.0, 3.6, 1.1); plant(6.2, 8.3, 1); sofa(); roundSet(); cooler(-6.4, 8.3); bossRoom();
   for (const r of ROLES) if (POS[r.id]) workstation(r, ROLES.indexOf(r), POS[r.id], s, r.kind === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : null);
   workstation(BOSS, 7, USER, s, {laptop: true, wide: 1.5, chair: "#475569", trips: false});
   { const st = status.user = status.user || {n: 0, work: false, last: []};
     const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
     const at = (id, q) => { const a = ANCH[id]; return a ? [a.x, a.top + .5, a.z] : [q.x, 2.7, q.z]; };
-    if (lm && POS.lead) bubble(fixedText(lm.text).replace(/\s+/g, " "), ...at("lead", POS.lead)); if (um) bubble(um.text.replace(/\s+/g, " "), ...at("user", USER)); for (const m of memberTalk()) bubble(m.text.replace(/\s+/g, " "), ...at(m.who, POS[m.who])); }
-  links3d(s);
+    if (lm && POS.lead) bubble(fixedText(lm.text).replace(/\s+/g, " "), ...at("lead", POS.lead), "lead"); if (um) bubble(um.text.replace(/\s+/g, " "), ...at("user", USER), "user"); for (const m of memberTalk()) bubble(m.text.replace(/\s+/g, " "), ...at(m.who, POS[m.who]), m.who); }
   { const p = project([0, 4.05, ZB]); if (p.z > .3 && camPos().z < ZB) items.push({z: 1e4, draw(){ g.font = "700 " + Math.max(12, 22 * p.k / 38) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DEV FACTORY", p.x, p.y); }}); }
   items.push({z: -200, draw: flushTags});
   bg.forEach(f => f.draw()); items.sort((a, b) => b.z - a.z); items.forEach(f => f.draw());
   requestAnimationFrame(frame);
 }
 let drag = null, moved = 0;
-cv.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY}; moved = 0; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointerdown", e => { if (e.button === 1) e.preventDefault(); drag = {x: e.clientX, y: e.clientY, pan: e.button === 1 || e.shiftKey}; moved = 0; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("auxclick", e => e.preventDefault());
 function hitAt(e){ const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null;
   for (const ro of ROLES.concat([BOSS])){ const st = status[ro.id]; if (st && st.pick && Math.hypot(st.pick.x - x, st.pick.y - y) < st.pickR && (!best || st.pick.z < status[best.id].pick.z)) best = ro; } return best; }
-cv.addEventListener("pointerleave", () => { hoverId = null; cv.style.cursor = ""; });
-cv.addEventListener("pointermove", e => { if (!drag){ const h = hitAt(e), id = h ? h.id : null; if (id !== hoverId){ hoverId = id; cv.style.cursor = id ? "pointer" : ""; } return; } if (mode === "2d") return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
-  cam.yaw -= dx * .006; cam.pitch = Math.max(.12, Math.min(1.35, cam.pitch + dy * .004)); drag = {x: e.clientX, y: e.clientY}; });
-cv.addEventListener("pointerup", e => { drag = null; if (moved < 5) pick(e); });
+const bubAt = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = BUBR.find(b => x >= b.left && x <= b.left + b.w && y >= b.top - 6 && y <= b.top + b.h + 6); return b ? b.id : null; };
+cv.addEventListener("pointerleave", () => { hoverId = null; hoverBub = null; cv.style.cursor = ""; });
+cv.addEventListener("pointermove", e => { if (!drag){ const b = bubAt(e), h = b ? null : hitAt(e), id = h ? h.id : null; hoverBub = b; if (id !== hoverId){ hoverId = id; } cv.style.cursor = id || b ? "pointer" : ""; return; } if (mode === "2d") return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
+  if (drag.pan){ const k = cam.dist * .0021, cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw); cam.tx = clampN(cam.tx + (-cy * dx + sy * dy) * k, -12, 12); cam.tz = clampN(cam.tz + (sy * dx + cy * dy) * k, -9, 10); }
+  else { cam.yaw -= dx * .006; cam.pitch = Math.max(.12, Math.min(1.35, cam.pitch + dy * .004)); } drag = {x: e.clientX, y: e.clientY, pan: drag.pan}; });
+cv.addEventListener("pointerup", e => { drag = null; if (moved < 5){ const b = bubAt(e); if (b){ pinBub = pinBub === b ? null : b; return; } pinBub = null; pick(e); } });
 cv.addEventListener("wheel", e => { if (mode === "2d") return; e.preventDefault(); cam.dist = Math.max(8, Math.min(42, cam.dist * (e.deltaY > 0 ? 1.08 : .92))); }, {passive: false});
 function pick(e){ const best = hitAt(e); picked = best ? best.id : null; card(); }
 const CG = {en: {male: "Male", female: "Female", yrs: "years old", chr: "Character", tk: "tasks", ms: "messages"}, vi: {male: "Nam", female: "Nữ", yrs: "tuổi", chr: "Tính cách", tk: "task", ms: "tin nhắn"}, ja: {male: "男性", female: "女性", yrs: "歳", chr: "性格", tk: "タスク", ms: "メッセージ"}};
@@ -736,7 +861,7 @@ function card(){ const c = $("card"); if (!picked){ c.style.display = "none"; re
   for (const e of st.last.slice(-8).reverse()){ const li = document.createElement("li"); li.textContent = clock(e.at) + " " + (e.tool || "") + " " + (e.target || ""); ul.appendChild(li); } }
 
 /* ---------- data + chat ---------- */
-function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").title = L.send; $("s").setAttribute("aria-label", L.send); $("atb").title = L.mention; $("atb").setAttribute("aria-label", L.mention); $("agbtn").textContent = AG().menu; if ($("agd").classList.contains("open")) drawAg(); $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("att").title = L.att; $("att").setAttribute("aria-label", L.att); $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; if ($("vw")) $("vw").setAttribute("aria-label", L.view_t); $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("tlr")) drawTl(); if ($("mcpbtn") && mcpLang !== lang){ mcpLang = lang; drawMcp(); } if ($("lg")) drawLang(); if ($("rsbtn")) $("rsbtn").textContent = L.rs; $("mnb").title = ({vi: "Menu", en: "Menu", ja: "メニュー"})[lang]; $("mnb").setAttribute("aria-label", $("mnb").title); if ($("thz")) $("thz").textContent = zoneName(); drawUsage(); try { drawUpd(); } catch (e) {} }
+function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").title = L.send; $("s").setAttribute("aria-label", L.send); $("atb").title = L.mention; $("atb").setAttribute("aria-label", L.mention); $("agbtn").textContent = STS_().menu; if (stOpen()) drawStudio(); $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("att").title = L.att; $("att").setAttribute("aria-label", L.att); $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; if ($("vw")) $("vw").setAttribute("aria-label", L.view_t); $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("tlr")) drawTl(); if ($("mcpbtn") && mcpLang !== lang){ mcpLang = lang; drawMcp(); } if ($("lg")) drawLang(); if ($("rsbtn")) $("rsbtn").textContent = L.rs; $("mnb").title = ({vi: "Menu", en: "Menu", ja: "メニュー"})[lang]; $("mnb").setAttribute("aria-label", $("mnb").title); if ($("thz")) $("thz").textContent = zoneName(); drawUsage(); try { drawUpd(); } catch (e) {} }
 let wordsFor = null;   // words() rebuilds many controls: run it only when the language changes, not on every poll (that made the page flicker)
 let disp = {models: {}, grants: {}};
 /* The model each member runs on, shown under the name: the tier the dispatcher set for the current task, else the model in its agent file; "inherit" = the Lead's own model. */
@@ -1088,51 +1213,128 @@ function drawCfg(){
   box.appendChild(el("div", "err", cfgErr)); box.appendChild(el("div", "note", L.cfg_note));
 }
 /* ---------- Agent dialog: name, age, gender, character, outfit colour, height and build of each person ---------- */
-const AGS = {
-    en: {menu: "Agents", t: "Agents", x: "Close", name: "Name", name_h: "For the language the page shows now (EN); the other languages keep their own name.", trait: "Character", trait_h: "One short line: how this person is. It guides how they talk.",
-    age: "Age", gender: "Gender", male: "Male", female: "Female", outfit: "Outfit colour", height: "Height", build: "Build", slim: "Slim", stocky: "Stocky", save: "Save", reset: "Back to default", saved: "Saved. The page changed at once; the team uses the new name and character from the next message.",
-    err: "Could not save", note: "Kept in your workspace (.chat/agents.json), never in the team release. Skills, tools, permissions and the voice are not changed here.", boss: "You", empty: "Nobody to show yet."},
-    vi: {menu: "Agent", t: "Agent", x: "Đóng", name: "Tên", name_h: "Cho ngôn ngữ trang đang hiển thị (VI); các ngôn ngữ khác giữ tên riêng.", trait: "Tính cách", trait_h: "Một dòng ngắn: người này như thế nào. Nó định hướng cách họ nói chuyện.",
-    age: "Tuổi", gender: "Giới tính", male: "Nam", female: "Nữ", outfit: "Màu trang phục", height: "Chiều cao", build: "Vóc dáng", slim: "Gầy", stocky: "Béo", save: "Lưu", reset: "Về mặc định", saved: "Đã lưu. Trang đổi ngay; team dùng tên và tính cách mới từ tin nhắn kế tiếp.",
-    err: "Không lưu được", note: "Lưu trong workspace của bạn (.chat/agents.json), không sửa bản team. Skill, tool, quyền và giọng nói không đổi ở đây.", boss: "Bạn", empty: "Chưa có ai để hiển thị."},
-    ja: {menu: "エージェント", t: "エージェント", x: "閉じる", name: "名前", name_h: "いま表示中の言語（JA）用。ほかの言語はそれぞれの名前のままです。", trait: "性格", trait_h: "短い一行：この人はどんな人か。話し方の指針になります。",
-    age: "年齢", gender: "性別", male: "男性", female: "女性", outfit: "服の色", height: "身長", build: "体格", slim: "細め", stocky: "がっしり", save: "保存", reset: "初期値に戻す", saved: "保存しました。ページはすぐ変わり、チームは次のメッセージから新しい名前と性格を使います。",
-    err: "保存できません", note: "ワークスペース(.chat/agents.json)に保存され、チーム本体は変更しません。Skill、ツール、権限、音声はここでは変わりません。", boss: "あなた", empty: "表示する人がいません。"}
+/* who is composing right now: the Boss while there is text in the box and keys are being pressed, and every teammate whose tools are active */
+let bossTypeAt = 0; $("x").addEventListener("input", () => { bossTypeAt = Date.now(); });
+function typingNames(){ const out = []; if ($("x").value.trim() && Date.now() - bossTypeAt < 4000) out.push(USER.n[lang] || USER.n.en); if (view == null) for (const r of ROLES){ const st = status[r.id]; if (st && st.work) out.push(firstName(r)); } return out; }
+function drawTyping(){ const names = typingNames(), box = $("typ"), key = names.join("|") + lang; if (box.dataset.k === key) return; box.dataset.k = key; box.textContent = ""; if (!names.length) return;
+  const dots = el("i"); dots.append(el("b"), el("b"), el("b")); const shown = names.slice(0, 2).join(", ") + (names.length > 2 ? " +" + (names.length - 2) : "");
+  box.append(dots, el("span", "", shown + (lang === "ja" ? "" : " ") + (names.length > 1 ? L.typ_pl : L.typ))); }
+setInterval(drawTyping, 400);
+/* ---------- Agent studio: a full page to build each person like a character creator, with a live 3D model you can turn around ---------- */
+const STS = {
+    en: {menu: "Agents", t: "Agent studio", x: "← Back", rn: "Randomize", save: "Save", rs: "Back to default", rv: "Undo changes", saved: "Saved. The team uses the new name and character from the next message.", err: "Could not save",
+    note: "Kept in your workspace (.chat/agents.json), never in the team release. Skills, tools, permissions and the voice are not changed here.", hint: "Drag to turn · wheel to zoom", boss: "You",
+    tab_id: "Identity", tab_body: "Body", tab_face: "Face & hair", tab_out: "Outfit", name: "Name", name_h: "For the language the page shows now; the other languages keep their own name.", trait: "Character", trait_h: "One short line: how this person is. It guides how they talk.",
+    age: "Age", gender: "Gender", male: "Male", female: "Female", height: "Height", build: "Weight", shoulders: "Shoulders", legs: "Leg length", head: "Head size", slim: "Slim", stocky: "Heavy",
+    skin: "Skin tone", hair_style: "Hairstyle", hair: "Hair colour", beard: "Facial hair", glasses: "Glasses", hat: "Headwear", hat_colour: "Headwear colour", top: "Top", top_colour: "Top colour", bottom: "Bottoms", pants: "Bottoms colour", shoes: "Shoes",
+    v_full: "Full body", v_face: "Face", v_torso: "Torso", v_legs: "Legs", walk: "Walk", stand: "Stand", custom: "Custom colour"},
+    vi: {menu: "Agent", t: "Phòng tạo nhân vật", x: "← Quay lại", rn: "Ngẫu nhiên", save: "Lưu", rs: "Về mặc định", rv: "Hoàn tác", saved: "Đã lưu. Team dùng tên và tính cách mới từ tin nhắn kế tiếp.", err: "Không lưu được",
+    note: "Lưu trong workspace của bạn (.chat/agents.json), không sửa bản team. Skill, tool, quyền và giọng nói không đổi ở đây.", hint: "Kéo để xoay · cuộn chuột để phóng to", boss: "Bạn",
+    tab_id: "Danh tính", tab_body: "Cơ thể", tab_face: "Mặt & tóc", tab_out: "Trang phục", name: "Tên", name_h: "Cho ngôn ngữ trang đang hiển thị; các ngôn ngữ khác giữ tên riêng.", trait: "Tính cách", trait_h: "Một dòng ngắn: người này như thế nào. Nó định hướng cách họ nói chuyện.",
+    age: "Tuổi", gender: "Giới tính", male: "Nam", female: "Nữ", height: "Chiều cao", build: "Cân nặng", shoulders: "Bề ngang vai", legs: "Độ dài chân", head: "Cỡ đầu", slim: "Gầy", stocky: "Béo",
+    skin: "Màu da", hair_style: "Kiểu tóc", hair: "Màu tóc", beard: "Râu", glasses: "Kính", hat: "Mũ", hat_colour: "Màu mũ", top: "Áo", top_colour: "Màu áo", bottom: "Quần", pants: "Màu quần", shoes: "Giày",
+    v_full: "Toàn thân", v_face: "Khuôn mặt", v_torso: "Thân trên", v_legs: "Chân", walk: "Đi bộ", stand: "Đứng", custom: "Màu tùy chọn"},
+    ja: {menu: "エージェント", t: "キャラクタースタジオ", x: "← 戻る", rn: "ランダム", save: "保存", rs: "初期値に戻す", rv: "変更を取り消す", saved: "保存しました。チームは次のメッセージから新しい名前と性格を使います。", err: "保存できません",
+    note: "ワークスペース(.chat/agents.json)に保存され、チーム本体は変更しません。Skill、ツール、権限、音声はここでは変わりません。", hint: "ドラッグで回転 · ホイールでズーム", boss: "あなた",
+    tab_id: "基本情報", tab_body: "体型", tab_face: "顔と髪", tab_out: "服装", name: "名前", name_h: "いま表示中の言語用。ほかの言語はそれぞれの名前のままです。", trait: "性格", trait_h: "短い一行：この人はどんな人か。話し方の指針になります。",
+    age: "年齢", gender: "性別", male: "男性", female: "女性", height: "身長", build: "体重", shoulders: "肩幅", legs: "脚の長さ", head: "頭の大きさ", slim: "細め", stocky: "がっしり",
+    skin: "肌の色", hair_style: "髪型", hair: "髪の色", beard: "ひげ", glasses: "メガネ", hat: "帽子", hat_colour: "帽子の色", top: "トップス", top_colour: "トップスの色", bottom: "ボトムス", pants: "ボトムスの色", shoes: "靴",
+    v_full: "全身", v_face: "顔", v_torso: "上半身", v_legs: "脚", walk: "歩く", stand: "立つ", custom: "好きな色"}
 };
-const AG = () => AGS[lang] || AGS.en;
-let agSel = "lead", agMsg = "", agErr = "";
-const agEntries = () => ROLES.map((r, i) => ({r, i})).concat([{r: BOSS, i: 9}]);
-function drawAg(){
-  const A = AG(), list = $("agl"), box = $("agr"); $("agt").textContent = A.t; $("agx").textContent = A.x; list.textContent = ""; box.textContent = "";
-  const all = agEntries(); if (!all.length){ box.appendChild(el("div", "note", A.empty)); return; }
-  const cur = all.find(e => e.r.id === agSel) || all[0]; agSel = cur.r.id;
-  for (const {r} of all){ const b = el("button"); b.type = "button"; b.className = r.id === agSel ? "on" : ""; const d = el("i"); d.style.background = r.id === "user" ? USER.c : r.c; b.append(d, document.createTextNode(r.id === "user" ? A.boss + " · " + firstName(r) : firstName(r)));
-    b.addEventListener("click", () => { agSel = r.id; agMsg = agErr = ""; drawAg(); }); list.appendChild(b); }
-  const {r, i} = cur, lk = lookOf(r, i), draft = {name: firstName(r), trait: (r.traits && (r.traits[lang] || r.traits.en)) || "", age: r.age || 30, gender: r.gender === "female" ? "female" : "male", outfit: lk.shirt, height: Math.round(lk.sc * 172), build: Math.round(lk.b * 100) / 100};
-  const hd = el("div", "hd"), dot = el("i"); dot.style.background = r.c; hd.append(dot, el("h3", "", (r.n[lang] || r.n.en))); box.appendChild(hd);
-  const field = (label, hint, node) => { const f = el("div", "fld"), lb = el("label", "", label); f.append(lb, node); if (hint) f.appendChild(el("div", "fh", hint)); return f; };
-  const inp = (type, val, on, attrs) => { const n = el("input"); n.type = type; n.value = val; Object.assign(n, attrs || {}); n.addEventListener("input", () => on(n.value, n)); return n; };
-  box.appendChild(field(A.name, A.name_h, inp("text", draft.name, v => { draft.name = v; }, {maxLength: 24})));
-  box.appendChild(field(A.trait, A.trait_h, inp("text", draft.trait, v => { draft.trait = v; }, {maxLength: 160})));
-  const two = el("div", "two"), sel = el("select"); sel.append(new Option(A.male, "male"), new Option(A.female, "female")); sel.value = draft.gender;
-  const apply = () => { Object.assign(r, {age: draft.age, gender: draft.gender, outfit: draft.outfit, height: draft.height, build: draft.build}); };      // the scene follows at once (Save keeps it)
-  sel.addEventListener("change", () => { draft.gender = sel.value; apply(); });
-  two.append(field(A.age, "", inp("number", draft.age, v => { draft.age = Math.max(18, Math.min(70, parseInt(v, 10) || 30)); apply(); }, {min: 18, max: 70})), field(A.gender, "", sel)); box.appendChild(two);
-  box.appendChild(field(A.outfit, "", inp("color", draft.outfit, v => { draft.outfit = v; apply(); })));
-  const hv = el("span", "val", draft.height + " cm"), hf = field(A.height, "", inp("range", draft.height, (v, n) => { draft.height = +v; hv.textContent = v + " cm"; apply(); }, {min: 145, max: 200, step: 1})); hf.querySelector("label").appendChild(hv); box.appendChild(hf);
-  const bv = el("span", "val", draft.build.toFixed(2)), bf = field(A.build, "", inp("range", draft.build, (v, n) => { draft.build = +v; bv.textContent = (+v).toFixed(2); apply(); }, {min: .75, max: 1.4, step: .01})); bf.querySelector("label").appendChild(bv);
-  const sz = el("div", "sizes"); sz.append(el("span", "", A.slim), el("span", "", A.stocky)); bf.appendChild(sz); box.appendChild(bf);
-  box.appendChild(el("div", "err", agErr)); if (agMsg) box.appendChild(el("div", "okmsg", agMsg));
-  const bar = el("div", "edbar"), rs = el("button", "btn2", A.reset), sv = el("button", "btn1", A.save); rs.type = sv.type = "button";
-  const send = async body => { const q = await fetch("/api/agent", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({id: r.id, lang, ...body})});
-    if (!q.ok){ agErr = (await q.text()) || A.err; agMsg = ""; drawAg(); return; } applyRoster(await q.json()); words(lang); lastKey = ""; loadChat(); agErr = ""; agMsg = A.saved; drawAg(); };
-  sv.addEventListener("click", () => send({name: draft.name, trait: draft.trait || undefined, age: draft.age, gender: draft.gender, outfit: draft.outfit, height: draft.height, build: draft.build}));
-  rs.addEventListener("click", () => send({reset: true}));
-  bar.append(rs, el("span", "sp"), sv); box.appendChild(bar); box.appendChild(el("div", "note", A.note));
+const STO = {
+    en: {hair_style: {short: "Short", buzz: "Buzz cut", long: "Long", pony: "Ponytail", bun: "Bun", bald: "Bald", afro: "Afro", side: "Side part"}, beard: {none: "None", stubble: "Stubble", full: "Full beard"}, glasses: {none: "None", round: "Round", square: "Square", shades: "Sunglasses"},
+      hat: {none: "None", cap: "Cap", beanie: "Beanie"}, top: {tee: "T-shirt", long: "Long sleeve", hoodie: "Hoodie", suit: "Suit & tie"}, bottom: {long: "Trousers", shorts: "Shorts"}},
+    vi: {hair_style: {short: "Ngắn", buzz: "Cạo sát", long: "Dài", pony: "Buộc đuôi ngựa", bun: "Búi", bald: "Hói", afro: "Xù", side: "Rẽ ngôi"}, beard: {none: "Không", stubble: "Râu ria", full: "Râu đầy"}, glasses: {none: "Không", round: "Tròn", square: "Vuông", shades: "Kính râm"},
+      hat: {none: "Không", cap: "Mũ lưỡi trai", beanie: "Mũ len"}, top: {tee: "Áo thun", long: "Áo dài tay", hoodie: "Áo hoodie", suit: "Vest & cà vạt"}, bottom: {long: "Quần dài", shorts: "Quần short"}},
+    ja: {hair_style: {short: "ショート", buzz: "坊主", long: "ロング", pony: "ポニーテール", bun: "お団子", bald: "スキンヘッド", afro: "アフロ", side: "サイドパート"}, beard: {none: "なし", stubble: "無精ひげ", full: "あごひげ"}, glasses: {none: "なし", round: "丸", square: "四角", shades: "サングラス"},
+      hat: {none: "なし", cap: "キャップ", beanie: "ニット帽"}, top: {tee: "Tシャツ", long: "長袖", hoodie: "パーカー", suit: "スーツ＆ネクタイ"}, bottom: {long: "長ズボン", shorts: "ショートパンツ"}}
+};
+const STV = {hair_style: ["short", "buzz", "long", "pony", "bun", "bald", "afro", "side"], beard: ["none", "stubble", "full"], glasses: ["none", "round", "square", "shades"], hat: ["none", "cap", "beanie"], top: ["tee", "long", "hoodie", "suit"], bottom: ["long", "shorts"]};
+const STK = {hair_style: "hs", beard: "beard", glasses: "glasses", hat: "hat", top: "top", bottom: "bottom", skin: "skin", hair: "hair", hat_colour: "hatc", pants: "pants", shoes: "shoes", shoulders: "shoulders", legs: "legs", head: "headS"};
+const STC = {skin: ["#ffdfc4", "#f1c9a5", "#e0ac84", "#c68b62", "#a8714a", "#8d5a3b", "#6b4429", "#4a2e1d"], hair: ["#17120f", "#2b2118", "#5a3825", "#8a5a2b", "#a56b3a", "#d9b36c", "#f2d16b", "#c0392b", "#c5c8cf", "#7c3aed", "#0ea5e9", "#ec4899"],
+  top: ["#ef4444", "#f97316", "#facc15", "#22c55e", "#14b8a6", "#38bdf8", "#3b82f6", "#8b5cf6", "#ec4899", "#f8fafc", "#94a3b8", "#1f2937"], pants: ["#1f2937", "#2f3a4f", "#3d3a36", "#4a4036", "#64748b", "#1e3a8a", "#065f46", "#7f1d1d", "#d6c7a1", "#f1f5f9"],
+  shoes: ["#111827", "#f8fafc", "#78350f", "#b91c1c", "#1d4ed8", "#64748b"], hat_colour: ["#111827", "#334155", "#b91c1c", "#1d4ed8", "#15803d", "#f59e0b", "#f8fafc"]};
+const STS_ = () => STS[lang] || STS.en, STO_ = () => STO[lang] || STO.en;
+const stOpen = () => $("stu").classList.contains("open");
+let stSel = "lead", stTab = "id", stDraft = null, stMsg = "", stErr = "", stRec = null, stIdx = 0;
+const PVS = {yaw: 3.6, pitch: .1, dist: 3.6, tx: 0, ty: .9, tz: 0, view: "full", walk: false};
+const stEntries = () => ROLES.map((r, i) => ({r, i})).concat([{r: BOSS, i: 7}]);
+function stStart(){ const all = stEntries(), cur = all.find(e => e.r.id === stSel) || all[0]; if (!cur) return; stSel = cur.r.id; const {r, i} = cur, lk = lookOf(r, i); stIdx = i;
+  stDraft = {id: r.id, c: r.c, n: r.n, name: firstName(r), trait: (r.traits && (r.traits[lang] || r.traits.en)) || "", age: r.age || 30, gender: r.gender === "female" ? "female" : "male", outfit: lk.shirt, height: Math.round(lk.sc * 172), build: Math.round(lk.b * 100) / 100, look: Object.assign({}, r.look || {})}; stMsg = stErr = ""; stRefresh(); }
+function stRefresh(){ const d = stDraft; stRec = {id: "__pv", n: d.n, c: d.c, gender: d.gender, age: d.age, outfit: d.outfit, height: d.height, build: d.build, look: d.look}; }
+const stLook = () => lookOf(stRec, stIdx);
+function stSetLook(k, v){ stDraft.look[k] = v; stRefresh(); }
+function drawStudio(){
+  const A = STS_(), list = $("stl"), all = stEntries(); $("stt").textContent = A.t; $("stx").textContent = A.x; $("strn").textContent = "🎲 " + A.rn; $("strs").textContent = A.rs; $("strv").textContent = A.rv; $("stsv").textContent = A.save; $("sthint").textContent = A.hint; $("stnote").textContent = A.note;
+  if (!stDraft || stDraft.id !== stSel) stStart(); if (!stDraft) return;
+  list.textContent = ""; for (const {r} of all){ const b = el("button"); b.type = "button"; b.className = r.id === stSel ? "on" : ""; const dot = el("i"); dot.style.background = r.c; b.append(dot, document.createTextNode(r.id === "user" ? A.boss + " · " + firstName(r) : firstName(r)));
+    b.addEventListener("click", () => { stSel = r.id; stDraft = null; drawStudio(); }); list.appendChild(b); }
+  const tabs = $("stab"); tabs.textContent = ""; for (const [k, lb] of [["id", A.tab_id], ["body", A.tab_body], ["face", A.tab_face], ["out", A.tab_out]]){ const b = el("button", k === stTab ? "on" : "", lb); b.type = "button"; b.addEventListener("click", () => { stTab = k; drawStudio(); }); tabs.appendChild(b); }
+  const cb = $("stcb"); cb.textContent = ""; for (const [k, lb] of [["full", A.v_full], ["face", A.v_face], ["torso", A.v_torso], ["legs", A.v_legs]]){ const b = el("button", PVS.view === k ? "on" : "", lb); b.type = "button"; b.addEventListener("click", () => { PVS.view = k; drawStudio(); }); cb.appendChild(b); }
+  { const b = el("button", PVS.walk ? "on" : "", PVS.walk ? A.stand : A.walk); b.type = "button"; b.addEventListener("click", () => { PVS.walk = !PVS.walk; drawStudio(); }); cb.appendChild(b); }
+  $("stwho").textContent = ""; $("stwho").append(el("b", "", stDraft.name || firstName(stEntries().find(e => e.r.id === stSel).r)), document.createTextNode((stDraft.gender === "female" ? A.female : A.male) + " · " + stDraft.age));
+  const panel = $("stp"), keep = panel.scrollTop; panel.textContent = ""; stPanel(panel, A); panel.scrollTop = keep; const m = $("stmsg"); m.textContent = stErr || stMsg; m.className = stErr ? "err" : "";
 }
-$("agbtn").addEventListener("click", () => { $("agd").classList.add("open"); agMsg = agErr = ""; drawAg(); });
-const closeAg = () => { if ($("agd").classList.contains("open")){ $("agd").classList.remove("open"); loadRoster(); } };      // unsaved live changes go back to what the team has
-$("agx").addEventListener("click", closeAg); $("agd").addEventListener("click", e => { if (e.target === $("agd")) closeAg(); }); addEventListener("keydown", e => { if (e.key === "Escape") closeAg(); });
+function stPanel(box, A){
+  const d = stDraft, O = STO_(), row = (label, val) => { const r = el("div", "srw"), h = el("div", "srl"); h.appendChild(el("span", "", label)); if (val != null) h.appendChild(el("em", "", val)); r.appendChild(h); box.appendChild(r); return r; };
+  const text = (label, hint, key, max) => { const r = row(label), n = el("input"); n.type = "text"; n.maxLength = max; n.value = d[key]; n.addEventListener("input", () => { d[key] = n.value; if (key === "name") $("stwho").firstChild.textContent = n.value; }); r.appendChild(n); if (hint) r.appendChild(el("div", "sfh", hint)); };
+  const cyc = (label, k) => { const vals = STV[k], cur = stLook()[STK[k]], idx = Math.max(0, vals.indexOf(cur)), r = row(label, O[k][cur]), c = el("div", "scy"), mk = (t, dlt) => { const b = el("button", "", t); b.type = "button"; b.addEventListener("click", () => { stSetLook(k, vals[(idx + dlt + vals.length) % vals.length]); drawStudio(); }); return b; };
+    const bar = el("div", "sbr"); vals.forEach((v, j) => bar.appendChild(el("i", j === idx ? "on" : ""))); c.append(mk("◀", -1), bar, mk("▶", 1)); r.appendChild(c); };
+  const swatches = (label, k, list, get, set) => { const cur = (get() || "").toLowerCase(), r = row(label), sw = el("div", "ssw"); for (const col of list){ const b = el("button", col === cur ? "on" : ""); b.type = "button"; b.style.background = col; b.addEventListener("click", () => { set(col); drawStudio(); }); sw.appendChild(b); }
+    const ci = el("input"); ci.type = "color"; ci.value = /^#[0-9a-f]{6}$/i.test(cur) ? cur : "#888888"; ci.title = A.custom; ci.addEventListener("input", () => { set(ci.value); }); ci.addEventListener("change", () => drawStudio()); sw.appendChild(ci); r.appendChild(sw); };
+  const slider = (label, min, max, step, get, set, fmt, ends) => { const r = row(label, fmt(get())), n = el("input"); n.type = "range"; n.min = min; n.max = max; n.step = step; n.value = get(); const out = r.querySelector("em"); n.addEventListener("input", () => { set(+n.value); out.textContent = fmt(+n.value); }); r.appendChild(n);
+    if (ends) { const g2 = el("div", "srg"); g2.append(el("span", "", ends[0]), el("span", "", ends[1])); r.appendChild(g2); } };
+  if (stTab === "id"){
+    text(A.name, A.name_h, "name", 24); text(A.trait, A.trait_h, "trait", 160);
+    const r = row(A.age, d.age + ""), n = el("input"); n.type = "range"; n.min = 18; n.max = 70; n.step = 1; n.value = d.age; n.addEventListener("input", () => { d.age = +n.value; r.querySelector("em").textContent = d.age; stRefresh(); $("stwho").lastChild.textContent = (d.gender === "female" ? A.female : A.male) + " · " + d.age; }); r.appendChild(n);
+    const g1 = row(A.gender), sel = el("select"); sel.append(new Option(A.male, "male"), new Option(A.female, "female")); sel.value = d.gender; sel.addEventListener("change", () => { d.gender = sel.value; stRefresh(); drawStudio(); }); g1.appendChild(sel);
+  } else if (stTab === "body"){
+    slider(A.height, 145, 200, 1, () => d.height, v => { d.height = v; stRefresh(); }, v => v + " cm");
+    slider(A.build, .75, 1.4, .01, () => d.build, v => { d.build = v; stRefresh(); }, v => v.toFixed(2), [A.slim, A.stocky]);
+    slider(A.shoulders, .85, 1.2, .01, () => stLook().shoulders, v => stSetLook("shoulders", v), v => v.toFixed(2));
+    slider(A.legs, .9, 1.1, .01, () => stLook().legs, v => stSetLook("legs", v), v => v.toFixed(2));
+    slider(A.head, .9, 1.12, .01, () => stLook().headS, v => stSetLook("head", v), v => v.toFixed(2));
+  } else if (stTab === "face"){
+    swatches(A.skin, "skin", STC.skin, () => stLook().skin, v => stSetLook("skin", v));
+    cyc(A.hair_style, "hair_style"); swatches(A.hair, "hair", STC.hair, () => stLook().hair, v => stSetLook("hair", v));
+    cyc(A.beard, "beard"); cyc(A.glasses, "glasses");
+  } else {
+    cyc(A.top, "top"); swatches(A.top_colour, "top", STC.top, () => d.outfit, v => { d.outfit = v; stRefresh(); });
+    cyc(A.bottom, "bottom"); swatches(A.pants, "pants", STC.pants, () => stLook().pants, v => stSetLook("pants", v));
+    swatches(A.shoes, "shoes", STC.shoes, () => stLook().shoes, v => stSetLook("shoes", v));
+    cyc(A.hat, "hat"); if (stLook().hat !== "none") swatches(A.hat_colour, "hat_colour", STC.hat_colour, () => stLook().hatc, v => stSetLook("hat_colour", v));
+  }
+}
+async function stSend(body){ const A = STS_(), q = await fetch("/api/agent", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({id: stSel, lang, ...body})});
+  if (!q.ok){ stErr = (await q.text()) || A.err; stMsg = ""; drawStudio(); return false; } applyRoster(await q.json()); words(lang); lastKey = ""; loadChat(); stErr = ""; stMsg = A.saved; stDraft = null; drawStudio(); return true; }
+$("stsv").addEventListener("click", () => { const d = stDraft; if (d) stSend({name: d.name, trait: d.trait || undefined, age: d.age, gender: d.gender, outfit: d.outfit, height: d.height, build: d.build, look: d.look}); });
+$("strs").addEventListener("click", () => stSend({reset: true}));
+$("strv").addEventListener("click", () => { stDraft = null; stMsg = stErr = ""; drawStudio(); });
+$("strn").addEventListener("click", () => { const d = stDraft; if (!d) return; const pk = a => a[Math.floor(Math.random() * a.length)], R = (a, b) => Math.round((a + Math.random() * (b - a)) * 100) / 100;
+  d.height = Math.round(R(155, 188)); d.build = R(.85, 1.25); d.outfit = pk(STC.top);
+  Object.assign(d.look, {skin: pk(STC.skin), hair: pk(STC.hair), hair_style: pk(STV.hair_style), beard: d.gender === "male" ? pk(["none", "none", "stubble", "full"]) : "none", glasses: pk(["none", "none", "none", "round", "square", "shades"]), hat: pk(["none", "none", "none", "cap", "beanie"]),
+    hat_colour: pk(STC.hat_colour), top: pk(STV.top), bottom: pk(["long", "long", "shorts"]), pants: pk(STC.pants), shoes: pk(STC.shoes), shoulders: R(.92, 1.12), legs: R(.94, 1.06), head: R(.95, 1.06)}); stRefresh(); drawStudio(); });
+function openStudio(id){ if (id) stSel = id; stDraft = null; stMsg = stErr = ""; $("stu").classList.add("open"); history.replaceState(null, "", "#agents"); drawStudio(); }
+function closeStudio(){ if (!stOpen()) return; $("stu").classList.remove("open"); history.replaceState(null, "", location.pathname + location.search); stDraft = null; }
+$("agbtn").addEventListener("click", () => { $("mn").classList.remove("open"); openStudio(); });
+$("stx").addEventListener("click", closeStudio); addEventListener("keydown", e => { if (e.key === "Escape") closeStudio(); });
+{ const c = $("stcv"); let dr = null; c.addEventListener("pointerdown", e => { dr = {x: e.clientX, y: e.clientY}; c.setPointerCapture(e.pointerId); }); c.addEventListener("pointerup", () => { dr = null; });
+  c.addEventListener("pointermove", e => { if (!dr) return; PVS.yaw -= (e.clientX - dr.x) * .01; PVS.pitch = clampN(PVS.pitch + (e.clientY - dr.y) * .004, -.1, .7); dr = {x: e.clientX, y: e.clientY}; });
+  c.addEventListener("wheel", e => { e.preventDefault(); PVS.zoom = clampN((PVS.zoom || 1) * (e.deltaY > 0 ? 1.08 : .92), .55, 1.6); }, {passive: false}); }
+// the camera frames the part you are working on and glides there
+const PVV = {full: [3.7, .88], face: [1.5, 1.5], torso: [2.7, 1.1], legs: [2.7, .5]};
+function renderPreview(s, dt){
+  const cvs = $("stcv"), rect = cvs.getBoundingClientRect(); if (rect.width < 10 || !stRec) return;
+  const sv = {g, W, H, dpr, bg, items, tags, cam: Object.assign({}, cam)}, sc = lookOf(stRec, stIdx).sc, v = PVV[PVS.view] || PVV.full;
+  PVS.dist = damp(PVS.dist, v[0] * (PVS.zoom || 1) * (.85 + .15 * sc), 6, dt); PVS.ty = damp(PVS.ty, v[1] * sc, 6, dt);
+  dpr = Math.min(devicePixelRatio || 1, 2); W = rect.width; H = rect.height; if (cvs.width !== Math.round(W * dpr) || cvs.height !== Math.round(H * dpr)){ cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr); }
+  g = cvs.getContext("2d"); Object.assign(cam, {yaw: PVS.yaw, pitch: PVS.pitch, dist: PVS.dist, tx: 0, ty: PVS.ty, tz: 0}); bg = []; items = []; tags = [];
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const ring = (r, y, c, l) => { const pts = []; for (let k = 0; k < 40; k++){ const a = k / 40 * 6.2832; pts.push([Math.cos(a) * r, y, Math.sin(a) * r]); } bgPoly(pts, c, l); };
+  ring(1.15, .004, "#0f172a", 1); ring(1.08, .006, "#334155", 1); ring(.96, .008, "#3b4a61", 1);
+  figure(stRec, stIdx, {x: 0, z: 0}, s, dt, {preview: true, walk: PVS.walk});
+  bg.forEach(f => f.draw()); items.sort((a, b) => b.z - a.z); items.forEach(f => f.draw());
+  ({g, W, H, dpr, bg, items, tags} = sv); Object.assign(cam, sv.cam); }
 const MCP_SUM = {
   playwright: {vi: "Điều khiển trình duyệt thật: mở trang, bấm, gõ, chụp màn hình và đọc cấu trúc trang", ja: "実際のブラウザを操作します：ページを開く、クリック、入力、スクリーンショット、ページ構造の読み取り"},
   context7: {vi: "Tra tài liệu mới nhất và ví dụ mã của thư viện và framework", ja: "ライブラリやフレームワークの最新ドキュメントとコード例を調べます"},

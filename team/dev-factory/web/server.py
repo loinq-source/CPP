@@ -140,7 +140,7 @@ def roster_state(chat_dir: Path | None = None) -> dict:
     r = _roster.load(config.ROOT)
     if r is None:
         return {"team_id": "", "cast": []}
-    keep = ("id", "kind", "colour", "seat", "names", "titles", "gender", "age", "traits", "outfit", "height", "build")
+    keep = ("id", "kind", "colour", "seat", "names", "titles", "gender", "age", "traits", "outfit", "height", "build", "look")
     ov = agents_edit.load(chat_dir or chat.box())
     return {"team_id": str(r.get("team_id") or ""), "cast": [{k: e[k] for k in keep if k in e} for e in (agents_edit.merge(x, ov.get(x["id"])) for x in _roster.cast(config.ROOT))]}
 
