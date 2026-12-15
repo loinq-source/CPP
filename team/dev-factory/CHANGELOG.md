@@ -2,6 +2,7 @@
 
 ## 1.0.0
 
+- Fixed "unknown member" when saving the Boss in the Agent studio (the page calls the Boss `user`, the roster `boss`; the server now accepts both).
 - Voice reads every message to the end: up to five sentences (about 400 characters) per message, and up to 12 messages may wait their turn before the oldest is dropped (it was 3); a sentence the engine could not make is tried a second time.
 - Voice starts sooner: a message is spoken sentence by sentence (`part` of `POST /api/speak`, `X-Parts` header), so the first sentence plays while the next one is still being made, and the next speaker follows about a second after the previous one.
 - Voice is off every time the page opens; press the Voice button when you want to listen.

@@ -353,6 +353,7 @@ class TestAgentDialog(unittest.TestCase):
         for bad in ({"name": "a@b"}, {"name": "x" * 40}, {"age": 5}, {"age": "x"}, {"gender": "robot"}, {"outfit": "red"}, {"height": 300}, {"build": 9}):
             self.assertEqual(self.post("/api/agent", {"id": aid, "lang": "en", **bad})[0], 400, bad)
         self.assertEqual(self.post("/api/agent", {"id": "nobody", "lang": "en", "name": "X"})[0], 400)
+        self.assertEqual(self.post("/api/agent", {"id": "user", "lang": "en", "age": 41})[0], 200)       # the page calls the Boss "user"
         look = {"hair_style": "bun", "hair": "#112233", "skin": "#c68b62", "beard": "full", "glasses": "round", "hat": "cap", "hat_colour": "#aa0000", "top": "suit", "bottom": "shorts", "pants": "#222222", "shoes": "#ffffff", "shoulders": 1.1, "legs": 1.05, "head": 1.0}
         self.assertEqual(self.post("/api/agent", {"id": aid, "lang": "en", "look": look})[0], 200)
         self.assertEqual(self.cast()[aid]["look"], look)

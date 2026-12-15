@@ -138,6 +138,8 @@ def save(root: Path, chat_dir: Path, req: dict) -> dict:
     """req: {"id", "lang", "reset": true} or {"id", "lang", "name"?, "trait"?, "age"?, "gender"?, "outfit"?, "height"?, "build"?, "look"?: {hair_style, hair, skin, beard, glasses, hat, hat_colour, top, outer, dress, bottom, socks, shoe, acc, their colours, eye/lip colour, body and face proportions}}. Returns every override."""
     import roster as _roster
     aid, lang = req.get("id"), req.get("lang")
+    if aid == "user":                       # the page calls the Boss "user"; the roster calls the Boss "boss"
+        aid = req["id"] = "boss"
     if not isinstance(aid, str) or aid not in {e["id"] for e in _roster.cast(root)}:
         raise AgentError("unknown member")
     if lang not in LANGS:
