@@ -1241,20 +1241,25 @@ function speak(text, raw, who, lg){ if (!SYN) return; lg = lg || lang; const u =
   const f = voiceFor(who || "lead", lg); if (f.v){ u.voice = f.v; u.lang = f.v.lang; } u.pitch = f.pitch; u.rate = f.rate; SYN.speak(u); }
 /* The local voice engines installed by run-team.sh (VieNeu-TTS for vi/en, VOICEVOX for ja) are used first: the server makes the sound with each teammate's own voice and the page plays it, one message at a time. Without them the browser's voices above are used. */
 let ENG = {}; fetch("/api/voice", {headers: {"X-Token": tok}}).then(r => r.ok ? r.json() : {}).then(d => { ENG = d.engines || {}; }).catch(() => {});
-const vq = []; let vBusy = false, vAudio = null;
-async function vNext(){ if (vBusy || !vq.length) return; vBusy = true; const j = vq.shift();
-  try { const r = await fetch("/api/speak", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({t: j.m.t, from: j.m.from, lang: j.lg})});
-    if (r.status === 200 && voiceOn){ const url = URL.createObjectURL(await r.blob()); await new Promise(done => { const a = vAudio = new Audio(url); const end = () => { URL.revokeObjectURL(url); done(); }; a.onended = end; a.onerror = end; a.play().catch(end); }); }
-    else if (voiceOn && r.status !== 204) speak(j.text, false, j.who, j.lg); } catch (e) {}
-  vAudio = null; vBusy = false; vNext(); }
-function vStop(){ vq.length = 0; if (vAudio){ vAudio.pause(); vAudio = null; } if (SYN) SYN.cancel(); }
+const vq = []; let vBusy = false, vSrc = null, vCtx = null;
+/* Sound goes through one Web Audio context that the Voice button unlocks with the click, so playback is allowed later when a message arrives (a plain Audio element is refused by Safari, and by Chrome without a recent click). */
+function vUnlock(){ try { vCtx = vCtx || new (window.AudioContext || window.webkitAudioContext)(); if (vCtx.state === "suspended") vCtx.resume(); } catch (e) {} }
+async function vPlay(buf){ vUnlock(); if (!vCtx) return false; const au = await new Promise((ok, no) => { const p = vCtx.decodeAudioData(buf, ok, no); if (p && p.catch) p.catch(no); });
+  if (vCtx.state !== "running") await Promise.race([vCtx.resume(), new Promise(r => setTimeout(r, 800))]); if (vCtx.state !== "running") return false; await new Promise(done => { const src = vSrc = vCtx.createBufferSource(); src.buffer = au; src.connect(vCtx.destination); src.onended = done; src.start(); }); return true; }
+addEventListener("pointerdown", () => { if (voiceOn) vUnlock(); }, true);   // a page opened with Voice already on is unlocked by the first click anywhere
+async function vNext(){ if (vBusy || !vq.length) return; vBusy = true; const j = vq.shift(); let ok = false;
+  try { const r = await fetch("/api/speak", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify(j.sample ? {sample: 1, who: j.who, lang: j.lg} : {t: j.m.t, from: j.m.from, lang: j.lg})});
+    if (r.status === 200 && voiceOn) ok = await vPlay(await r.arrayBuffer()); else ok = r.status === 204 && false; } catch (e) {}
+  if (!ok && voiceOn) speak(j.text, false, j.who, j.lg);      // the engine could not speak this one: the browser's voice does, so it is never silent
+  vSrc = null; vBusy = false; vNext(); }
+function vStop(){ vq.length = 0; if (vSrc){ try { vSrc.stop(); } catch (e) {} vSrc = null; } if (SYN) SYN.cancel(); }
 const seenSay = new Set(); let sayInit = false;
 function voiceTick(){ const say = chat.filter(m => (m.from === "lead" || m.from === "member") && !m.system), keys = say.map(m => m.t + m.from);
   if (!sayInit || keys.length < seenSay.size){ seenSay.clear(); keys.forEach(k => seenSay.add(k)); sayInit = true; return; }   // first load or a new run: history is never read aloud
   for (const m of say){ const k = m.t + m.from; if (seenSay.has(k)) continue; seenSay.add(k); if (!voiceOn) continue;
     const tr = m.lang && m.lang !== lang ? trans[lang + k] : "", lg = tr ? lang : (m.lang || lang); const who = m.from === "lead" ? "lead" : m.who; if (ENG[lg]){ vq.push({m, lg, text: tr || m.text, who}); vNext(); } else speak(tr || m.text, false, who, lg); } }
 if (SYN) SYN.addEventListener("voiceschanged", () => {});
-$("vc").addEventListener("click", () => { voiceOn = !voiceOn; try { localStorage.setItem("voiceOn", voiceOn ? "1" : "0"); } catch (e) {} if (!voiceOn) vStop(); else if (voiceOn) speak(L.voice_on, true, "lead"); drawVoice(); });
+$("vc").addEventListener("click", () => { voiceOn = !voiceOn; try { localStorage.setItem("voiceOn", voiceOn ? "1" : "0"); } catch (e) {} if (!voiceOn) vStop(); else if (voiceOn){ vUnlock(); if (ENG[lang]){ vq.push({sample: 1, lg: lang, text: L.voice_on, who: "lead"}); vNext(); } else speak(L.voice_on, true, "lead"); } drawVoice(); });
 const shownMsgs = new Set();
 function firstName(r){ return (r.n[lang] || r.n.en).split(" · ")[0]; }
 function fillText(el, text){ el.textContent = ""; text.split(/(@[^\s@,.;:!?]+)/).forEach(part => { if (/^@[^\s@]/.test(part)){ const sp = document.createElement("span"); sp.className = "mt"; sp.textContent = part; el.appendChild(sp); } else if (part) el.appendChild(document.createTextNode(part)); }); }

@@ -359,14 +359,18 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 try:
                     req = json.loads(raw)
                     t, frm, lang = req.get("t"), req.get("from"), req.get("lang")
-                    m = next((x for x in chat.history(chat_dir) if x.get("t") == t and x.get("from") == frm and frm in ("lead", "member") and not x.get("system")), None)
-                    if m is None or lang not in chat.LANGS:
-                        return self._deny(404, "no such message")
-                    text = m["text"] if m.get("lang") == lang else chat.translate([{"t": t, "from": frm}], lang, chat_dir, runner=lambda *_: "").get(f"{t}{frm}")
-                    role = "lead" if frm == "lead" else m.get("who", "lead")
                     cast = roster_state(chat_dir)["cast"]
+                    if req.get("sample"):                    # the Voice button's own test line: a fixed sentence, never free text
+                        role = req.get("who") if req.get("who") in {c["id"] for c in cast} else "lead"
+                        text = tts.SAMPLE.get(lang) if lang in chat.LANGS else None
+                    else:
+                        m = next((x for x in chat.history(chat_dir) if x.get("t") == t and x.get("from") == frm and frm in ("lead", "member") and not x.get("system")), None)
+                        if m is None or lang not in chat.LANGS:
+                            return self._deny(404, "no such message")
+                        text = m["text"] if m.get("lang") == lang else chat.translate([{"t": t, "from": frm}], lang, chat_dir, runner=lambda *_: "").get(f"{t}{frm}")
+                        role = "lead" if frm == "lead" else m.get("who", "lead")
                     me = next((c for c in cast if c["id"] == role), {})
-                    same = sorted(c["id"] for c in cast if c.get("kind") != "user" and c["id"] != "user" and (c.get("gender") == "female") == (me.get("gender") == "female"))
+                    same = sorted(c["id"] for c in cast if c["id"] != "user" and (c.get("gender") == "female") == (me.get("gender") == "female"))
                     wav = tts.synth(tts.summary(text), role, me.get("gender") or "male", lang, same.index(role) if role in same else 0) if text else b""
                 except (ValueError, TypeError, AttributeError, KeyError, OSError):
                     return self._deny(400, "bad request")

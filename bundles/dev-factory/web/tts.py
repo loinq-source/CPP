@@ -19,6 +19,7 @@ VOICE_DIR = ROOT / "voice"
 MAX_CHARS = 260
 VI_MALE = {"Phạm Tuyên", "Minh Triết", "Adam", "Quốc Tuấn"}
 VI_FEMALE = {"Trúc Ly", "Thùy Dung", "Ngọc Huyền", "Đoan Trang"}
+SAMPLE = {"vi": "Giọng nói đã bật. Xin chào sếp tổng.", "en": "Voice is on. Hello, Boss.", "ja": "音声をオンにしました。社長、おはようございます。"}
 _lock = threading.Lock()
 _engines: dict = {}
 
