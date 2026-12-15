@@ -248,7 +248,8 @@ class TestPageSource(unittest.TestCase):
 
     def test_features_present_in_the_page(self):
         for needle in ('id="cv"', 'id="vw"', 'id="lg"', 'id="cfgbtn"', 'id="vc"', "function voiceTick", "function keyPoints", "Sếp tổng", "社長", "/api/roster", "function applyRoster", "/api/memory", "id=\"p4\"", "openMsgs", "className = \"more\"", "speechSynthesis", 'id="tg"', "function draw2d", "function drawView", "function drawLang", "function drawCfg",
-                       '"/api/chat"', '"/api/config"', '"/api/lang"', '"/api/mcp"', '"/api/events"', 'id="tlr"', 'id="tll"', "function drawTl", 'id="att"', "function addFiles", "/api/file"):
+                       '"/api/chat"', '"/api/config"', '"/api/lang"', '"/api/mcp"', '"/api/events"', 'id="tlr"', 'id="tll"', "function drawTl", 'id="att"', "function addFiles", "/api/file",
+                       'id="atb"', 'id="agbtn"', "function drawAg", "function importSkill", '"/api/agent"'):
             self.assertIn(needle, self.html, needle)
         import re
         keys = [set(re.findall(r"(\w+):\"", line)) for line in self.html.splitlines() if re.match(r"  (en|vi|ja): \{", line)]
@@ -308,6 +309,42 @@ class TestLanguageApi(unittest.TestCase):
         self.assertEqual(self.req("POST", "/api/lang", {"Content-Type": "application/json"}, json.dumps({"lang": "vi"}))[0], 403)
 
 
+class TestAgentDialog(unittest.TestCase):
+    setUp = TestWeb.setUp
+    tearDown = TestWeb.tearDown
+    req = TestWeb.req
+
+    def post(self, path, body, origin=True, raw=None):
+        h = {"X-Token": self.tok, "Content-Type": "application/json"}
+        if origin:
+            h["Origin"] = f"http://127.0.0.1:{self.port}"
+        return self.req("POST", path, h, raw if raw is not None else json.dumps(body))
+
+    def cast(self):
+        return {e["id"]: e for e in json.loads(self.req("GET", "/api/roster", {"X-Token": self.tok})[1])["cast"]}
+
+    def test_edit_is_validated_merged_into_roster_and_reset(self):
+        aid = next(i for i in self.cast() if i not in ("lead", "user"))
+        ok = {"id": aid, "lang": "en", "name": "Zed", "age": 41, "gender": "female", "outfit": "#336699", "height": 190, "build": 1.2}
+        self.assertEqual(self.post("/api/agent", ok)[0], 200)
+        e = self.cast()[aid]
+        self.assertEqual((e["outfit"], e["height"], e["build"]), ("#336699", 190, 1.2))
+        self.assertEqual(e["names"]["en"], "Zed")
+        for bad in ({"name": "a@b"}, {"name": "x" * 40}, {"age": 5}, {"age": "x"}, {"gender": "robot"}, {"outfit": "red"}, {"height": 300}, {"build": 9}):
+            self.assertEqual(self.post("/api/agent", {"id": aid, "lang": "en", **bad})[0], 400, bad)
+        self.assertEqual(self.post("/api/agent", {"id": "nobody", "lang": "en", "name": "X"})[0], 400)
+        self.assertEqual(self.post("/api/agent", {"id": aid, "lang": "en", "reset": True})[0], 200)
+        self.assertNotEqual(self.cast()[aid].get("outfit"), "#336699")
+
+    def test_needs_token_and_origin(self):
+        self.assertEqual(self.post("/api/agent", {"id": "lead", "lang": "en", "age": 30}, origin=False)[0], 403)
+        self.assertEqual(self.req("POST", "/api/agent", {"Content-Type": "application/json"}, "{}")[0], 403)
+
+    def test_skill_body_above_16kb_is_accepted_up_to_the_new_cap(self):
+        big = json.dumps({"agent": "lead", "name": "x-none", "text": "a" * 40000})
+        self.assertNotEqual(self.post("/api/skill", None, raw=big)[0], 413)
+
+
 class TestAgentSettings(unittest.TestCase):
     setUp = TestWeb.setUp
     tearDown = TestWeb.tearDown
@@ -363,7 +400,7 @@ class TestAgentSettings(unittest.TestCase):
         self.assertEqual(self.req("GET", "/api/dispatch", {})[0], 403)
         st, body = self.req("GET", "/api/dispatch", {"X-Token": self.tok})
         self.assertEqual(st, 200)
-        self.assertEqual(sorted(json.loads(body)), ["grants", "models", "waiting_approvals"])
+        self.assertEqual(sorted(json.loads(body)), ["grants", "models", "tasks", "waiting_approvals"])
         self.assertEqual(self.req("POST", "/api/dispatch", {"X-Token": self.tok, "Content-Type": "application/json"}, "{}")[0], 405)   # capabilities are never opened from the page
 
     def test_memory_summary_needs_token_and_never_returns_note_text(self):

@@ -2,6 +2,8 @@
 
 ## 1.0.0
 
+- Page: the Send button is an icon inside the chat box (right), next to the paperclip and a new "@" button that opens the mention list. Name labels in 3D no longer jump when the camera moves (fixed layout, whole-pixel positions); they show the first name only, the full name and title on hover, the detail card on click. The team-activity hover shows each person's messages and tasks (`team_dispatch.task_counts`). Skills can be added from a file ("+ From file" or drop a file; reviewed in the editor before saving; up to 80 KB). People are drawn as jointed humanoids (two-bone IK arms and legs, breathing, blinking, typing, gestures while talking, walking to the water cooler with a non-sliding gait). New Agent dialog (menu): per person name, character, age, gender, outfit colour, height and build; stored in `.chat/agents.json` (`POST /api/agent`, every field validated), never in the team release; the chat and `.chat/language.md` follow the new names.
+
 - `run-team.sh voice-vi` does nothing (and downloads nothing) when the Vietnamese voices are already installed on this computer.
 
 - Chat attachments: a paperclip button in the chat box (bottom left) and drag and drop of files or pictures into the chat; files wait in the box with a preview and are sent with the Send button (text optional; up to 5 files, 8 MB each; paste works too). Pictures show inline, other files as downloads. The Lead receives the local paths as data. Teammates can show a picture or hand over a file with `say` (`files`: paths inside `results/` only; secrets refused). Files live in `.chat/files`, are served only with the run token (`/api/file`, nosniff, sandboxed, no SVG/HTML rendering) and are cleared with the chat.

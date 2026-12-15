@@ -259,6 +259,7 @@ mkdir -p .chat results results/memory/inbox
 "$PY" scripts/team_memory.py index >/dev/null 2>&1 || true   # team memory: MEMORY.md must exist before the Lead starts
 cp ".claude/languages/${LANG_CODE}.md" .chat/language.md
 printf '%s' "$LANG_CODE" > .chat/lang.txt      # the web page can switch the language later (chat.py set_lang)
+"$PY" web/chat.py cast >/dev/null 2>&1 || true      # the Boss's changes to the cast (Agent dialog) stay after a restart
 case "$LANG_CODE" in vi) SPEAK="Vietnamese" ;; ja) SPEAK="Japanese" ;; *) SPEAK="English" ;; esac
 
 HERE_N="$HERE"

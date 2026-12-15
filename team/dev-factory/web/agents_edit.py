@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""The Agent dialog of the team page: change who a team member is and how they look. Stdlib only.
+
+What can change: name and character (for one language at a time), age, gender, outfit colour, height and build, of the Boss, the Lead or any member
+listed in config/roster.json. Everything is stored in <chat dir>/agents.json (workspace data); the team release and its roster.json are never touched.
+Nothing here can reach skills, hooks, tools, permissions, MCP or the model: the fields are a fixed list and every value is checked on the server.
+The page shows the merged cast; the chat takes the new names for @mentions; .chat/language.md gets a short "cast changes" section so the team
+uses the new names and characters (see chat.write_language).
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+from pathlib import Path
+
+
+LANGS = ("vi", "en", "ja")
+GENDERS = ("male", "female")
+TEXT_BAD = re.compile(r"[\x00-\x1f\x7f|`<>]")
+COLOUR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+HEIGHT = (145, 200)      # cm
+BUILD = (0.75, 1.4)      # 1.0 = average
+AGE = (18, 70)
+
+
+class AgentError(ValueError):
+    pass
+
+
+def file(chat_dir: Path) -> Path:
+    return chat_dir / "agents.json"
+
+
+def load(chat_dir: Path) -> dict:
+    """id -> overrides. Anything unreadable or out of range is ignored, so a broken file never breaks the page."""
+    try:
+        d = json.loads(file(chat_dir).read_text(encoding="utf-8"))
+        raw = d.get("agents") if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for aid, ov in (raw.items() if isinstance(raw, dict) else []):
+        if not isinstance(aid, str) or not isinstance(ov, dict):
+            continue
+        try:
+            out[aid] = _clean(ov)
+        except AgentError:
+            continue
+    return out
+
+
+def _text(v, what: str, limit: int) -> str:
+    if not isinstance(v, str):
+        raise AgentError(f"{what} must be text")
+    v = " ".join(v.split())
+    if not 1 <= len(v) <= limit or TEXT_BAD.search(v) or (what == "name" and "@" in v):
+        raise AgentError(f"{what}: 1 to {limit} characters, no @ | ` < > or control characters" if what == "name" else f"{what}: 1 to {limit} characters, no | ` < > or control characters")
+    return v
+
+
+def _clean(ov: dict) -> dict:
+    out: dict = {}
+    for key, limit in (("names", 24), ("traits", 160)):
+        v = ov.get(key)
+        if isinstance(v, dict):
+            d = {l: _text(v[l], "name" if key == "names" else "character", limit) for l in LANGS if l in v}
+            if d:
+                out[key] = d
+    if "age" in ov:
+        if isinstance(ov["age"], bool) or not isinstance(ov["age"], int) or not AGE[0] <= ov["age"] <= AGE[1]:
+            raise AgentError(f"age: a whole number from {AGE[0]} to {AGE[1]}")
+        out["age"] = ov["age"]
+    if "gender" in ov:
+        if ov["gender"] not in GENDERS:
+            raise AgentError("gender: male or female")
+        out["gender"] = ov["gender"]
+    if "outfit" in ov:
+        if not isinstance(ov["outfit"], str) or not COLOUR_RE.match(ov["outfit"]):
+            raise AgentError("outfit: a colour like #3b82f6")
+        out["outfit"] = ov["outfit"].lower()
+    if "height" in ov:
+        if isinstance(ov["height"], bool) or not isinstance(ov["height"], (int, float)) or not HEIGHT[0] <= ov["height"] <= HEIGHT[1]:
+            raise AgentError(f"height: {HEIGHT[0]} to {HEIGHT[1]} cm")
+        out["height"] = round(float(ov["height"]), 1)
+    if "build" in ov:
+        if isinstance(ov["build"], bool) or not isinstance(ov["build"], (int, float)) or not BUILD[0] <= ov["build"] <= BUILD[1]:
+            raise AgentError(f"build: {BUILD[0]} to {BUILD[1]}")
+        out["build"] = round(float(ov["build"]), 2)
+    return out
+
+
+def save(root: Path, chat_dir: Path, req: dict) -> dict:
+    """req: {"id", "lang", "reset": true} or {"id", "lang", "name"?, "trait"?, "age"?, "gender"?, "outfit"?, "height"?, "build"?}. Returns every override."""
+    import roster as _roster
+    aid, lang = req.get("id"), req.get("lang")
+    if not isinstance(aid, str) or aid not in {e["id"] for e in _roster.cast(root)}:
+        raise AgentError("unknown member")
+    if lang not in LANGS:
+        raise AgentError("unknown language")
+    allv = load(chat_dir)
+    if req.get("reset") is True:
+        allv.pop(aid, None)
+    else:
+        ov = dict(allv.get(aid, {}))
+        for key, sub in (("name", "names"), ("trait", "traits")):
+            if key in req:
+                ov[sub] = {**ov.get(sub, {}), lang: _text(req[key], "name" if key == "name" else "character", 24 if key == "name" else 160)}
+        for key in ("age", "gender", "outfit", "height", "build"):
+            if key in req:
+                ov[key] = req[key]
+        allv[aid] = _clean(ov)
+        if not allv[aid]:
+            allv.pop(aid)
+    data = json.dumps({"agents": allv}, ensure_ascii=False, indent=1).encode("utf-8")
+    chat_dir.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=chat_dir, prefix=".agents-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, file(chat_dir))
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+    return allv
+
+
+def merge(entry: dict, ov: dict | None) -> dict:
+    """A roster entry with the Boss's changes applied (a copy)."""
+    e = dict(entry)
+    ov = ov or {}
+    for key in ("names", "traits"):
+        if ov.get(key):
+            e[key] = {**(e.get(key) or {}), **ov[key]}
+    for key in ("age", "gender", "outfit", "height", "build"):
+        if key in ov:
+            e[key] = ov[key]
+    return e

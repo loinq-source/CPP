@@ -7,6 +7,8 @@ POST /api/config switches one Skill / MCP server of one agent on or off (names m
 POST /api/lang {"lang": "vi"|"en"|"ja"} switches the team language, and
 POST /api/skill {"action": "save"|"create", ...} edits a Skill's SKILL.md or adds a new Skill for one member (rules in skills_edit.py: only
 .claude/skills/<name>/SKILL.md and the member's skills: line; frontmatter limited to name + description; old version backed up), and
+POST /api/agent {"id", "lang", "name"|"trait"|"age"|"gender"|"outfit"|"height"|"build" | "reset"} changes how one member looks and who they are (only those
+fields; stored in <chat dir>/agents.json, see agents_edit.py), and
 POST /api/restart restarts the Lead's Claude Code session (only the `claude` child of the run-team.sh shell that started this page; run-team.sh then
 starts a fresh one; nothing else is signalled), and
 POST /api/mcp {"action": "connect"|"toggle"|"disconnect", "server"} connects, switches or removes one MCP server of the vetted catalog
@@ -32,9 +34,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import chat  # noqa: E402
 import config  # noqa: E402
 import skills_edit  # noqa: E402
+import agents_edit  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_BODY = 16_384
+MAX_SKILL_BODY = 80_000                                     # a Skill file is up to 32 KB, JSON-escaped
 MAX_CHAT_BODY = 5 * 8 * 1024 * 1024 * 4 // 3 + 65_536      # 5 files of 8 MB in base64 + the text
 MAX_EVENTS = 500
 
@@ -128,7 +132,7 @@ def models_state(b: Path) -> dict:
     return {"lead": lead, "agents": out, "task": {a: t for a, t in task.items() if isinstance(t, str) and re.fullmatch(r"[a-z]{3,10}", t)}}
 
 
-def roster_state() -> dict:
+def roster_state(chat_dir: Path | None = None) -> dict:
     """The cast of this team (config/roster.json) for the page: the one source of who sits where, names, colours and titles in vi/en/ja.
     Names and looks only: the voices stay on the computer (voice/ reads the roster itself)."""
     sys.path.insert(0, str(config.ROOT / "scripts"))
@@ -136,8 +140,9 @@ def roster_state() -> dict:
     r = _roster.load(config.ROOT)
     if r is None:
         return {"team_id": "", "cast": []}
-    keep = ("id", "kind", "colour", "seat", "names", "titles", "gender", "age")
-    return {"team_id": str(r.get("team_id") or ""), "cast": [{k: e[k] for k in keep if k in e} for e in _roster.cast(config.ROOT)]}
+    keep = ("id", "kind", "colour", "seat", "names", "titles", "gender", "age", "traits", "outfit", "height", "build")
+    ov = agents_edit.load(chat_dir or chat.box())
+    return {"team_id": str(r.get("team_id") or ""), "cast": [{k: e[k] for k in keep if k in e} for e in (agents_edit.merge(x, ov.get(x["id"])) for x in _roster.cast(config.ROOT))]}
 
 
 def memory_summary() -> dict:
@@ -290,7 +295,7 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
             elif path == "/api/roster":
                 if not self._authorized():
                     return self._deny()
-                self._json(roster_state())
+                self._json(roster_state(chat_dir))
             elif path == "/api/memory":
                 if not self._authorized():
                     return self._deny()
@@ -312,9 +317,9 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
             except ValueError:
                 n = 0
             route = urlparse(self.path).path
-            cap = MAX_CHAT_BODY if route == "/api/chat" else MAX_BODY
+            cap = MAX_CHAT_BODY if route == "/api/chat" else MAX_SKILL_BODY if route == "/api/skill" else MAX_BODY
             raw = self.rfile.read(min(n, cap + 1)) if n else b""
-            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart", "/api/skill"):
+            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart", "/api/skill", "/api/agent"):
                 return self._deny(405, "read-only")
             if not self._authorized(need_origin=True):
                 return self._deny()
@@ -331,6 +336,13 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                     return self._deny(400, "unknown action")
                 except (ValueError, TypeError, AttributeError, OSError, skills_edit.SkillError) as e:
                     return self._deny(400, str(e)[:240])
+            if route == "/api/agent":
+                try:
+                    agents_edit.save(config.ROOT, chat_dir or chat.box(), json.loads(raw))
+                    chat.write_language(chat_dir)
+                    return self._json(roster_state(chat_dir))
+                except (ValueError, TypeError, AttributeError, OSError, agents_edit.AgentError) as e:
+                    return self._deny(400, str(e)[:160])
             if route == "/api/restart":
                 code, body = restart_lead(chat_dir or chat.box())
                 return self._json(body) if code == 200 else self._deny(code, body["error"])

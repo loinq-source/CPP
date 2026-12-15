@@ -165,6 +165,36 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 #lg button,#vw button{transition:background-color .2s ease,color .2s ease}
 .pill span.on{animation:pulse 2.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+#atb{position:absolute;left:36px;bottom:5px;width:26px;height:26px;padding:0;border-radius:8px;background:transparent;color:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}#atb:hover{background:#e2e8f0;color:var(--ink);filter:none}
+#s{position:absolute;right:6px;bottom:5px;width:28px;height:26px;padding:0;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.comp textarea{padding-right:12px}
+#agd{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}#agd.open{display:flex}
+#agp{background:#fff;border-radius:18px;width:min(900px,100%);height:min(640px,100%);display:grid;grid-template-columns:210px 1fr;grid-template-rows:auto 1fr;box-shadow:0 24px 70px rgba(15,23,42,.35);overflow:hidden}
+#agp header{grid-column:1/3}
+#agx{margin-left:auto;background:#f1f5f9;color:var(--ink);padding:5px 14px}
+#agl{border-right:1px solid var(--line);overflow:auto;padding:10px;display:flex;flex-direction:column;gap:4px;background:#f8fafc}
+#agl button{display:flex;align-items:center;gap:8px;background:transparent;color:var(--ink);text-align:left;padding:8px 10px;font-weight:500;border-radius:10px}
+#agl button:hover{background:#eef2f8}#agl button.on{background:#dbeafe;color:#1d4ed8}
+#agl i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+#agr{overflow:auto;padding:16px 20px}
+#agr h3{margin:0 0 2px;font-size:16px}#agr h4{margin:18px 0 6px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+#agr .skh{display:flex;align-items:center;justify-content:space-between}#agr .skh h4{margin:18px 0 6px}
+#agr .nm.lnk{background:none;border:0;padding:0;color:#1d4ed8;text-align:left;cursor:pointer;font:inherit;font-weight:600}#agr .nm.lnk:hover{text-decoration:underline}
+#agr .edtop{display:flex;align-items:center;gap:10px}#agr .edtop h3{margin:0}
+#agr .guide{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 12px;color:#1e3a8a;line-height:1.5}
+#agr .fld{margin:12px 0}#agr .fld label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}#agr .fld .fh{font-size:12px;color:var(--soft);margin-top:3px}#agr .fld .cnt{font-size:11px;color:var(--soft);text-align:right}
+#agr textarea,#agr input:not([type=checkbox]),#agr select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;font-size:13px;resize:vertical;background:#fff}
+#agr textarea.raw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.45}
+#agr .edbar{display:flex;align-items:center;gap:8px;margin-top:14px;position:sticky;bottom:-16px;background:#fff;padding:10px 0;border-top:1px solid var(--line)}#agr .edbar .sp{flex:1}
+#agr .okmsg{color:#047857;font-size:12px;margin-top:6px}
+#agr .note{font-size:12px;color:var(--soft);margin:4px 0}#agr .err{color:#dc2626;font-size:12px;min-height:16px}
+#agd.open{animation:fadeIn .2s ease}#agd.open #agp{animation:popIn .35s cubic-bezier(.2,.9,.3,1)}
+#agr input[type=color]{height:36px;padding:2px;width:70px}#agr input[type=range]{padding:0;border:0;height:22px}#agr .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#agr .sizes{display:flex;justify-content:space-between;font-size:11px;color:var(--soft)}#agr .val{float:right;font-weight:500;color:var(--soft)}
+#agr .hd{display:flex;align-items:center;gap:10px}#agr .hd i{width:14px;height:14px;border-radius:50%;flex:none}
+#agbtn{display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid var(--line);border-radius:99px;padding:5px 14px;color:var(--ink);font-weight:500}#agbtn:hover{background:#e2e8f0}
+.hov3{cursor:pointer}
 </style></head><body>
 <header><b>DEV&nbsp;FACTORY</b><span id="sub"></span>
 <div class="pill"><span id="p1" tabindex="0" aria-describedby="hov"></span><span id="p2" tabindex="0" aria-describedby="hov"></span><span id="p3" tabindex="0" aria-describedby="hov"></span><span id="p4" tabindex="0" aria-describedby="hov"></span><span id="p5" hidden tabindex="0" aria-describedby="usg"></span></div>
@@ -175,6 +205,7 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 <button id="vc" type="button" aria-pressed="false"></button>
 <div id="mn"><button id="mnb" type="button" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button><div id="mnl" role="menu">
 <button id="rsbtn" type="button"></button>
+<button id="agbtn" type="button" aria-haspopup="dialog"></button>
 <button id="mcpbtn" type="button" aria-haspopup="dialog"></button>
 <button id="cfgbtn" type="button" aria-haspopup="dialog"></button>
 </div></div>
@@ -185,7 +216,7 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 <div id="card"><h3 id="cn"></h3><div class="st" id="cs"></div><ul id="cl"></ul></div></div>
 <aside>
 <div class="box"><h2 id="t1"></h2><div id="log"></div>
-<form id="f"><div id="mnt" role="listbox"></div><div class="comp"><div id="pend"></div><textarea id="x" maxlength="4000" autofocus></textarea><button id="att" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input id="fin" type="file" multiple hidden></div><button id="s"></button></form></div>
+<form id="f"><div id="mnt" role="listbox"></div><div class="comp"><div id="pend"></div><textarea id="x" maxlength="4000" autofocus></textarea><button id="att" class="cb" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><button id="atb" class="cb" type="button">@</button><input id="fin" type="file" multiple hidden><button id="s" type="submit"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></button></div></form></div>
 <div class="box"><h2 id="t2"></h2><div id="ev"><table><thead><tr><th id="thz">UTC</th><th>Tool</th><th>Agent</th><th></th></tr></thead><tbody id="b"></tbody></table></div></div>
 </aside></main>
 <div id="mcpd" role="dialog" aria-modal="true" aria-labelledby="mcpt"><div id="mcpp">
@@ -193,16 +224,19 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 <div id="mcpb"></div></div></div>
 <div id="cfg" role="dialog" aria-modal="true" aria-labelledby="cfgt"><div id="cfgp">
 <header><b id="cfgt"></b><button id="cfgx" type="button"></button></header>
-<div id="cfgl"></div><div id="cfgr"></div></div></div>
+<div id="cfgl"></div><div id="cfgr"></div><input id="skf" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden></div></div>
+<div id="agd" role="dialog" aria-modal="true" aria-labelledby="agt"><div id="agp">
+<header><b id="agt"></b><button id="agx" type="button"></button></header>
+<div id="agl"></div><div id="agr"></div></div></div>
 
 <script nonce="{{NONCE}}">
 "use strict";
 const T = {
-  en: {att:"Attach files or pictures (or drag them into the chat)", att_big:"Too big (max 8 MB each, 5 files): ", att_rm:"Remove", att_dl:"Download", mcp:"MCP", tl_prev:"Previous moment (back in time)", tl_next:"Next moment (forward; the last one returns to Live)", us:"Usage", us_t:"Claude usage limit (plan). Resets at", rs:"Restart team", rs_ask:"Restart the team now? The Lead session stops and starts again from scratch (the page and the chat stay).", rs_ok:"Restarting…", rs_fail:"Could not restart (is the team running from run-team.sh?)", rs_na:"Not supported on this system: press Ctrl+C in the terminal and run it again", tl_live:"Live", tl_replay:"Replay", tl_back:"Back to live", tl_lbl:"Timeline: drag back to see what the team did earlier", mcp_next:"Next steps", mcp_st_env:"Set on your computer, never in the chat:", mcp_st_restart:"Restart the team (stop it, run run-team.sh again). The connection is kept, so this is only to load it.", mcp_st_signin:"In the team's Claude Code type /mcp, pick this server and sign in in the browser that opens.", mcp_t:"MCP connections", mcp_x:"Close", mcp_sub:"Ready-made MCP servers. Connect the ones you want; each one is given only to the teammates whose job it fits.", mcp_conn:"Connect", mcp_disc:"Disconnect", mcp_on_l:"On", mcp_for:"For", mcp_av:"Not connected", mcp_ready:"Connected, active", mcp_restart:"Connected: restart the team to load it", mcp_off_b:"Switched off", mcp_env:"Needs these environment variables set on your computer (this page never asks for a value):", mcp_signin:"You sign in to the service when it is first used; no password goes through this page.", mcp_cand:"Not verified yet: check the source before you connect.", mcp_src:"Source", mcp_ask:"Disconnect this MCP server? The teammates lose access at once and it leaves the team at the next start.", mcp_err:"Could not complete that", mcp_fail:"Could not load the MCP list", mcp_down:"The page cannot reach the team server: the team session was probably closed.", mcp_load:"Loading…", mcp_empty:"No MCP server in the catalog.", mcp_note:"Switching off or disconnecting blocks the calls at once. Connecting adds the server to the team; Claude Code loads it the next time the team starts. To switch it on or off for one teammate, use Agent settings.", voice_on:"Voice: on", voice_off:"Voice: off", voice_none:"This browser has no speech voices", voice_t:"Read the key points of the team replies aloud", model_l:"Model", caps_open:"Open capabilities", caps_none:"all capabilities closed (read only)", mem:"memory", mem_t:"What the team learned in earlier jobs (kept in results/memory)", more:"Show more", less:"Show less", cfg_down:"The page cannot reach the team server: the team session was probably closed. Start the team again from the {team} shortcut, then open the new link.", hint2:"Click a person to inspect", view_t:"View", cfg_load:"Loading…", cfg_fail:"Could not load the settings. Reload the page; if it persists, update the team to the latest version.", cfg_empty:"No agents found in this team folder.", lang_note:"Language switched", lang_t:"Language", cfg:"Skills & MCP", cfg_t:"Skills & MCP: edit, add and switch Skills; switch MCP servers", cfg_x:"Close", cfg_sk:"Skills", cfg_mcp:"MCP servers for this agent", cfg_lock:"required", cfg_note:"Switches apply from the agent's next tool call (a hook blocks the call). They are stored in your workspace (.chat/config.json), never in the team release. A Skill outside an agent's own role cannot be added. Skills a subagent preloads at start (the `skills:` field of its agent file) stay loaded: the switch blocks calling a Skill, it does not unload one.", cfg_err:"Could not save", cfg_lead:"The Lead can use every Skill.", show:"Show chat", hide:"Hide chat", chat:"Team chat", send:"Send", ev:"Live events", you:"Boss", lead:"Lead", ph:"Tell the team what to do, Boss…", hint:"Drag to rotate · wheel to zoom · click a person",
+  en: {mention:"Mention a teammate (@)", att:"Attach files or pictures (or drag them into the chat)", att_big:"Too big (max 8 MB each, 5 files): ", att_rm:"Remove", att_dl:"Download", mcp:"MCP", tl_prev:"Previous moment (back in time)", tl_next:"Next moment (forward; the last one returns to Live)", us:"Usage", us_t:"Claude usage limit (plan). Resets at", rs:"Restart team", rs_ask:"Restart the team now? The Lead session stops and starts again from scratch (the page and the chat stay).", rs_ok:"Restarting…", rs_fail:"Could not restart (is the team running from run-team.sh?)", rs_na:"Not supported on this system: press Ctrl+C in the terminal and run it again", tl_live:"Live", tl_replay:"Replay", tl_back:"Back to live", tl_lbl:"Timeline: drag back to see what the team did earlier", mcp_next:"Next steps", mcp_st_env:"Set on your computer, never in the chat:", mcp_st_restart:"Restart the team (stop it, run run-team.sh again). The connection is kept, so this is only to load it.", mcp_st_signin:"In the team's Claude Code type /mcp, pick this server and sign in in the browser that opens.", mcp_t:"MCP connections", mcp_x:"Close", mcp_sub:"Ready-made MCP servers. Connect the ones you want; each one is given only to the teammates whose job it fits.", mcp_conn:"Connect", mcp_disc:"Disconnect", mcp_on_l:"On", mcp_for:"For", mcp_av:"Not connected", mcp_ready:"Connected, active", mcp_restart:"Connected: restart the team to load it", mcp_off_b:"Switched off", mcp_env:"Needs these environment variables set on your computer (this page never asks for a value):", mcp_signin:"You sign in to the service when it is first used; no password goes through this page.", mcp_cand:"Not verified yet: check the source before you connect.", mcp_src:"Source", mcp_ask:"Disconnect this MCP server? The teammates lose access at once and it leaves the team at the next start.", mcp_err:"Could not complete that", mcp_fail:"Could not load the MCP list", mcp_down:"The page cannot reach the team server: the team session was probably closed.", mcp_load:"Loading…", mcp_empty:"No MCP server in the catalog.", mcp_note:"Switching off or disconnecting blocks the calls at once. Connecting adds the server to the team; Claude Code loads it the next time the team starts. To switch it on or off for one teammate, use Agent settings.", voice_on:"Voice: on", voice_off:"Voice: off", voice_none:"This browser has no speech voices", voice_t:"Read the key points of the team replies aloud", model_l:"Model", caps_open:"Open capabilities", caps_none:"all capabilities closed (read only)", mem:"memory", mem_t:"What the team learned in earlier jobs (kept in results/memory)", more:"Show more", less:"Show less", cfg_down:"The page cannot reach the team server: the team session was probably closed. Start the team again from the {team} shortcut, then open the new link.", hint2:"Click a person to inspect", view_t:"View", cfg_load:"Loading…", cfg_fail:"Could not load the settings. Reload the page; if it persists, update the team to the latest version.", cfg_empty:"No agents found in this team folder.", lang_note:"Language switched", lang_t:"Language", cfg:"Skills & MCP", cfg_t:"Skills & MCP: edit, add and switch Skills; switch MCP servers", cfg_x:"Close", cfg_sk:"Skills", cfg_mcp:"MCP servers for this agent", cfg_lock:"required", cfg_note:"Switches apply from the agent's next tool call (a hook blocks the call). They are stored in your workspace (.chat/config.json), never in the team release. A Skill outside an agent's own role cannot be added. Skills a subagent preloads at start (the `skills:` field of its agent file) stay loaded: the switch blocks calling a Skill, it does not unload one.", cfg_err:"Could not save", cfg_lead:"The Lead can use every Skill.", show:"Show chat", hide:"Hide chat", chat:"Team chat", send:"Send", ev:"Live events", you:"Boss", lead:"Lead", ph:"Tell the team what to do, Boss…", hint:"Drag to rotate · wheel to zoom · click a person",
        sub:"Team Builder", idle:"Idle (no activity in the last 20 s)", work:"Working", none:"No events yet", ev_n:"events", live:"Team activity", msgs:"messages"},
-  vi: {att:"Đính kèm file hoặc ảnh (hoặc kéo thả vào khung chat)", att_big:"Quá lớn (tối đa 8 MB mỗi file, 5 file): ", att_rm:"Bỏ", att_dl:"Tải về", mcp:"MCP", tl_prev:"Lùi một mốc (xem lại trước đó)", tl_next:"Tới một mốc (xem tiếp; mốc cuối quay về Trực tiếp)", us:"Hạn mức", us_t:"Hạn mức dùng Claude (gói). Hồi lúc", rs:"Khởi động lại team", rs_ask:"Khởi động lại team ngay? Phiên của Lead sẽ dừng và bắt đầu lại từ đầu (trang web và khung chat vẫn giữ).", rs_ok:"Đang khởi động lại…", rs_fail:"Không khởi động lại được (team có đang chạy bằng run-team.sh không?)", rs_na:"Hệ thống này chưa hỗ trợ: bấm Ctrl+C trong terminal rồi chạy lại", tl_live:"Trực tiếp", tl_replay:"Xem lại", tl_back:"Về trực tiếp", tl_lbl:"Dòng thời gian: kéo lùi để xem team đã làm gì trước đó", mcp_next:"Bước tiếp theo", mcp_st_env:"Đặt trên máy của bạn, không bao giờ gửi vào chat:", mcp_st_restart:"Khởi động lại team (tắt rồi chạy lại run-team.sh). Kết nối được giữ nguyên, khởi động lại chỉ để nạp nó.", mcp_st_signin:"Trong Claude Code của team gõ /mcp, chọn MCP này rồi đăng nhập ở trình duyệt vừa mở.", mcp_t:"Kết nối MCP", mcp_x:"Đóng", mcp_sub:"Các MCP dựng sẵn. Bạn bấm Kết nối cái nào cần; mỗi cái chỉ được giao cho thành viên có chức vụ phù hợp.", mcp_conn:"Kết nối", mcp_disc:"Hủy liên kết", mcp_on_l:"Bật", mcp_for:"Dành cho", mcp_av:"Chưa kết nối", mcp_ready:"Đã kết nối, đang hoạt động", mcp_restart:"Đã kết nối: khởi động lại team để nạp", mcp_off_b:"Đã tắt", mcp_env:"Cần đặt các biến môi trường sau trên máy của bạn (trang này không bao giờ hỏi giá trị):", mcp_signin:"Bạn đăng nhập vào dịch vụ khi dùng lần đầu; không có mật khẩu nào đi qua trang này.", mcp_cand:"Chưa được kiểm chứng: hãy kiểm tra nguồn trước khi kết nối.", mcp_src:"Nguồn", mcp_ask:"Hủy liên kết MCP này? Các thành viên mất quyền dùng ngay và nó rời khỏi team ở lần khởi động sau.", mcp_err:"Không thực hiện được", mcp_fail:"Không tải được danh sách MCP", mcp_down:"Trang không nối được với máy chủ của team: có lẽ phiên team đã đóng.", mcp_load:"Đang tải…", mcp_empty:"Danh mục chưa có MCP nào.", mcp_note:"Tắt hoặc hủy liên kết sẽ chặn các lệnh gọi ngay. Kết nối thì thêm MCP vào team; Claude Code nạp nó ở lần khởi động team kế tiếp. Muốn bật/tắt cho riêng từng thành viên, vào Cài đặt agent.", voice_on:"Giọng nói: bật", voice_off:"Giọng nói: tắt", voice_none:"Trình duyệt này không có giọng đọc", voice_t:"Đọc to các ý chính trong câu trả lời của team", model_l:"Model", caps_open:"Quyền đang mở", caps_none:"mọi quyền đang đóng (chỉ đọc)", mem:"bộ nhớ", mem_t:"Những gì team đã học từ các job trước (lưu ở results/memory)", more:"Hiện thêm", less:"Thu gọn", cfg_down:"Trang không kết nối được máy chủ của team: có thể phiên team đã đóng. Hãy chạy lại team từ shortcut DevFactory rồi mở liên kết mới.", hint2:"Bấm vào một người để xem", view_t:"Chế độ xem", cfg_load:"Đang tải…", cfg_fail:"Không tải được cài đặt. Hãy tải lại trang; nếu vẫn lỗi, cập nhật team lên bản mới nhất.", cfg_empty:"Không tìm thấy agent nào trong thư mục team.", lang_note:"Đã đổi ngôn ngữ", lang_t:"Ngôn ngữ", cfg:"Skill và MCP", cfg_t:"Skill và MCP: sửa, thêm và bật/tắt Skill; bật/tắt MCP", cfg_x:"Đóng", cfg_sk:"Skill", cfg_mcp:"MCP của agent này", cfg_lock:"bắt buộc", cfg_note:"Nút bật/tắt có hiệu lực từ lần gọi tool tiếp theo của agent (hook sẽ chặn). Lưu trong workspace (.chat/config.json), không sửa bản team. Không thể thêm Skill ngoài vai trò của agent. Skill mà subagent đã nạp sẵn khi khởi động (trường `skills:`) vẫn còn: nút tắt chặn việc gọi Skill, không gỡ được Skill đã nạp.", cfg_err:"Không lưu được", cfg_lead:"Lead được dùng mọi Skill.", show:"Hiện chat", hide:"Ẩn chat", chat:"Chat với team", send:"Gửi", ev:"Sự kiện thật", you:"Sếp tổng", lead:"Lead", ph:"Sếp tổng giao việc cho team ở đây ạ…", hint:"Kéo để xoay · cuộn để phóng to · bấm vào một người",
+  vi: {mention:"Nhắc đến một thành viên (@)", att:"Đính kèm file hoặc ảnh (hoặc kéo thả vào khung chat)", att_big:"Quá lớn (tối đa 8 MB mỗi file, 5 file): ", att_rm:"Bỏ", att_dl:"Tải về", mcp:"MCP", tl_prev:"Lùi một mốc (xem lại trước đó)", tl_next:"Tới một mốc (xem tiếp; mốc cuối quay về Trực tiếp)", us:"Hạn mức", us_t:"Hạn mức dùng Claude (gói). Hồi lúc", rs:"Khởi động lại team", rs_ask:"Khởi động lại team ngay? Phiên của Lead sẽ dừng và bắt đầu lại từ đầu (trang web và khung chat vẫn giữ).", rs_ok:"Đang khởi động lại…", rs_fail:"Không khởi động lại được (team có đang chạy bằng run-team.sh không?)", rs_na:"Hệ thống này chưa hỗ trợ: bấm Ctrl+C trong terminal rồi chạy lại", tl_live:"Trực tiếp", tl_replay:"Xem lại", tl_back:"Về trực tiếp", tl_lbl:"Dòng thời gian: kéo lùi để xem team đã làm gì trước đó", mcp_next:"Bước tiếp theo", mcp_st_env:"Đặt trên máy của bạn, không bao giờ gửi vào chat:", mcp_st_restart:"Khởi động lại team (tắt rồi chạy lại run-team.sh). Kết nối được giữ nguyên, khởi động lại chỉ để nạp nó.", mcp_st_signin:"Trong Claude Code của team gõ /mcp, chọn MCP này rồi đăng nhập ở trình duyệt vừa mở.", mcp_t:"Kết nối MCP", mcp_x:"Đóng", mcp_sub:"Các MCP dựng sẵn. Bạn bấm Kết nối cái nào cần; mỗi cái chỉ được giao cho thành viên có chức vụ phù hợp.", mcp_conn:"Kết nối", mcp_disc:"Hủy liên kết", mcp_on_l:"Bật", mcp_for:"Dành cho", mcp_av:"Chưa kết nối", mcp_ready:"Đã kết nối, đang hoạt động", mcp_restart:"Đã kết nối: khởi động lại team để nạp", mcp_off_b:"Đã tắt", mcp_env:"Cần đặt các biến môi trường sau trên máy của bạn (trang này không bao giờ hỏi giá trị):", mcp_signin:"Bạn đăng nhập vào dịch vụ khi dùng lần đầu; không có mật khẩu nào đi qua trang này.", mcp_cand:"Chưa được kiểm chứng: hãy kiểm tra nguồn trước khi kết nối.", mcp_src:"Nguồn", mcp_ask:"Hủy liên kết MCP này? Các thành viên mất quyền dùng ngay và nó rời khỏi team ở lần khởi động sau.", mcp_err:"Không thực hiện được", mcp_fail:"Không tải được danh sách MCP", mcp_down:"Trang không nối được với máy chủ của team: có lẽ phiên team đã đóng.", mcp_load:"Đang tải…", mcp_empty:"Danh mục chưa có MCP nào.", mcp_note:"Tắt hoặc hủy liên kết sẽ chặn các lệnh gọi ngay. Kết nối thì thêm MCP vào team; Claude Code nạp nó ở lần khởi động team kế tiếp. Muốn bật/tắt cho riêng từng thành viên, vào Cài đặt agent.", voice_on:"Giọng nói: bật", voice_off:"Giọng nói: tắt", voice_none:"Trình duyệt này không có giọng đọc", voice_t:"Đọc to các ý chính trong câu trả lời của team", model_l:"Model", caps_open:"Quyền đang mở", caps_none:"mọi quyền đang đóng (chỉ đọc)", mem:"bộ nhớ", mem_t:"Những gì team đã học từ các job trước (lưu ở results/memory)", more:"Hiện thêm", less:"Thu gọn", cfg_down:"Trang không kết nối được máy chủ của team: có thể phiên team đã đóng. Hãy chạy lại team từ shortcut DevFactory rồi mở liên kết mới.", hint2:"Bấm vào một người để xem", view_t:"Chế độ xem", cfg_load:"Đang tải…", cfg_fail:"Không tải được cài đặt. Hãy tải lại trang; nếu vẫn lỗi, cập nhật team lên bản mới nhất.", cfg_empty:"Không tìm thấy agent nào trong thư mục team.", lang_note:"Đã đổi ngôn ngữ", lang_t:"Ngôn ngữ", cfg:"Skill và MCP", cfg_t:"Skill và MCP: sửa, thêm và bật/tắt Skill; bật/tắt MCP", cfg_x:"Đóng", cfg_sk:"Skill", cfg_mcp:"MCP của agent này", cfg_lock:"bắt buộc", cfg_note:"Nút bật/tắt có hiệu lực từ lần gọi tool tiếp theo của agent (hook sẽ chặn). Lưu trong workspace (.chat/config.json), không sửa bản team. Không thể thêm Skill ngoài vai trò của agent. Skill mà subagent đã nạp sẵn khi khởi động (trường `skills:`) vẫn còn: nút tắt chặn việc gọi Skill, không gỡ được Skill đã nạp.", cfg_err:"Không lưu được", cfg_lead:"Lead được dùng mọi Skill.", show:"Hiện chat", hide:"Ẩn chat", chat:"Chat với team", send:"Gửi", ev:"Sự kiện thật", you:"Sếp tổng", lead:"Lead", ph:"Sếp tổng giao việc cho team ở đây ạ…", hint:"Kéo để xoay · cuộn để phóng to · bấm vào một người",
        sub:"Team Builder", idle:"Đang rảnh (không có hoạt động trong 20 giây)", work:"Đang làm việc", none:"Chưa có sự kiện", ev_n:"sự kiện", live:"Hoạt động của team", msgs:"tin nhắn"},
-  ja: {att:"ファイルや画像を添付（チャットにドラッグも可）", att_big:"大きすぎます（1ファイル8MBまで、5ファイルまで）: ", att_rm:"削除", att_dl:"ダウンロード", mcp:"MCP", tl_prev:"ひとつ前へ（過去に戻る）", tl_next:"ひとつ先へ（最後はライブに戻る）", us:"上限", us_t:"Claude の利用上限（プラン）。回復予定", rs:"チーム再起動", rs_ask:"今すぐチームを再起動しますか？ リードのセッションが止まり、最初からやり直します（ページとチャットは残ります）。", rs_ok:"再起動中…", rs_fail:"再起動できませんでした（run-team.sh で動いていますか？）", rs_na:"この環境では未対応です: ターミナルで Ctrl+C を押して再実行してください", tl_live:"ライブ", tl_replay:"リプレイ", tl_back:"ライブに戻る", tl_lbl:"タイムライン: 戻して、チームが以前に行ったことを見る", mcp_next:"次の手順", mcp_st_env:"お使いのコンピューターに設定（チャットには決して送らない）:", mcp_st_restart:"チームを再起動します（停止して run-team.sh を再実行）。接続は保持されるので、読み込むためだけの操作です。", mcp_st_signin:"チームのClaude Codeで /mcp と入力し、このサーバーを選んで、開いたブラウザでサインインします。", mcp_t:"MCP接続", mcp_x:"閉じる", mcp_sub:"用意済みのMCPサーバー。必要なものを接続してください。各サーバーは役割に合うメンバーにだけ渡されます。", mcp_conn:"接続", mcp_disc:"接続解除", mcp_on_l:"オン", mcp_for:"対象", mcp_av:"未接続", mcp_ready:"接続済み・稼働中", mcp_restart:"接続済み: 読み込むにはチームを再起動してください", mcp_off_b:"オフ", mcp_env:"お使いのコンピューターに次の環境変数を設定してください（このページは値を一切尋ねません）:", mcp_signin:"初回利用時にサービスへサインインします。パスワードはこのページを通りません。", mcp_cand:"未検証: 接続前にソースを確認してください。", mcp_src:"ソース", mcp_ask:"このMCPを接続解除しますか？メンバーは直ちに使えなくなり、次回の起動でチームから外れます。", mcp_err:"実行できませんでした", mcp_fail:"MCP一覧を読み込めませんでした", mcp_down:"チームサーバーに接続できません。チームのセッションが閉じた可能性があります。", mcp_load:"読み込み中…", mcp_empty:"カタログにMCPがありません。", mcp_note:"オフまたは接続解除で呼び出しは直ちに止まります。接続はチームへ追加され、Claude Codeは次回の起動時に読み込みます。メンバーごとのオン/オフはエージェント設定で行えます。", voice_on:"音声: オン", voice_off:"音声: オフ", voice_none:"このブラウザには音声がありません", voice_t:"チームの返信の要点を読み上げる", model_l:"モデル", caps_open:"開いている権限", caps_none:"すべて閉鎖中（読み取りのみ）", mem:"記憶", mem_t:"過去のジョブでチームが学んだこと（results/memory に保存）", more:"もっと見る", less:"閉じる", cfg_down:"ページがチームのサーバーに接続できません。チームのセッションが終了した可能性があります。{team} のショートカットからチームを再起動し、新しいリンクを開いてください。", hint2:"人をクリックして確認", view_t:"表示", cfg_load:"読み込み中…", cfg_fail:"設定を読み込めません。ページを再読み込みし、直らなければチームを最新版に更新してください。", cfg_empty:"このチームフォルダにエージェントが見つかりません。", lang_note:"言語を切り替えました", lang_t:"言語", cfg:"スキルとMCP", cfg_t:"スキルとMCP: Skill の編集・追加・切り替え、MCP の切り替え", cfg_x:"閉じる", cfg_sk:"Skill", cfg_mcp:"このエージェントの MCP", cfg_lock:"必須", cfg_note:"切り替えは次のツール呼び出しから有効です（フックがブロック）。設定はワークスペース(.chat/config.json)に保存され、チーム本体は変更しません。役割外の Skill は追加できません。起動時に事前読み込みされた Skill（`skills:`）は残ります。切り替えは呼び出しを止めるもので、読み込み済みの内容は外せません。", cfg_err:"保存できません", cfg_lead:"リーダーはすべての Skill を使えます。", show:"チャットを表示", hide:"チャットを隠す", chat:"チームチャット", send:"送信", ev:"実際のイベント", you:"社長", lead:"リーダー", ph:"社長、チームへの依頼をどうぞ…", hint:"ドラッグで回転・ホイールで拡大・人をクリック",
+  ja: {mention:"メンバーをメンション（@）", att:"ファイルや画像を添付（チャットにドラッグも可）", att_big:"大きすぎます（1ファイル8MBまで、5ファイルまで）: ", att_rm:"削除", att_dl:"ダウンロード", mcp:"MCP", tl_prev:"ひとつ前へ（過去に戻る）", tl_next:"ひとつ先へ（最後はライブに戻る）", us:"上限", us_t:"Claude の利用上限（プラン）。回復予定", rs:"チーム再起動", rs_ask:"今すぐチームを再起動しますか？ リードのセッションが止まり、最初からやり直します（ページとチャットは残ります）。", rs_ok:"再起動中…", rs_fail:"再起動できませんでした（run-team.sh で動いていますか？）", rs_na:"この環境では未対応です: ターミナルで Ctrl+C を押して再実行してください", tl_live:"ライブ", tl_replay:"リプレイ", tl_back:"ライブに戻る", tl_lbl:"タイムライン: 戻して、チームが以前に行ったことを見る", mcp_next:"次の手順", mcp_st_env:"お使いのコンピューターに設定（チャットには決して送らない）:", mcp_st_restart:"チームを再起動します（停止して run-team.sh を再実行）。接続は保持されるので、読み込むためだけの操作です。", mcp_st_signin:"チームのClaude Codeで /mcp と入力し、このサーバーを選んで、開いたブラウザでサインインします。", mcp_t:"MCP接続", mcp_x:"閉じる", mcp_sub:"用意済みのMCPサーバー。必要なものを接続してください。各サーバーは役割に合うメンバーにだけ渡されます。", mcp_conn:"接続", mcp_disc:"接続解除", mcp_on_l:"オン", mcp_for:"対象", mcp_av:"未接続", mcp_ready:"接続済み・稼働中", mcp_restart:"接続済み: 読み込むにはチームを再起動してください", mcp_off_b:"オフ", mcp_env:"お使いのコンピューターに次の環境変数を設定してください（このページは値を一切尋ねません）:", mcp_signin:"初回利用時にサービスへサインインします。パスワードはこのページを通りません。", mcp_cand:"未検証: 接続前にソースを確認してください。", mcp_src:"ソース", mcp_ask:"このMCPを接続解除しますか？メンバーは直ちに使えなくなり、次回の起動でチームから外れます。", mcp_err:"実行できませんでした", mcp_fail:"MCP一覧を読み込めませんでした", mcp_down:"チームサーバーに接続できません。チームのセッションが閉じた可能性があります。", mcp_load:"読み込み中…", mcp_empty:"カタログにMCPがありません。", mcp_note:"オフまたは接続解除で呼び出しは直ちに止まります。接続はチームへ追加され、Claude Codeは次回の起動時に読み込みます。メンバーごとのオン/オフはエージェント設定で行えます。", voice_on:"音声: オン", voice_off:"音声: オフ", voice_none:"このブラウザには音声がありません", voice_t:"チームの返信の要点を読み上げる", model_l:"モデル", caps_open:"開いている権限", caps_none:"すべて閉鎖中（読み取りのみ）", mem:"記憶", mem_t:"過去のジョブでチームが学んだこと（results/memory に保存）", more:"もっと見る", less:"閉じる", cfg_down:"ページがチームのサーバーに接続できません。チームのセッションが終了した可能性があります。{team} のショートカットからチームを再起動し、新しいリンクを開いてください。", hint2:"人をクリックして確認", view_t:"表示", cfg_load:"読み込み中…", cfg_fail:"設定を読み込めません。ページを再読み込みし、直らなければチームを最新版に更新してください。", cfg_empty:"このチームフォルダにエージェントが見つかりません。", lang_note:"言語を切り替えました", lang_t:"言語", cfg:"スキルとMCP", cfg_t:"スキルとMCP: Skill の編集・追加・切り替え、MCP の切り替え", cfg_x:"閉じる", cfg_sk:"Skill", cfg_mcp:"このエージェントの MCP", cfg_lock:"必須", cfg_note:"切り替えは次のツール呼び出しから有効です（フックがブロック）。設定はワークスペース(.chat/config.json)に保存され、チーム本体は変更しません。役割外の Skill は追加できません。起動時に事前読み込みされた Skill（`skills:`）は残ります。切り替えは呼び出しを止めるもので、読み込み済みの内容は外せません。", cfg_err:"保存できません", cfg_lead:"リーダーはすべての Skill を使えます。", show:"チャットを表示", hide:"チャットを隠す", chat:"チームチャット", send:"送信", ev:"実際のイベント", you:"社長", lead:"リーダー", ph:"社長、チームへの依頼をどうぞ…", hint:"ドラッグで回転・ホイールで拡大・人をクリック",
        sub:"Team Builder", idle:"待機中（直近20秒に動きなし）", work:"作業中", none:"イベントなし", ev_n:"件", live:"チームの活動", msgs:"件"}
 };
 const LN = {vi: "Tiếng Việt", en: "English", ja: "日本語"};
@@ -262,10 +296,10 @@ function sphere(cx, cy, cz, r, color){ const p = project([cx, cy, cz]); if (p.z 
   g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, R, 0, 6.2832); g.fill(); }}); }
 /* Name labels and speech bubbles are collected each frame and laid out together (flushTags), so they never sit on top of each other. */
 let tags = [];
-function label(text, x, y, z, color, big, work, sub){ const p = project([x, y, z]); if (p.z < .3) return; tags.push({kind: "label", text, sub, x: p.x, y: p.y, color, big, work, size: Math.max(10, Math.min(14, 12.5 * p.k / 38))}); }
+function label(text, x, y, z, color, big, work, sub, hover){ const p = project([x, y, z]); if (p.z < .3 || p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > H + 30) return; tags.push({kind: "label", text, sub, hover, x: Math.round(p.x), y: Math.round(p.y), color, big, work, size: Math.max(10, Math.min(14, 12.5 * p.k / 38))}); }
 function memberTalk(){ const now = view == null ? Date.now() : view, seenWho = {}, out = [];
   for (let i = chat.length - 1; i >= 0; i--){ const m = chat[i]; if (m.from !== "member" || seenWho[m.who] || !POS[m.who] || now - m.t > 25000 || m.t > now) continue; seenWho[m.who] = 1; out.push(m); } return out; }
-function bubble(text, x, y, z){ const p = project([x, y, z]); if (p.z < .3) return; tags.push({kind: "bubble", text, x: p.x, y: p.y}); }
+function bubble(text, x, y, z){ const p = project([x, y, z]); if (p.z < .3) return; tags.push({kind: "bubble", text, x: Math.round(p.x), y: Math.round(p.y)}); }
 function measureTag(t){ if (t.kind === "label"){ g.font = (t.big ? 700 : 600) + " " + t.size + "px system-ui"; t.w = g.measureText(t.text).width + 26; t.h = 21; if (t.sub){ g.font = "500 " + Math.max(9, t.size - 2.5) + "px system-ui"; t.w = Math.max(t.w, g.measureText(t.sub).width + 26); t.h = 21 + Math.max(9, t.size - 2.5) + 5; } t.top = t.y - 10.5; }
   else { g.font = "12px system-ui"; const maxw = Math.max(110, Math.min(180, W * .26)), words = t.text.slice(0, 90).split(" "), lines = []; let cur = "";
     for (const w of words){ const tryl = cur ? cur + " " + w : w; if (g.measureText(tryl).width <= maxw - 18 || !cur) cur = tryl; else { lines.push(cur); cur = w; } } if (cur) lines.push(cur);
@@ -273,13 +307,12 @@ function measureTag(t){ if (t.kind === "label"){ g.font = (t.big ? 700 : 600) + 
     t.lines = t.lines.map(l => { while (g.measureText(l).width > maxw - 18 && l.length > 3) l = l.slice(0, -2) + "…"; return l; });
     t.w = Math.min(maxw, Math.max(...t.lines.map(l => g.measureText(l).width)) + 18); t.h = 10 + t.lines.length * 15; t.top = t.y - t.h; } t.left = t.x - t.w / 2; }
 function layoutTags(list){
-  list.forEach(measureTag); const placed = [], gap = 3, hit = (a, b) => a.left < b.left + b.w + gap && b.left < a.left + a.w + gap && a.top < b.top + b.h + gap && b.top < a.top + a.h + gap;
-  // bubbles first (they carry the message), then labels from the front of the room to the back; each takes the nearest free spot: where it is, then up/down/sideways
-  const order = [...list.filter(t => t.kind === "bubble"), ...list.filter(t => t.kind !== "bubble").sort((a, b) => b.y - a.y)];
-  for (const t of order){ const x0 = t.left, y0 = t.top; let best = null;
-    for (const [dx, dy] of [[0, 0], [0, -1], [0, 1], [0, -2], [0, 2], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1], [0, -3], [0, 3], [2, 0], [-2, 0], [0, -4], [0, 4]]){
-      t.left = x0 + dx * (t.w * .55 + gap); t.top = y0 + dy * (t.h + gap); if (!placed.some(o => hit(t, o))){ best = [t.left, t.top]; break; } }
-    if (!best){ t.left = x0; t.top = y0; } t.left = Math.max(6, Math.min(t.left, W - 6 - t.w)); placed.push(t); }      // and never past the edge of the stage
+  list.forEach(measureTag); const gap = 4, hit = (a, b) => a.left < b.left + b.w + gap && b.left < a.left + a.w + gap && a.top < b.top + b.h + gap && b.top < a.top + a.h + gap;
+  // Name chips never move: they stay where their person is, so they cannot jump while the camera turns. Only speech bubbles avoid each other, by stacking upward in a fixed order.
+  for (const t of list) if (t.kind !== "bubble") t.left = Math.round(Math.max(6, Math.min(t.left, W - 6 - t.w)));
+  const placed = [];
+  for (const t of list.filter(t => t.kind === "bubble").sort((a, b) => a.x - b.x || a.y - b.y)){ t.left = Math.round(Math.max(6, Math.min(t.left, W - 6 - t.w)));
+    for (let n = 0; n < 8; n++){ const o = placed.find(o => hit(t, o)); if (!o) break; t.top = o.top - t.h - gap; } placed.push(t); }
 }
 function drawTag(t){
   if (t.kind === "label"){ g.font = (t.big ? 700 : 600) + " " + t.size + "px system-ui"; const cy = t.top + t.h / 2;
@@ -292,7 +325,7 @@ function drawTag(t){
     const tx = Math.max(t.left + 12, Math.min(t.left + t.w - 12, px)); g.beginPath(); g.moveTo(tx - 5, t.top + t.h); g.lineTo(tx + 5, t.top + t.h); g.lineTo(px, t.top + t.h + 7); g.fill(); g.restore();
     g.fillStyle = "#1f2937"; g.textAlign = "center"; g.textBaseline = "middle"; t.lines.forEach((l, i) => g.fillText(l, t.left + t.w / 2, t.top + 5 + 7.5 + i * 15)); }
 }
-function flushTags(){ layoutTags(tags); tags.forEach(drawTag); tags = []; }
+function flushTags(){ layoutTags(tags); tags.sort((a, b) => (a.hover ? 1 : 0) - (b.hover ? 1 : 0)); tags.forEach(drawTag); tags = []; }
 function shadow(cx, cz, sx, sz, a){ bgPoly([[cx - sx / 2, .01, cz - sz / 2], [cx + sx / 2, .01, cz - sz / 2], [cx + sx / 2, .01, cz + sz / 2], [cx - sx / 2, .01, cz + sz / 2]], "#000000", 1, a); }
 
 /* ---------- the office: room, furniture, people ---------- */
@@ -300,6 +333,7 @@ const RX = 10, ZB = 9, ZF = -7, WH = 4.4;
 const BR = {x0: 5.6, x1: RX, z0: 4.4, z1: ZB, door: 1.1};   // the Boss's private glass office, back-right corner
 const TX0 = -9.2, TX1 = 4.8, TCX = -2.3;                      // the team area (left of the Boss office), TCX = its centre line
 const POS = {}, USER = {id: "user", c: "#38bdf8", x: 7.7, z: 5.4, n: {en: "Boss", vi: "Sếp tổng", ja: "社長"}};
+const BOSS = {id: "user", c: USER.c, n: USER.n, gender: "male"};      // the Boss as a person (the roster adds age, outfit, height and build)
 // the Boss sits in his own glass office (back-right). The team faces the back wall in up to three rows of four: the HEAD table nearest the Boss office (the Lead and the dispatcher, back row), then the rows in front of it. Seats come from the roster (rank 0 = back row); without usable seats the page lays the team out itself
 const ROWZ = [2.6, -1.3, -5.1];                                                  // z of the back, middle and front rows
 const BACKX = [TCX - 3.9, TCX - 1.5, TCX + .9, TCX + 5.7], SEATS = [TCX - 6.0, TCX - 2.0, TCX + 2.0, TCX + 6.0];
@@ -320,12 +354,13 @@ function applyRoster(resp){
   let mem = cast.filter(e => e.kind !== "boss" && e.kind !== "lead"); const lead = cast.find(e => e.kind === "lead") || {id: "lead", kind: "lead", colour: "#ffd166", names: {en: "Lead", vi: "Lead", ja: "リーダー"}, titles: {en: "Lead", vi: "Lead", ja: "リーダー"}};
   if (mem.length > TEAM_MAX - 1){ const keep = new Set(mem.filter(e => e.kind === "dispatcher" || e.kind === "research").map(e => e.id)); let room = TEAM_MAX - 1 - keep.size; mem = mem.filter(e => keep.has(e.id) || room-- > 0); console.warn("roster: more than " + TEAM_MAX + " people, the page shows the first " + TEAM_MAX); }
   const list = [lead].concat(mem), plan = seatPlan(list);
-  ROLES = list.map(e => { const n = {}; for (const l of LANGS){ const t = ttl(e, l); n[l] = nm(e, l) + (t ? " · " + t : ""); } return {id: e.id, kind: e.kind, c: /^#[0-9a-f]{6}$/i.test(e.colour || "") ? e.colour : "#94a3b8", n, gender: e.gender || ""}; });
+  ROLES = list.map(e => { const n = {}; for (const l of LANGS){ const t = ttl(e, l); n[l] = nm(e, l) + (t ? " · " + t : ""); } return {id: e.id, kind: e.kind, c: /^#[0-9a-f]{6}$/i.test(e.colour || "") ? e.colour : "#94a3b8", n, gender: e.gender || "", age: e.age, traits: e.traits, outfit: /^#[0-9a-f]{6}$/i.test(e.outfit || "") ? e.outfit : "", height: e.height, build: e.build}; });
   for (const k in POS) delete POS[k];
   const rowsUsed = Math.max(...plan.map(p => p.row)) + 1;
   list.forEach((e, i) => { POS[e.id] = {x: (plan[i].row === 0 ? BACKX : SEATS)[plan[i].col], z: ROWZ[plan[i].row]}; });
   ZONES = []; for (let r = rowsUsed - 1; r >= 0; r--) ZONES.push(ROWMAT[r]);
-  if (boss){ for (const l of LANGS) USER.n[l] = nm(boss, l); if (/^#[0-9a-f]{6}$/i.test(boss.colour || "")) USER.c = boss.colour; }
+  if (boss){ for (const l of LANGS) USER.n[l] = nm(boss, l); if (/^#[0-9a-f]{6}$/i.test(boss.colour || "")) USER.c = boss.colour;
+    Object.assign(BOSS, {c: USER.c, gender: boss.gender || "male", age: boss.age, traits: boss.traits, outfit: /^#[0-9a-f]{6}$/i.test(boss.outfit || "") ? boss.outfit : "", height: boss.height, build: boss.build}); }
   for (const l of LANGS){ const hon = l === "vi" ? (lead.gender === "female" ? "Chị " : lead.gender === "male" ? "Anh " : "") : ""; T[l].lead = hon + nm(lead, l); T[l].you = USER.n[l]; }
 }
 const SKIN = ["#f1c9a5", "#e0ac84", "#c68b62", "#f5d5b8", "#d9a37a", "#b87a52", "#f0c8a0", "#e3b08a"], HAIR = ["#2b2118", "#5a3825", "#1c1c1f", "#8a5a2b", "#3a2a1f", "#6b4a2f", "#17120f", "#a56b3a"];
@@ -400,11 +435,141 @@ function bossRoom(){
   label({vi: "Phòng sếp", en: "Boss office", ja: "社長室"}[lang] || "Boss office", x0, 3.2, z0 + 2.2, USER.c, true, false);
   box(USER.x, 0, USER.z + 2.2, 2.4, .02, 1.6, "#a9b8d3");   // rug in front of the Boss desk
 }
+/* ---------- people: a small skeleton (pelvis, spine, neck, shoulders, elbows, hips, knees) posed with two-bone IK and drawn as capsules.
+   Everything is a continuous function of time (no snapping): they type, breathe, blink, glance around, gesture when they speak, stretch, and now and then
+   stand up and walk to the water cooler with a real gait (feet planted while they carry weight, arms swinging against the legs), then sit down again. ---------- */
+const v3 = {add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len: a => Math.hypot(a[0], a[1], a[2]), mix: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]};
+v3.norm = a => { const l = v3.len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const sstep = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+const damp = (cur, to, rate, dt) => cur + (to - cur) * (1 - Math.exp(-rate * dt));
+const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const angDiff = (a, b) => { let d = (b - a) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return d; };
+function ik2(root, target, l1, l2, pole){      // elbow / knee position for a two-bone limb reaching `target`; the bend points toward `pole`
+  const d = v3.sub(target, root); let dist = v3.len(d); const dir = dist > 1e-6 ? v3.mul(d, 1 / dist) : [0, -1, 0];
+  dist = clampN(dist, Math.abs(l1 - l2) + .02, l1 + l2 - .004);
+  const a = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  let p = v3.sub(pole, v3.mul(dir, v3.dot(pole, dir))); if (v3.len(p) < 1e-4) p = [0, 0, 1]; p = v3.norm(p);
+  return [v3.add(v3.add(root, v3.mul(dir, a)), v3.mul(p, h)), v3.add(root, v3.mul(dir, dist))]; }
+const PANTS = ["#2f3a4f", "#3d3a36", "#27323f", "#4a4036", "#2c2f3a"];
+function lookOf(r, i){ const f = r.gender === "female", sc = (r.height || (f ? 160 : 172) + ((i * 5) % 7 - 3)) / 172, b = clampN(r.build || 1, .7, 1.45), age = r.age || 30;
+  return {f, sc, b, bw: Math.pow(b, .9), shirt: r.outfit || r.c || "#64748b", pants: PANTS[i % PANTS.length], skin: SKIN[i % 8], hair: age >= 52 ? "#c5c8cf" : HAIR[(i * 3 + 1) % 8]}; }
+function capsule(a, b, r, col, bias){ const p = project(a), q = project(b); if (p.z < .3 || q.z < .3) return; const w = Math.max(1.5, r * (p.k + q.k));
+  items.push({z: (p.z + q.z) / 2 - (bias || 0), draw(){ g.lineCap = "round"; g.strokeStyle = "rgba(15,23,42,.4)"; g.lineWidth = w + 1.8; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
+    g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
+    g.strokeStyle = "rgba(255,255,255,.16)"; g.lineWidth = w * .3; g.beginPath(); g.moveTo(p.x - w * .18, p.y - w * .18); g.lineTo(q.x - w * .18, q.y - w * .18); g.stroke(); }}); }
+function ball(c, r, col, bias){ const p = project(c); if (p.z < .3) return; const R = Math.max(1, r * p.k);
+  items.push({z: p.z - (bias || 0), draw(){ const gr = g.createRadialGradient(p.x - R * .35, p.y - R * .35, R * .1, p.x, p.y, R); gr.addColorStop(0, shade(col, 1.12)); gr.addColorStop(1, shade(col, .72));
+    g.fillStyle = gr; g.strokeStyle = "rgba(15,23,42,.35)"; g.lineWidth = 1.2; g.beginPath(); g.arc(p.x, p.y, R, 0, 6.2832); g.fill(); g.stroke(); }}); }
+function headItem(c, rad, lk, hf, Rh, hu, blink, talk){
+  const p = project(c); if (p.z < .3) return; const R = rad * p.k, cp = camPos(), to = v3.norm([cp.x - c[0], 0, cp.z - c[2]]), facing = hf[0] * to[0] + hf[2] * to[2];
+  const at = (a, b, d) => project(v3.add(v3.add(v3.add(c, v3.mul(hf, rad * a)), v3.mul(Rh, rad * b)), v3.mul(hu, rad * d)));
+  items.push({z: p.z - .05, draw(){
+    g.save(); g.beginPath(); g.arc(p.x, p.y, R, 0, 6.2832); g.clip();
+    const gr = g.createRadialGradient(p.x - R * .35, p.y - R * .35, R * .1, p.x, p.y, R); gr.addColorStop(0, shade(lk.skin, 1.1)); gr.addColorStop(1, shade(lk.skin, .8)); g.fillStyle = gr; g.fillRect(p.x - R, p.y - R, R * 2, R * 2);
+    g.fillStyle = lk.hair;
+    const top = at(-.1, 0, .62); g.beginPath(); g.ellipse(top.x, top.y - R * .02, R * 1.02, R * (lk.f ? .66 : .56), 0, 0, 6.2832); g.fill();            // the crown
+    const bk = clampN((.4 - facing) / .6, 0, 1); if (bk > 0){ const back = at(-.55, 0, .05); g.beginPath(); g.arc(back.x, back.y, R * (.25 + .82 * bk), 0, 6.2832); g.fill(); }   // the back of the head, more of it the more it turns away
+    if (facing > -.05){ const fr = at(.7, 0, .5); g.beginPath(); g.ellipse(fr.x, fr.y - R * .08, R * .92, R * .3, 0, Math.PI, 6.2832); g.fill(); }                          // the fringe
+    g.restore(); g.strokeStyle = "rgba(15,23,42,.4)"; g.lineWidth = 1.2; g.beginPath(); g.arc(p.x, p.y, R, 0, 6.2832); g.stroke();
+    if (facing > .12){ g.globalAlpha = Math.min(1, (facing - .12) * 4); g.fillStyle = "#1f2937";
+      for (const sd of [-1, 1]){ const e = at(.9, sd * .38, .02); g.beginPath(); g.ellipse(e.x, e.y, R * .09, R * .115 * (1 - blink * .92), 0, 0, 6.2832); g.fill(); }
+      const m = at(.95, 0, -.4); g.strokeStyle = "#7c3f3f"; g.lineWidth = Math.max(1, R * .07); g.beginPath();
+      if (talk > .3){ g.ellipse(m.x, m.y, R * .13, R * (.04 + .05 * Math.abs(Math.sin(s_now * 9))), 0, 0, 6.2832); g.fillStyle = "#7c3f3f"; g.fill(); } else { g.arc(m.x, m.y - R * .06, R * .15, .25, Math.PI - .25); g.stroke(); }
+      g.globalAlpha = 1; } }}); }
+let s_now = 0;
+const FIG = {}, LANE = -8.0, COOLER = {x: -6.45, z: 7.45};
+function tripPath(px, pz){ const az = pz - 1.15, P = [[px, pz - .5], [px, az], [LANE, az], [LANE, 4.8], [-6.6, 5.0], [COOLER.x, COOLER.z]], cum = [0];
+  for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return {P, cum}; }
+function pathAt(F, d){ const C = F.cum, P = F.P; d = clampN(d, 0, C[C.length - 1]); let i = 1; while (i < C.length - 1 && C[i] < d) i++;
+  const u = (d - C[i - 1]) / ((C[i] - C[i - 1]) || 1), a = P[i - 1], b = P[i]; return {x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, hx: b[0] - a[0], hz: b[1] - a[1]}; }
+function speaking(id){ const now = view == null ? Date.now() : view;
+  for (let i = chat.length - 1; i >= 0; i--){ const m = chat[i]; if (m.system || m.t > now) continue; if (now - m.t > 6000) return false;
+    if (id === "user" ? m.from === "user" : id === "lead" ? m.from === "lead" : (m.from === "member" && m.who === id)) return true; }
+  return false; }
+function figPos(id, seat){ const F = FIG[id]; return F && F.mode !== "sit" && F.P ? {x: F.x, z: F.z, walking: true} : {x: seat.x, z: seat.z, walking: false}; }
+function figure(r, i, seat, s, dt, o){
+  const id = r.id, st = status[id], work = !!(st && st.work), lk = lookOf(r, i), sc = lk.sc, f_ = lk.f, bw = lk.bw, D = {thigh: .45 * sc, shin: .44 * sc, low: .2 * sc, up: .33 * sc, neck: .1 * sc, head: .108 * sc * (f_ ? .96 : 1),
+    uarm: .31 * sc, farm: .28 * sc, sw: (f_ ? .165 : .195) * sc * (.85 + .15 * lk.b), hw: (f_ ? .098 : .088) * sc * (.8 + .2 * lk.b), ank: .07 * sc};
+  const F = FIG[id] || (FIG[id] = {mode: "sit", rise: 0, d: 0, v: 0, psi: 0, phase: 0, n: 0, next: s + 20 + hs(i * 13.7) * 60, t0: 0, workW: work ? 1 : 0, talkW: 0, x: seat.x, z: seat.z, cup: 0, look: 0, P: null, cum: null});
+  const talking = speaking(id), calm = !work && !talking, live = !!o.trips && view == null;
+  const busy = Object.keys(FIG).some(k => k !== id && FIG[k].mode !== "sit");
+  const Sc = 1.27 * sc, vmax = 1.3 * sc, L = F.cum ? F.cum[F.cum.length - 1] : 0;
+  const move = dir => { const tgt = dir > 0 ? L : 0, rem = Math.abs(tgt - F.d), p = pathAt(F, F.d), hd = Math.atan2(p.hx * dir, p.hz * dir), err = Math.abs(angDiff(F.psi, hd));
+    const vt = Math.min(vmax, Math.sqrt(2 * 1.3 * rem)) * Math.max(.2, Math.cos(Math.min(err, 1.4))); F.v += clampN(vt - F.v, -2.4 * dt, 1.3 * dt);
+    if (rem < .015 && F.v < .06) F.v = 0; F.d = clampN(F.d + dir * F.v * dt, 0, L); F.psi += clampN(angDiff(F.psi, hd) * 7 * dt, -4.2 * dt, 4.2 * dt); F.phase = (F.phase + F.v * dt / Sc) % 1; return rem < .03 && F.v < .08; };
+  if (!live){ if (F.mode !== "sit"){ F.mode = "settle"; } }
+  if (F.mode === "sit" && live && calm && s > F.next && !busy){ const t = tripPath(seat.x, seat.z); Object.assign(F, {P: t.P, cum: t.cum, d: 0, v: 0, psi: 0, rise: 0, mode: "rise"}); }
+  if (F.mode === "rise"){ if (!calm) F.mode = "settle"; else { F.rise = Math.min(1, F.rise + dt / 1.3); if (F.rise >= 1) F.mode = "go"; } }
+  else if (F.mode === "go"){ if (move(1)){ F.mode = "drink"; F.t0 = s; F.cup = 1; } else if (!calm) F.mode = "back"; }
+  else if (F.mode === "drink"){ F.v = 0; F.psi += clampN(angDiff(F.psi, 0) * 5 * dt, -3 * dt, 3 * dt); if (s - F.t0 > 5.6 || !calm) F.mode = "back"; }
+  else if (F.mode === "back"){ if (move(-1)) F.mode = "settle"; }
+  else if (F.mode === "settle"){ F.v = damp(F.v, 0, 6, dt); F.psi += clampN(angDiff(F.psi, 0) * 6 * dt, -4 * dt, 4 * dt); if (Math.abs(angDiff(F.psi, 0)) < .5 && F.v < .05) F.rise = Math.max(0, F.rise - dt / 1.4);
+    if (F.rise <= 0){ F.mode = "sit"; F.psi = 0; F.cup = 0; F.n++; F.next = s + 70 + hs(i * 7.3 + F.n * 3.1) * 90; } }
+  if (F.mode === "sit"){ F.rise = 0; F.v = 0; F.psi = 0; }
+  if (F.P){ const p = pathAt(F, F.d); F.x = p.x; F.z = p.z; } else { F.x = seat.x; F.z = seat.z; }
+  F.workW = damp(F.workW, work ? 1 : 0, 3.2, dt); F.talkW = damp(F.talkW, talking ? 1 : 0, 4, dt); F.cupW = damp(F.cupW || 0, F.cup, 5, dt);
+  const E = sstep(F.rise), amp = sstep(F.v / .45), ph = F.phase, psi = F.psi, fw = [Math.sin(psi), 0, Math.cos(psi)], Rt = [Math.cos(psi), 0, -Math.sin(psi)], G = {x: F.x, z: F.z};
+  // pelvis
+  const breath = Math.sin(s * 1.7 + i) * .004 * sc, tt = (s + i * 17.3) % 52, stW = F.mode === "sit" && calm ? sstep(tt / .9) * sstep((4.2 - tt) / .9) : 0;
+  const sitPel = [seat.x, .51 + .09 * sc, seat.z + .02], H0 = D.ank + (D.thigh + D.shin) * .985, bob = .02 * sc * amp * (1 - Math.cos(12.566 * (ph - .3))) / 2, sway = .03 * sc * amp * Math.sin(6.2832 * ph);
+  const standPel = [G.x - Rt[0] * sway, H0 - bob + breath, G.z - Rt[2] * sway];
+  let pel = v3.mix(sitPel, standPel, E); pel[1] += .07 * sc * Math.sin(3.1416 * E);
+  // spine: forward lean (positive) while typing and standing up, back while relaxed or stretching
+  const seatedLean = (-.1 + .27 * F.workW) - .22 * stW + .015 * Math.sin(s * .9 + i), lean = seatedLean + (.055 * amp - seatedLean) * E + .55 * Math.sin(3.1416 * E) * (1 - amp);
+  const tw = -.13 * amp * Math.sin(6.2832 * ph), l1 = lean * .5;
+  const up1 = [fw[0] * Math.sin(l1), Math.cos(l1), fw[2] * Math.sin(l1)], c1 = v3.add(pel, v3.mul(up1, D.low)), up2 = [fw[0] * Math.sin(lean), Math.cos(lean), fw[2] * Math.sin(lean)];
+  const nb = v3.add(c1, v3.mul(up2, D.up)), pc = psi + tw, Rc = [Math.cos(pc), 0, -Math.sin(pc)], shC = v3.sub(nb, v3.mul(up2, .045 * sc));
+  const sh = {[-1]: v3.sub(shC, v3.mul(Rc, D.sw)), [1]: v3.add(shC, v3.mul(Rc, D.sw))};
+  // head: looks at the screen while working, glances around when relaxed, nods when speaking
+  const look = F.workW < .5 ? .25 * Math.sin(s * .31 + i) + .13 * Math.sin(s * .83 + i * 2) : .05 * Math.sin(s * .9 + i), drinkU = F.mode === "drink" ? s - F.t0 : 0, lift = sstep((drinkU - 1.3) / .8) * (1 - sstep((drinkU - 4.3) / .8));
+  const hyaw = psi - tw * .6 + look * (1 - .7 * E), hpit = .12 * F.workW * (1 - E) - .05 * Math.sin(s * .6 + i) - .3 * stW - .28 * lift + .06 * Math.sin(s * 5.2) * F.talkW + .06 * amp;
+  const hf = [Math.sin(hyaw) * Math.cos(hpit), -Math.sin(hpit), Math.cos(hyaw) * Math.cos(hpit)], hu = [Math.sin(hyaw) * Math.sin(hpit), Math.cos(hpit), Math.cos(hyaw) * Math.sin(hpit)], Rh = [Math.cos(hyaw), 0, -Math.sin(hyaw)];
+  const headC = v3.add(nb, v3.mul(v3.norm(v3.mix(up2, hu, .6)), D.neck + D.head * .85));
+  // arms
+  const arm = side => {
+    const key = [seat.x + side * .13 * sc, .79, seat.z + .58], jit = F.workW * .008 * (.5 + .5 * Math.sin(s * 1.7 + i)), ty = Math.sin(s * 17 + side * 2.1) * jit + Math.sin(s * 29 + side) * jit * .6;
+    key[1] += ty * .6; key[2] += ty;
+    const rest = side > 0 ? [seat.x + .4, .785 + Math.sin(s * .6) * .003, seat.z + .66 + Math.sin(s * .4 + i) * .02] : [seat.x - .27, .775, seat.z + .55];
+    let sitT = v3.mix(rest, key, F.workW);
+    const up = v3.add(shC, [Rc[0] * side * .12 * sc, .6 * sc, Rc[2] * side * .12 * sc]); sitT = v3.mix(sitT, up, stW);
+    const swing = .3 * sc * amp * Math.cos(6.2832 * ph) * side, lift_ = .035 * sc * amp * Math.max(0, Math.cos(6.2832 * ph) * side);
+    const stand = v3.add(v3.add(sh[side], [Rc[0] * side * .05 * sc, -.5 * sc + lift_, Rc[2] * side * .05 * sc]), v3.mul(fw, swing));
+    let t = v3.mix(sitT, stand, E);
+    if (side > 0 && F.talkW > .01){ const gest = v3.add(v3.add(v3.add(sh[1], v3.mul(fw, .3 * sc)), [0, -.12 * sc + .07 * sc * Math.sin(s * 4.3), 0]), v3.mul(Rc, .12 * sc * Math.sin(s * 2.7))); t = v3.mix(t, gest, F.talkW * (1 - E * .6)); }
+    if (side > 0 && F.cupW > .01){ const hold = v3.add(v3.add(sh[1], v3.mul(fw, .3 * sc)), [0, -.3 * sc, 0]), mouth = v3.sub(v3.add(headC, v3.mul(hf, D.head * 1.05)), [0, .07 * sc, 0]); t = v3.mix(t, v3.mix(hold, mouth, lift), F.cupW); }
+    const pole = v3.add(v3.add([0, -1, 0], v3.mul(Rc, side * .8)), v3.mul(fw, -.3));
+    const [el, wr] = ik2(sh[side], t, D.uarm, D.farm, pole); return {sh: sh[side], el, wr}; };
+  const A = {[-1]: arm(-1), [1]: arm(1)};
+  // legs
+  const hips = {[-1]: v3.sub(pel, v3.mul(Rt, D.hw)), [1]: v3.add(pel, v3.mul(Rt, D.hw))};
+  const foot = side => { const sitF = [seat.x + side * .15 * sc * Math.sqrt(bw), D.ank, seat.z + .34 * sc], p = (ph + (side > 0 ? .5 : 0)) % 1, Ax = .38 * sc * amp, ss = .6; let fwd, lf = 0;
+    if (p < ss) fwd = Ax - 2 * Ax * (p / ss); else { const u = (p - ss) / (1 - ss); fwd = -Ax + 2 * Ax * (.5 - .5 * Math.cos(3.1416 * u)); lf = Math.sin(3.1416 * u) * .1 * sc * amp; }
+    const stF = [G.x + Rt[0] * side * .1 * sc + fw[0] * fwd, D.ank + lf, G.z + Rt[2] * side * .1 * sc + fw[2] * fwd]; return v3.mix(sitF, stF, E); };
+  const Lg = {};
+  for (const side of [-1, 1]){ const ft = foot(side), [kn, an] = ik2(hips[side], ft, D.thigh, D.shin, v3.add(fw, v3.mul(Rt, side * .12))); Lg[side] = {hip: hips[side], kn, an}; }
+  // ---- draw (the painter's algorithm sorts the parts by depth) ----
+  const rT = .15 * sc * bw * (f_ ? .93 : 1), rP = .115 * sc * bw * (f_ ? 1.1 : 1);
+  for (const side of [-1, 1]){ const l = Lg[side], heel = v3.sub(l.an, v3.add(v3.mul(fw, .045 * sc), [0, .035 * sc, 0])), toe = v3.add(v3.add(l.an, v3.mul(fw, .2 * sc)), [0, -.04 * sc, 0]);
+    capsule(heel, toe, .05 * sc * Math.sqrt(bw), "#1f2937"); capsule(l.kn, l.an, .058 * sc * Math.pow(bw, .8), lk.pants); capsule(l.hip, l.kn, .088 * sc * bw, lk.pants); }
+  capsule(Lg[-1].hip, Lg[1].hip, rP, lk.pants, -.03);
+  capsule(pel, c1, rP * .98, lk.shirt, -.02); capsule(c1, v3.sub(nb, v3.mul(up2, .03 * sc)), rT, lk.shirt, -.03);
+  if (lk.b > 1.12) capsule(v3.add(pel, v3.mul(up1, D.low * .6)), v3.add(v3.add(pel, v3.mul(up1, D.low * .6)), v3.mul(fw, .06 * sc * (lk.b - 1))), rT * .9, lk.shirt, -.01);
+  capsule(sh[-1], sh[1], .065 * sc * Math.sqrt(bw), lk.shirt, -.01);
+  for (const side of [-1, 1]){ const a = A[side]; capsule(a.sh, a.el, .055 * sc * Math.pow(bw, .8), lk.shirt); capsule(a.el, a.wr, .044 * sc * Math.pow(bw, .7), lk.skin); ball(a.wr, .04 * sc * Math.pow(bw, .6), lk.skin, .02); }
+  if (F.cupW > .05){ const w = A[1].wr; ball(v3.add(w, [0, .035 * sc, 0]), .04 * sc, "#f8fafc", .05); }
+  capsule(nb, v3.sub(headC, v3.mul(hu, D.head * .75)), .04 * sc * Math.sqrt(bw), lk.skin, .02);
+  if (f_){ const cpos = camPos(), toC = v3.norm([cpos.x - headC[0], 0, cpos.z - headC[2]]), facingC = hf[0] * toC[0] + hf[2] * toC[2];
+    capsule(v3.add(v3.sub(headC, v3.mul(hf, D.head * .55)), [0, -.02 * sc, 0]), v3.add(v3.sub(nb, v3.mul(hf, .06 * sc)), [0, -.12 * sc, 0]), .075 * sc, lk.hair, facingC > 0 ? -.12 : .12); }
+  headItem(headC, D.head, lk, hf, Rh, hu, sstep(Math.sin(s * 1.5 + i * 2.3) * 12 - 10.8), F.talkW);
+  const walking = F.mode !== "sit", anchorY = (1.4 + .3 * E) * sc + .3;
+  return {x: seat.x + (G.x - seat.x) * E, z: seat.z + (G.z - seat.z) * E, top: anchorY, head: headC, headTop: headC[1] + D.head, mid: [pel[0], 1.0 * sc, pel[2]], sc, walking, E};
+}
+let hoverId = null, DT = .016, lastFrame = 0; const ANCH = {};
 function workstation(r, i, p, s, o){
   o = o || {};
   const px = p.x, pz = p.z, st = status[r.id] || (status[r.id] = {n: 0, work: false, last: []}), work = st.work, wide = o.wide || 1.7;
-  const bob = Math.sin(s * (work ? 6 : 1.4) + px) * (work ? .018 : .01), sw = work ? 0 : Math.sin(s * .7 + i) * .035;
-  const chair = o.chair || "#3b4a66", shirt = r.c, skin = SKIN[i % 8], hair = HAIR[(i * 3 + 1) % 8];
+  const chair = o.chair || "#3b4a66";
   // desk (light wood) with side panels and a back panel
   box(px - wide / 2 + .05, 0, pz + .95, .06, .72, .75, "#8d6e4c"); box(px + wide / 2 - .05, 0, pz + .95, .06, .72, .75, "#8d6e4c"); box(px, .25, pz + 1.3, wide - .1, .47, .04, "#a98860");
   box(px, .72, pz + .95, wide, .05, .85, "#d2ad82");
@@ -421,17 +586,16 @@ function workstation(r, i, p, s, o){
   }
   // chair (seen from behind), then the person on it
   cyl(px, .02, pz, .3, .04, "#2f3542", 10); cyl(px, .05, pz, .04, .38, "#3b4252", 6); box(px, .42, pz, .56, .09, .52, chair); box(px, .5, pz - .26, .54, .5, .08, chair);
-  box(px + sw, .56 + bob, pz + .1, .5, .62, .3, shirt);
-  for (const side of [-1, 1]){ const dy = work ? Math.sin(s * 16 + side * 2) * .018 : 0; box(px + sw + side * .32, .78 + dy, pz + .42, .11, .11, .55, shirt); sphere(px + side * .22, .8 + dy, pz + .7, .06, skin); }
-  sphere(px + sw, 1.4 + bob, pz + .1, .19, skin); sphere(px + sw, 1.44 + bob, pz + .04, .2, hair);
-  label((r.n[lang] || r.n.en) + (st.n ? " · " + st.n : ""), px, 1.95 + bob, pz, r.c, r.id === "lead", work, modelOf(r.id));
-  if (work) { const q = project([px, 1.62 + bob, pz + .1]); items.push({z: -102, draw(){ g.fillStyle = "#10b981"; for (let k = 0; k < 3; k++){ g.globalAlpha = .3 + .7 * (((s * 3) | 0) % 3 === k); g.beginPath(); g.arc(q.x - 9 + k * 9, q.y - 20, 3, 0, 6.2832); g.fill(); } g.globalAlpha = 1; }}); }
-  st.pick = project([px, 1.0, pz]); st.pickR = .8 * st.pick.k;
+  const A = figure(r, i, p, s, DT, {trips: o.trips !== false && r.id !== "user"}); ANCH[r.id] = A;
+  const hv = hoverId === r.id; label(hv ? (r.n[lang] || r.n.en) : firstName(r), A.x, A.top, A.z, r.c, r.id === "lead", work, hv ? modelOf(r.id) : "", hv);
+  if (A.E > .02) shadow(A.x, A.z, .8, .8, .1 * A.E);
+  if (work) { const q = project([A.head[0], A.headTop + .08, A.head[2]]); items.push({z: -102, draw(){ g.fillStyle = "#10b981"; for (let k = 0; k < 3; k++){ g.globalAlpha = .3 + .7 * (((s * 3) | 0) % 3 === k); g.beginPath(); g.arc(q.x - 9 + k * 9, q.y - 10, 3, 0, 6.2832); g.fill(); } g.globalAlpha = 1; }}); }
+  st.pick = project(A.mid); st.pickR = .62 * st.pick.k * A.sc;
 }
 /* ---------- 2D mode: the same office as a floor plan seen from above (same data, same click-to-inspect) ---------- */
 let mode = "3d";
 try { mode = localStorage.getItem("viewMode") === "2d" ? "2d" : "3d"; } catch (e) {}
-function chip(text, x, y, color, big, work, sub){ tags.push({kind: "label", text, sub, x, y, color, big, work, size: 12.5}); }
+function chip(text, x, y, color, big, work, sub, hover){ tags.push({kind: "label", text, sub, hover, x: Math.round(x), y: Math.round(y), color, big, work, size: 12.5}); }
 function bubble2d(text, x, y){ tags.push({kind: "bubble", text, x, y}); }
 function draw2d(t){
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -462,7 +626,7 @@ function draw2d(t){
   g.font = "700 " + Math.max(10, k * .4) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.fillText({vi: "Phòng sếp", en: "Boss office", ja: "社長室"}[lang] || "Boss office", X(BR.x0 + (BR.x1 - BR.x0) / 2 + .45), Y(BR.z1 - .45));   // the far end of the glass room: the Boss chip and bubble sit near the desk
   // workstations
   const desks = ROLES.filter(r => POS[r.id]).map((r, i) => ({r, i, p: POS[r.id], o: r.kind === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : {wide: 1.7, chair: "#3b4a66"}}));
-  desks.push({r: {id: "user", c: USER.c, n: USER.n}, i: 9, p: USER, o: {wide: 1.5, chair: "#475569", laptop: true}});
+  desks.push({r: BOSS, i: 9, p: USER, o: {wide: 1.5, chair: "#475569", laptop: true}});
   const labels = [];
   for (const d of desks){
     const px = d.p.x, pz = d.p.z, st = status[d.r.id] || (status[d.r.id] = {n: 0, work: false, last: []}), work = st.work, wide = d.o.wide;
@@ -474,11 +638,13 @@ function draw2d(t){
     g.fillStyle = d.o.chair; g.beginPath(); g.arc(X(px), Y(pz), .34 * k, 0, 6.2832); g.fill();
     if (work){ g.strokeStyle = "rgba(16,185,129," + (.35 + .3 * Math.sin(s * 5)) + ")"; g.lineWidth = 3; g.beginPath(); g.arc(X(px), Y(pz), (.62 + .05 * Math.sin(s * 5)) * k, 0, 6.2832); g.stroke(); }
     const bob = work ? Math.sin(s * 14) * .02 : 0;
-    g.fillStyle = d.r.c; g.beginPath(); g.ellipse(X(px), Y(pz + .02 + bob), .3 * k, .2 * k, 0, 0, 6.2832); g.fill();
-    g.fillStyle = SKIN[d.i % 8]; g.beginPath(); g.arc(X(px), Y(pz + .08 + bob), .19 * k, 0, 6.2832); g.fill();
-    g.fillStyle = HAIR[(d.i * 3 + 1) % 8]; g.beginPath(); g.arc(X(px), Y(pz + .02 + bob), .2 * k, 0.25, Math.PI - .25); g.fill();
-    labels.push([(d.r.n[lang] || d.r.n.en) + (st.n ? " · " + st.n : ""), X(px), Y(pz - .75), d.r.c, d.r.id === "lead", work, modelOf(d.r.id)]);
-    st.pick = {x: X(px), y: Y(pz + .3), z: 0}; st.pickR = .75 * k;
+    items = []; bg = []; const A = figure(d.r, d.i, d.p, s, DT, {trips: d.r.id !== "user"}); items = []; bg = [];      // the same people as in 3D (so a walk goes on when you switch views); only their position is used here
+    const lk = lookOf(d.r, d.i), fx = A.x, fz = A.z, ws = lk.sc * Math.sqrt(lk.bw);
+    g.fillStyle = lk.shirt; g.beginPath(); g.ellipse(X(fx), Y(fz + .02 + bob), .3 * k * ws, .2 * k * lk.sc, 0, 0, 6.2832); g.fill();
+    g.fillStyle = lk.skin; g.beginPath(); g.arc(X(fx), Y(fz + .08 + bob), .19 * k * lk.sc, 0, 6.2832); g.fill();
+    g.fillStyle = lk.hair; g.beginPath(); g.arc(X(fx), Y(fz + .02 + bob), .2 * k * lk.sc, 0.25, Math.PI - .25); g.fill();
+    const hv = hoverId === d.r.id; labels.push([hv ? (d.r.n[lang] || d.r.n.en) : firstName(d.r), X(fx), Y(fz - .75), d.r.c, d.r.id === "lead", work, hv ? modelOf(d.r.id) : "", hv]);
+    st.pick = {x: X(fx), y: Y(fz + .3), z: 0}; st.pickR = .75 * k * lk.sc;
   }
   links2d(s, X, Y);
   for (const l of labels) chip(...l);
@@ -523,16 +689,18 @@ function links3d(s){
         envelope(p.x, p.y, Math.max(11, 19 * p.k / 38), l.col, Math.min(1, Math.sin(u * Math.PI) * 2)); } }}); }
 }
 function frame(t){
+  s_now = t / 1000; DT = clampN((t - lastFrame) / 1000, .001, .05); lastFrame = t;
   if (mode === "2d"){ draw2d(t); requestAnimationFrame(frame); return; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#e9eef7"); gr.addColorStop(1, "#d3dcea"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   bg = []; items = []; tags = []; const s = t / 1000;
   room(s); plant(-9.3, -6.2, .9); plant(9.3, -6.2, 1); plant(5.0, 3.6, 1.1); plant(6.2, 8.3, 1); sofa(); cooler(-6.4, 8.3); bossRoom();
   for (const r of ROLES) if (POS[r.id]) workstation(r, ROLES.indexOf(r), POS[r.id], s, r.kind === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : null);
-  workstation({id: "user", c: USER.c, n: USER.n}, 7, USER, s, {laptop: true, wide: 1.5, chair: "#475569"});
-  { const st = status.user = status.user || {n: 0, work: false, last: []}; st.pick = project([USER.x, 1.0, USER.z]); st.pickR = .8 * st.pick.k;
+  workstation(BOSS, 7, USER, s, {laptop: true, wide: 1.5, chair: "#475569", trips: false});
+  { const st = status.user = status.user || {n: 0, work: false, last: []};
     const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
-    if (lm && POS.lead) bubble(fixedText(lm.text).replace(/\s+/g, " "), POS.lead.x, 2.55, POS.lead.z); if (um) bubble(um.text.replace(/\s+/g, " "), USER.x, 2.55, USER.z); for (const m of memberTalk()) bubble(m.text.replace(/\s+/g, " "), POS[m.who].x, 2.55, POS[m.who].z); }
+    const at = (id, q) => { const a = ANCH[id]; return a ? [a.x, a.top + .5, a.z] : [q.x, 2.7, q.z]; };
+    if (lm && POS.lead) bubble(fixedText(lm.text).replace(/\s+/g, " "), ...at("lead", POS.lead)); if (um) bubble(um.text.replace(/\s+/g, " "), ...at("user", USER)); for (const m of memberTalk()) bubble(m.text.replace(/\s+/g, " "), ...at(m.who, POS[m.who])); }
   links3d(s);
   { const p = project([0, 4.05, ZB]); if (p.z > .3 && camPos().z < ZB) items.push({z: 1e4, draw(){ g.font = "700 " + Math.max(12, 22 * p.k / 38) + "px system-ui"; g.fillStyle = "#334155"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DEV FACTORY", p.x, p.y); }}); }
   items.push({z: -200, draw: flushTags});
@@ -541,26 +709,34 @@ function frame(t){
 }
 let drag = null, moved = 0;
 cv.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY}; moved = 0; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener("pointermove", e => { if (!drag || mode === "2d") return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
+function hitAt(e){ const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null;
+  for (const ro of ROLES.concat([BOSS])){ const st = status[ro.id]; if (st && st.pick && Math.hypot(st.pick.x - x, st.pick.y - y) < st.pickR && (!best || st.pick.z < status[best.id].pick.z)) best = ro; } return best; }
+cv.addEventListener("pointerleave", () => { hoverId = null; cv.style.cursor = ""; });
+cv.addEventListener("pointermove", e => { if (!drag){ const h = hitAt(e), id = h ? h.id : null; if (id !== hoverId){ hoverId = id; cv.style.cursor = id ? "pointer" : ""; } return; } if (mode === "2d") return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
   cam.yaw -= dx * .006; cam.pitch = Math.max(.12, Math.min(1.35, cam.pitch + dy * .004)); drag = {x: e.clientX, y: e.clientY}; });
 cv.addEventListener("pointerup", e => { drag = null; if (moved < 5) pick(e); });
 cv.addEventListener("wheel", e => { if (mode === "2d") return; e.preventDefault(); cam.dist = Math.max(8, Math.min(42, cam.dist * (e.deltaY > 0 ? 1.08 : .92))); }, {passive: false});
-function pick(e){ const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null;
-  for (const ro of ROLES.concat([USER])){ const st = status[ro.id]; if (st && st.pick && Math.hypot(st.pick.x - x, st.pick.y - y) < st.pickR && (!best || st.pick.z < status[best.id].pick.z)) best = ro; }
-  picked = best ? best.id : null; card(); }
-function card(){ const c = $("card"); if (!picked){ c.style.display = "none"; return; } const ro = picked === "user" ? USER : ROLES.find(r => r.id === picked), st = status[picked]; if (!ro || (picked !== "user" && !st)){ c.style.display = "none"; return; }
+function pick(e){ const best = hitAt(e); picked = best ? best.id : null; card(); }
+const CG = {en: {male: "Male", female: "Female", yrs: "years old", chr: "Character", tk: "tasks", ms: "messages"}, vi: {male: "Nam", female: "Nữ", yrs: "tuổi", chr: "Tính cách", tk: "task", ms: "tin nhắn"}, ja: {male: "男性", female: "女性", yrs: "歳", chr: "性格", tk: "タスク", ms: "メッセージ"}};
+const msgsOf = id => chat.filter(m => !m.system && (id === "user" ? m.from === "user" : id === "lead" ? m.from === "lead" : m.from === "member" && m.who === id)).length;
+const tasksOf = id => (disp.tasks || {})[id] || 0;
+function cardInfo(ro, ul){ const G = CG[lang] || CG.en, add = t => { if (!t) return; const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); };
+  add([G[ro.gender] || "", ro.age ? ro.age + " " + G.yrs : "", ro.height ? Math.round(ro.height) + " cm" : ""].filter(Boolean).join(" · "));
+  const tr = ro.traits && (ro.traits[lang] || ro.traits.en); if (tr) add(G.chr + ": " + tr);
+  add(msgsOf(ro.id) + " " + G.ms + (ro.id === "user" ? "" : " · " + tasksOf(ro.id) + " " + G.tk)); }
+function card(){ const c = $("card"); if (!picked){ c.style.display = "none"; return; } const ro = picked === "user" ? BOSS : ROLES.find(r => r.id === picked), st = status[picked]; if (!ro || (picked !== "user" && !st)){ c.style.display = "none"; return; }
   if (picked === "user"){ c.style.display = "block"; $("cn").textContent = ro.n[lang] || ro.n.en; $("cn").style.color = ro.c; const mine = chat.filter(m => m.from === "user"); $("cs").textContent = mine.length + " " + L.msgs;
-    const ul = $("cl"); ul.textContent = ""; for (const m of mine.slice(-6).reverse()){ const li = document.createElement("li"); li.textContent = m.text.slice(0, 120); ul.appendChild(li); } return; }
+    const ul = $("cl"); ul.textContent = ""; cardInfo(ro, ul); for (const m of mine.slice(-6).reverse()){ const li = document.createElement("li"); li.textContent = m.text.slice(0, 120); ul.appendChild(li); } return; }
   c.style.display = "block"; $("cn").textContent = ro.n[lang] || ro.n.en; $("cn").style.color = ro.c;
   $("cs").textContent = (st.work ? L.work : L.idle) + " · " + st.n + " " + L.ev_n;
-  const ul = $("cl"); ul.textContent = "";
+  const ul = $("cl"); ul.textContent = ""; cardInfo(ro, ul);
   if (picked !== "lead"){ const md = (disp.models || {})[picked], gr = Object.keys((disp.grants || {})[picked] || {});
     const a = document.createElement("li"); a.textContent = L.model_l + ": " + (md ? md.tier + " (" + md.kind + ")" : "—"); ul.appendChild(a);
     const b = document.createElement("li"); b.textContent = gr.length ? L.caps_open + ": " + gr.join(", ") : L.caps_none; ul.appendChild(b); } if (!st.last.length){ const li = document.createElement("li"); li.textContent = L.none; ul.appendChild(li); }
   for (const e of st.last.slice(-8).reverse()){ const li = document.createElement("li"); li.textContent = clock(e.at) + " " + (e.tool || "") + " " + (e.target || ""); ul.appendChild(li); } }
 
 /* ---------- data + chat ---------- */
-function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").textContent = L.send; $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("att").title = L.att; $("att").setAttribute("aria-label", L.att); $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; if ($("vw")) $("vw").setAttribute("aria-label", L.view_t); $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("tlr")) drawTl(); if ($("mcpbtn") && mcpLang !== lang){ mcpLang = lang; drawMcp(); } if ($("lg")) drawLang(); if ($("rsbtn")) $("rsbtn").textContent = L.rs; $("mnb").title = ({vi: "Menu", en: "Menu", ja: "メニュー"})[lang]; $("mnb").setAttribute("aria-label", $("mnb").title); if ($("thz")) $("thz").textContent = zoneName(); drawUsage(); try { drawUpd(); } catch (e) {} }
+function words(l){ lang = T[l] ? l : "en"; L = T[lang]; $("t1").textContent = L.chat; $("s").title = L.send; $("s").setAttribute("aria-label", L.send); $("atb").title = L.mention; $("atb").setAttribute("aria-label", L.mention); $("agbtn").textContent = AG().menu; if ($("agd").classList.contains("open")) drawAg(); $("t2").textContent = L.ev; $("x").placeholder = L.ph; $("att").title = L.att; $("att").setAttribute("aria-label", L.att); $("hint").textContent = mode === "2d" ? L.hint2 : L.hint; if ($("vw")) $("vw").setAttribute("aria-label", L.view_t); $("sub").textContent = L.sub; document.documentElement.lang = lang; if ($("tgt")) chatToggle(); if ($("cfgbtn")) drawCfg(); if ($("tlr")) drawTl(); if ($("mcpbtn") && mcpLang !== lang){ mcpLang = lang; drawMcp(); } if ($("lg")) drawLang(); if ($("rsbtn")) $("rsbtn").textContent = L.rs; $("mnb").title = ({vi: "Menu", en: "Menu", ja: "メニュー"})[lang]; $("mnb").setAttribute("aria-label", $("mnb").title); if ($("thz")) $("thz").textContent = zoneName(); drawUsage(); try { drawUpd(); } catch (e) {} }
 let wordsFor = null;   // words() rebuilds many controls: run it only when the language changes, not on every poll (that made the page flicker)
 let disp = {models: {}, grants: {}};
 /* The model each member runs on, shown under the name: the tier the dispatcher set for the current task, else the model in its agent file; "inherit" = the Lead's own model. */
@@ -616,16 +792,17 @@ function drawUsageTip(){ const G = UG[lang] || UG.en, box = $("usg"), mk = (tag,
 /* Hover (or focus, or tap) on the other pills: a card with the details behind the number. */
 const HV = {
     en: {team: "Who is doing what", working: "working", idle: "idle", ev: "events", ev_t: "Latest tool activity", ev_n: "total", no_ev: "Nothing yet.", ch_t: "Group chat", boss: "From the Boss", lead: "From the Lead", mem_: "From teammates", last: "Latest", no_ch: "No messages yet.",
-    mem_t: "Team memory", notes: "notes", wait: "waiting for review", no_mem: "No notes yet. Lessons appear here after each task.", used: "used"},
+    mem_t: "Team memory", notes: "notes", wait: "waiting for review", no_mem: "No notes yet. Lessons appear here after each task.", used: "used", msg_n: "msgs", task_n: "tasks"},
     vi: {team: "Ai đang làm gì", working: "đang làm", idle: "rảnh", ev: "sự kiện", ev_t: "Hoạt động công cụ mới nhất", ev_n: "tổng", no_ev: "Chưa có gì.", ch_t: "Chat nhóm", boss: "Từ Sếp", lead: "Từ Lead", mem_: "Từ các thành viên", last: "Mới nhất", no_ch: "Chưa có tin nhắn.",
-    mem_t: "Bộ nhớ của team", notes: "ghi chú", wait: "đang chờ duyệt", no_mem: "Chưa có ghi chú. Bài học sẽ hiện ở đây sau mỗi task.", used: "lần dùng"},
+    mem_t: "Bộ nhớ của team", notes: "ghi chú", wait: "đang chờ duyệt", no_mem: "Chưa có ghi chú. Bài học sẽ hiện ở đây sau mỗi task.", used: "lần dùng", msg_n: "tin nhắn", task_n: "task"},
     ja: {team: "誰が何をしているか", working: "作業中", idle: "待機", ev: "件", ev_t: "最新のツール操作", ev_n: "合計", no_ev: "まだありません。", ch_t: "グループチャット", boss: "社長から", lead: "リードから", mem_: "メンバーから", last: "最新", no_ch: "メッセージはまだありません。",
-    mem_t: "チームのメモリ", notes: "件のメモ", wait: "件が確認待ち", no_mem: "メモはまだありません。タスクのあとにここへ表示されます。", used: "回利用"}
+    mem_t: "チームのメモリ", notes: "件のメモ", wait: "件が確認待ち", no_mem: "メモはまだありません。タスクのあとにここへ表示されます。", used: "回利用", msg_n: "メッセージ", task_n: "タスク"}
 };
 function hovBuild(id){ const G = HV[lang] || HV.en, mk = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }, it = (a, b, c) => { const r = mk("div", "it"); r.append(mk("span", c || "", a), mk("span", "", b)); return r; };
   const out = [];
   if (id === "p1"){ out.push(mk("h4", "", G.team)); const rows = ROLES.map(r => ({r, st: status[r.id] || {n: 0, work: false}})).sort((a, b) => (b.st.work ? 1 : 0) - (a.st.work ? 1 : 0));
-    for (const {r, st} of rows){ const m = mdl && mdl.agents && typeof mdl.agents[r.id] === "string" ? " · " + mdl.agents[r.id] : ""; out.push(it(roleName(r.id), (st.work ? G.working : G.idle) + " · " + st.n + " " + G.ev + m, st.work ? "on" : "")); } }
+    out.push(it(BOSS.n[lang] || BOSS.n.en, msgsOf("user") + " " + G.msg_n));
+    for (const {r, st} of rows) out.push(it(roleName(r.id), (st.work ? G.working : G.idle) + " · " + msgsOf(r.id) + " " + G.msg_n + " · " + tasksOf(r.id) + " " + G.task_n, st.work ? "on" : "")); }
   else if (id === "p2"){ out.push(mk("h4", "", G.ev_t + " (" + G.ev_n + " " + events.length + ")")); const last = events.slice(-8).reverse();
     if (!last.length) out.push(mk("div", "sm", G.no_ev)); for (const e of last) out.push(it(clock(e.at) + " " + (e.tool || ""), String(e.agent_type || e.agent_id || "main") + (e.target ? " · " + String(e.target).slice(-28) : ""))); }
   else if (id === "p3"){ out.push(mk("h4", "", G.ch_t)); const c = {user: 0, lead: 0, member: 0}; for (const m of chat) if (!m.system && c[m.from] != null) c[m.from]++;
@@ -715,6 +892,8 @@ function addFiles(list){ const bad = []; for (const f of list){ if (f.size > MAX
   drawPend(); if (bad.length) alert(L.att_big + bad.join(", ")); }
 function b64(f){ return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(f); }); }
 $("att").addEventListener("click", () => $("fin").click());
+$("atb").addEventListener("click", () => { const x = $("x"), p = x.selectionStart == null ? x.value.length : x.selectionStart, before = x.value.slice(0, p);
+  x.setRangeText((before && !/\s$/.test(before) ? " @" : "@"), p, x.selectionEnd == null ? p : x.selectionEnd, "end"); x.focus(); x.dispatchEvent(new Event("input")); });
 $("fin").addEventListener("change", () => { addFiles([...$("fin").files]); $("fin").value = ""; });
 (function(){ const box = document.querySelector("aside .box"); let depth = 0; const has = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files");
   box.addEventListener("dragenter", e => { if (!has(e)) return; e.preventDefault(); depth++; box.classList.add("drop"); });
@@ -785,7 +964,7 @@ async function setCfg(body){ const r = await fetch("/api/config", {method: "POST
 /* ---------- Skill editor: edit SKILL.md (form or raw), add a Skill for one member. The server validates everything again. ---------- */
 const SEC = ["Khi dùng", "Khi không dùng", "Đầu vào bắt buộc", "Các bước", "Đầu ra", "Xử lý lỗi", "Hỏi / xin phép"];
 const SK = {
-    en: {t_edit: "Edit Skill", t_new: "Add a Skill for", add: "+ Add skill", edit: "Edit", back: "Back",
+    en: {file: "+ From file", file_big: "That file is too big (a Skill file is at most 32 KB).", file_note: "Loaded from your file. Read it: nothing is added until you press Save. The name must match the name: line in its header (it is fixed for you).", t_edit: "Edit Skill", t_new: "Add a Skill for", add: "+ Add skill", edit: "Edit", back: "Back",
     intro: "A Skill is a how-to card the agent follows when a task matches it. Write it like instructions for a new colleague: when to use it, what is needed, the steps, what comes out. Fill in the boxes below; the file is built for you (SKILL.md). Only the name and description are read by the agent to decide when to use it, so make the description say WHEN.",
     name: "Name (folder)", name_h: "Lowercase letters, digits and hyphens, e.g. weekly-report. It cannot be changed later.", desc: "Description", desc_h: "One line, 40 to 500 characters: what it does and when to use it. The agent reads this to decide.",
     base: "Start from an existing Skill", base_none: "(blank)", raw: "Edit the raw SKILL.md", form: "Back to the form", extra: "Other sections (optional)", extra_h: "Any extra headings (## ...) and text you want to keep, in Markdown.",
@@ -793,7 +972,7 @@ const SK = {
     locked: "This Skill is required by the team and cannot be edited.", fill: "Fill in every section and the description first.", owners: "Used by", lead_all: "The Lead can use every Skill.",
     sec: [["When to use", "Situations that should trigger this Skill, one bullet each."], ["When NOT to use", "Look-alike situations that belong to another Skill or to nobody."], ["Required input", "Files, facts or decisions the agent must have before it starts."],
       ["Steps", "Numbered, concrete actions in order. Short sentences."], ["Output", "What the agent produces and where (inside results/)."], ["Error handling", "What to do when input is missing or a tool fails."], ["Ask / permission", "When the agent must ask the Lead or the user first (writing files, running commands, the web)."]]},
-    vi: {t_edit: "Sửa Skill", t_new: "Thêm Skill cho", add: "+ Thêm skill", edit: "Sửa", back: "Quay lại",
+    vi: {file: "+ Từ file", file_big: "File quá lớn (file Skill tối đa 32 KB).", file_note: "Đã nạp từ file của bạn. Hãy đọc lại: chưa có gì được thêm cho đến khi bạn bấm Lưu. Tên sẽ khớp với dòng name: ở đầu file (tự chỉnh giúp bạn).", t_edit: "Sửa Skill", t_new: "Thêm Skill cho", add: "+ Thêm skill", edit: "Sửa", back: "Quay lại",
     intro: "Skill là tấm thẻ hướng dẫn mà agent làm theo khi việc phù hợp. Hãy viết như hướng dẫn cho đồng nghiệp mới: khi nào dùng, cần gì, làm các bước nào, ra kết quả gì. Điền vào các ô bên dưới, file SKILL.md sẽ được dựng giúp bạn. Agent chỉ đọc tên và mô tả để quyết định có dùng hay không, nên mô tả phải nói rõ KHI NÀO dùng.",
     name: "Tên (thư mục)", name_h: "Chữ thường, số và dấu gạch ngang, ví dụ bao-cao-tuan. Không đổi được sau này.", desc: "Mô tả", desc_h: "Một dòng, 40 đến 500 ký tự: làm gì và khi nào dùng. Agent đọc dòng này để quyết định.",
     base: "Bắt đầu từ một Skill có sẵn", base_none: "(trống)", raw: "Sửa trực tiếp file SKILL.md", form: "Về dạng form", extra: "Mục khác (không bắt buộc)", extra_h: "Các tiêu đề thêm (## ...) và nội dung muốn giữ, viết bằng Markdown.",
@@ -801,7 +980,7 @@ const SK = {
     locked: "Skill này bắt buộc cho team nên không sửa được.", fill: "Hãy điền đủ mô tả và mọi mục trước.", owners: "Đang dùng bởi", lead_all: "Lead dùng được mọi Skill.",
     sec: [["Khi dùng", "Những tình huống nên dùng Skill này, mỗi ý một dòng."], ["Khi không dùng", "Tình huống nhìn giống nhưng thuộc Skill khác hoặc không ai làm."], ["Đầu vào bắt buộc", "File, thông tin hoặc quyết định agent phải có trước khi bắt đầu."],
       ["Các bước", "Các hành động cụ thể, đánh số, theo thứ tự. Câu ngắn."], ["Đầu ra", "Agent tạo ra gì và để ở đâu (trong results/)."], ["Xử lý lỗi", "Làm gì khi thiếu đầu vào hoặc công cụ bị lỗi."], ["Hỏi / xin phép", "Khi nào agent phải hỏi Lead hoặc người dùng trước (ghi file, chạy lệnh, dùng web)."]]},
-    ja: {t_edit: "Skill を編集", t_new: "Skill を追加:", add: "+ Skill を追加", edit: "編集", back: "戻る",
+    ja: {file: "+ ファイルから", file_big: "ファイルが大きすぎます（Skill ファイルは最大32KB）。", file_note: "ファイルから読み込みました。内容を確認してください。保存を押すまで何も追加されません。名前は先頭の name: 行に合わせて自動で修正されます。", t_edit: "Skill を編集", t_new: "Skill を追加:", add: "+ Skill を追加", edit: "編集", back: "戻る",
     intro: "Skill は、作業が当てはまるときにエージェントが従う手順カードです。新しい同僚への説明のように書いてください: いつ使うか、必要なもの、手順、結果。下の欄を埋めると SKILL.md が自動で作られます。エージェントは名前と説明だけを見て使うか決めるので、説明には「いつ使うか」を書いてください。",
     name: "名前（フォルダ）", name_h: "小文字・数字・ハイフン。例: weekly-report。後から変更できません。", desc: "説明", desc_h: "1行、40〜500文字: 何をするか、いつ使うか。エージェントはこれを見て判断します。",
     base: "既存の Skill をひな形にする", base_none: "（空）", raw: "SKILL.md を直接編集", form: "フォームに戻る", extra: "その他の項目（任意）", extra_h: "残したい追加の見出し（## ...）と本文を Markdown で。",
@@ -833,10 +1012,23 @@ async function openSkill(name, agent){
   cfgEdit = {mode: "edit", agent, name, locked: d.locked, owners: d.owners, desc: p.desc, pre: p.pre, sections: p.sections, extra: p.extra, raw: d.text, rawMode: false, err: "", ok: ""}; snapEdit(); drawCfg();
 }
 function newSkill(agent){ cfgEdit = {mode: "new", agent, name: "", locked: false, owners: [], desc: "", pre: "", sections: SEC.map(() => ""), extra: "", raw: "", rawMode: false, err: "", ok: ""}; snapEdit(); drawCfg(); }
+function slugName(t){ let n = String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); if (n && !/^[a-z]/.test(n)) n = "skill-" + n; return n.slice(0, 48); }
+async function importSkill(file, agent){
+  if (!file || !agent) return;
+  if (file.size > 32 * 1024){ cfgErr = K().file_big; drawCfg(); return; }
+  let text = (await file.text()).replace(/\r\n/g, "\n"), name = ""; const m = text.match(/^---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/);
+  if (m){ const nl = m[1].split("\n").find(l => l.split(":")[0].trim() === "name"); if (nl) name = nl.slice(nl.indexOf(":") + 1).trim(); }
+  name = slugName(name || file.name.replace(/\.[^.]+$/, ""));
+  if (!m) text = "---\nname: " + (name || "new-skill") + "\ndescription: \n---\n\n" + text;
+  if (!leaveEdit()) return;
+  cfgErr = ""; cfgAgent = agent; cfgEdit = {mode: "new", agent, name, locked: false, owners: [], desc: "", pre: "", sections: SEC.map(() => ""), extra: "", raw: text, rawMode: true, err: "", ok: "", imported: true}; snapEdit(); drawCfg(); }
+$("skf").addEventListener("change", () => { const f = $("skf").files[0], a = $("skf").dataset.agent; $("skf").value = ""; importSkill(f, a); });
+{ const dz = $("cfgr"); dz.addEventListener("dragover", e => { if (e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files")) e.preventDefault(); });
+  dz.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; e.preventDefault(); importSkill(f, cfgAgent); }); }
 function leaveEdit(){ if (cfgEdit && editDirty() && !confirm(K().discard)) return false; cfgEdit = null; return true; }
 async function saveSkill(){
   const e = cfgEdit, k = K(); let text;
-  if (e.rawMode) text = e.raw; else {
+  if (e.rawMode) text = e.mode === "new" ? e.raw.replace(/^(---\n[\s\S]*?)^name:.*$/m, (m0, pre) => pre + "name: " + e.name) : e.raw; else {
     if (e.desc.trim().length < 1 || (e.mode === "new" && (!e.name || e.sections.some(s => !s.trim())))){ e.err = k.fill; drawCfg(); return; }
     text = composeSkill(e); }
   const body = e.mode === "new" ? {action: "create", agent: e.agent, name: e.name, text} : {action: "save", name: e.name, text};
@@ -854,6 +1046,8 @@ function drawSkillEditor(box, a, nameOf){
   if (ro) box.appendChild(el("div", "err", k.locked));
   const field = (label, hint, node) => { const f = el("div", "fld"); f.append(el("label", "", label), node); if (hint) f.appendChild(el("div", "fh", hint)); return f; };
   const mk = (tag, val, on, rows) => { const n = el(tag); if (tag === "textarea") n.rows = rows || 4; n.value = val; n.disabled = ro; n.addEventListener("input", () => on(n.value)); return n; };
+  if (e.mode === "new") box.appendChild(field(k.name, k.name_h, mk("input", e.name, v => { e.name = v.trim().toLowerCase(); })));
+  if (e.imported) box.appendChild(el("div", "note guide", k.file_note));
   if (e.rawMode){
     const t = mk("textarea", e.raw, v => { e.raw = v; }, 22); t.className = "raw"; t.spellcheck = false; box.appendChild(field("SKILL.md", "", t));
   } else {
@@ -862,7 +1056,6 @@ function drawSkillEditor(box, a, nameOf){
       sel.addEventListener("change", async () => { if (!sel.value) return; const r = await fetch("/api/skill?name=" + encodeURIComponent(sel.value), {headers: {"X-Token": tok}}); if (!r.ok) return;
         const p = parseSkill((await r.json()).text); Object.assign(e, {desc: p.desc, pre: "", sections: p.sections, extra: p.extra}); drawCfg(); });
       box.appendChild(field(k.base, "", sel));
-      box.appendChild(field(k.name, k.name_h, mk("input", e.name, v => { e.name = v.trim().toLowerCase(); })));
     }
     const dn = mk("textarea", e.desc, v => { e.desc = v; cnt.textContent = v.trim().length + " / 500"; }, 2), cnt = el("div", "cnt", e.desc.trim().length + " / 500");
     const df = field(k.desc, k.desc_h, dn); df.appendChild(cnt); box.appendChild(df);
@@ -886,7 +1079,7 @@ function drawCfg(){
   const a = cfg.agents.find(x => x.id === cfgAgent) || cfg.agents[0], box = $("cfgr"); box.textContent = "";
   if (cfgEdit){ drawSkillEditor(box, a, nameOf); return; }
   box.appendChild(el("h3", "", nameOf(a.id) + " · " + a.id)); if (a.kind === "lead") box.appendChild(el("div", "note", L.cfg_lead));
-  { const hh = el("div", "skh"); hh.appendChild(el("h4", "", L.cfg_sk + " (" + a.skills.length + ")")); const ab = el("button", "btn2", K().add); ab.type = "button"; ab.addEventListener("click", () => newSkill(a.id)); hh.appendChild(ab); box.appendChild(hh); }
+  { const hh = el("div", "skh"); hh.appendChild(el("h4", "", L.cfg_sk + " (" + a.skills.length + ")")); const ab = el("button", "btn2", K().add), fb = el("button", "btn2", K().file); ab.type = fb.type = "button"; ab.addEventListener("click", () => newSkill(a.id)); fb.addEventListener("click", () => { $("skf").dataset.agent = a.id; $("skf").click(); }); const grp = el("span"); grp.style.display = "flex"; grp.style.gap = "6px"; grp.append(fb, ab); hh.appendChild(grp); box.appendChild(hh); }
   for (const s of a.skills){ const r = el("div", "row"); { const nb = el("button", "nm lnk", s.name); nb.type = "button"; nb.title = K().edit; nb.addEventListener("click", () => openSkill(s.name, a.id)); r.append(nb, s.locked ? el("small", "", L.cfg_lock) : document.createTextNode(""),
     sw(s.enabled, s.locked, on => setCfg({kind: "skill", agent: a.id, skill: s.name, enabled: on}))); } box.appendChild(r); }
   box.appendChild(el("h4", "", L.cfg_mcp));
@@ -894,6 +1087,52 @@ function drawCfg(){
     sw(m.enabled, m.locked, on => setCfg({kind: "mcp", agent: a.id, server: m.server, enabled: on}))); box.appendChild(r); }
   box.appendChild(el("div", "err", cfgErr)); box.appendChild(el("div", "note", L.cfg_note));
 }
+/* ---------- Agent dialog: name, age, gender, character, outfit colour, height and build of each person ---------- */
+const AGS = {
+    en: {menu: "Agents", t: "Agents", x: "Close", name: "Name", name_h: "For the language the page shows now (EN); the other languages keep their own name.", trait: "Character", trait_h: "One short line: how this person is. It guides how they talk.",
+    age: "Age", gender: "Gender", male: "Male", female: "Female", outfit: "Outfit colour", height: "Height", build: "Build", slim: "Slim", stocky: "Stocky", save: "Save", reset: "Back to default", saved: "Saved. The page changed at once; the team uses the new name and character from the next message.",
+    err: "Could not save", note: "Kept in your workspace (.chat/agents.json), never in the team release. Skills, tools, permissions and the voice are not changed here.", boss: "You", empty: "Nobody to show yet."},
+    vi: {menu: "Agent", t: "Agent", x: "Đóng", name: "Tên", name_h: "Cho ngôn ngữ trang đang hiển thị (VI); các ngôn ngữ khác giữ tên riêng.", trait: "Tính cách", trait_h: "Một dòng ngắn: người này như thế nào. Nó định hướng cách họ nói chuyện.",
+    age: "Tuổi", gender: "Giới tính", male: "Nam", female: "Nữ", outfit: "Màu trang phục", height: "Chiều cao", build: "Vóc dáng", slim: "Gầy", stocky: "Béo", save: "Lưu", reset: "Về mặc định", saved: "Đã lưu. Trang đổi ngay; team dùng tên và tính cách mới từ tin nhắn kế tiếp.",
+    err: "Không lưu được", note: "Lưu trong workspace của bạn (.chat/agents.json), không sửa bản team. Skill, tool, quyền và giọng nói không đổi ở đây.", boss: "Bạn", empty: "Chưa có ai để hiển thị."},
+    ja: {menu: "エージェント", t: "エージェント", x: "閉じる", name: "名前", name_h: "いま表示中の言語（JA）用。ほかの言語はそれぞれの名前のままです。", trait: "性格", trait_h: "短い一行：この人はどんな人か。話し方の指針になります。",
+    age: "年齢", gender: "性別", male: "男性", female: "女性", outfit: "服の色", height: "身長", build: "体格", slim: "細め", stocky: "がっしり", save: "保存", reset: "初期値に戻す", saved: "保存しました。ページはすぐ変わり、チームは次のメッセージから新しい名前と性格を使います。",
+    err: "保存できません", note: "ワークスペース(.chat/agents.json)に保存され、チーム本体は変更しません。Skill、ツール、権限、音声はここでは変わりません。", boss: "あなた", empty: "表示する人がいません。"}
+};
+const AG = () => AGS[lang] || AGS.en;
+let agSel = "lead", agMsg = "", agErr = "";
+const agEntries = () => ROLES.map((r, i) => ({r, i})).concat([{r: BOSS, i: 9}]);
+function drawAg(){
+  const A = AG(), list = $("agl"), box = $("agr"); $("agt").textContent = A.t; $("agx").textContent = A.x; list.textContent = ""; box.textContent = "";
+  const all = agEntries(); if (!all.length){ box.appendChild(el("div", "note", A.empty)); return; }
+  const cur = all.find(e => e.r.id === agSel) || all[0]; agSel = cur.r.id;
+  for (const {r} of all){ const b = el("button"); b.type = "button"; b.className = r.id === agSel ? "on" : ""; const d = el("i"); d.style.background = r.id === "user" ? USER.c : r.c; b.append(d, document.createTextNode(r.id === "user" ? A.boss + " · " + firstName(r) : firstName(r)));
+    b.addEventListener("click", () => { agSel = r.id; agMsg = agErr = ""; drawAg(); }); list.appendChild(b); }
+  const {r, i} = cur, lk = lookOf(r, i), draft = {name: firstName(r), trait: (r.traits && (r.traits[lang] || r.traits.en)) || "", age: r.age || 30, gender: r.gender === "female" ? "female" : "male", outfit: lk.shirt, height: Math.round(lk.sc * 172), build: Math.round(lk.b * 100) / 100};
+  const hd = el("div", "hd"), dot = el("i"); dot.style.background = r.c; hd.append(dot, el("h3", "", (r.n[lang] || r.n.en))); box.appendChild(hd);
+  const field = (label, hint, node) => { const f = el("div", "fld"), lb = el("label", "", label); f.append(lb, node); if (hint) f.appendChild(el("div", "fh", hint)); return f; };
+  const inp = (type, val, on, attrs) => { const n = el("input"); n.type = type; n.value = val; Object.assign(n, attrs || {}); n.addEventListener("input", () => on(n.value, n)); return n; };
+  box.appendChild(field(A.name, A.name_h, inp("text", draft.name, v => { draft.name = v; }, {maxLength: 24})));
+  box.appendChild(field(A.trait, A.trait_h, inp("text", draft.trait, v => { draft.trait = v; }, {maxLength: 160})));
+  const two = el("div", "two"), sel = el("select"); sel.append(new Option(A.male, "male"), new Option(A.female, "female")); sel.value = draft.gender;
+  const apply = () => { Object.assign(r, {age: draft.age, gender: draft.gender, outfit: draft.outfit, height: draft.height, build: draft.build}); };      // the scene follows at once (Save keeps it)
+  sel.addEventListener("change", () => { draft.gender = sel.value; apply(); });
+  two.append(field(A.age, "", inp("number", draft.age, v => { draft.age = Math.max(18, Math.min(70, parseInt(v, 10) || 30)); apply(); }, {min: 18, max: 70})), field(A.gender, "", sel)); box.appendChild(two);
+  box.appendChild(field(A.outfit, "", inp("color", draft.outfit, v => { draft.outfit = v; apply(); })));
+  const hv = el("span", "val", draft.height + " cm"), hf = field(A.height, "", inp("range", draft.height, (v, n) => { draft.height = +v; hv.textContent = v + " cm"; apply(); }, {min: 145, max: 200, step: 1})); hf.querySelector("label").appendChild(hv); box.appendChild(hf);
+  const bv = el("span", "val", draft.build.toFixed(2)), bf = field(A.build, "", inp("range", draft.build, (v, n) => { draft.build = +v; bv.textContent = (+v).toFixed(2); apply(); }, {min: .75, max: 1.4, step: .01})); bf.querySelector("label").appendChild(bv);
+  const sz = el("div", "sizes"); sz.append(el("span", "", A.slim), el("span", "", A.stocky)); bf.appendChild(sz); box.appendChild(bf);
+  box.appendChild(el("div", "err", agErr)); if (agMsg) box.appendChild(el("div", "okmsg", agMsg));
+  const bar = el("div", "edbar"), rs = el("button", "btn2", A.reset), sv = el("button", "btn1", A.save); rs.type = sv.type = "button";
+  const send = async body => { const q = await fetch("/api/agent", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({id: r.id, lang, ...body})});
+    if (!q.ok){ agErr = (await q.text()) || A.err; agMsg = ""; drawAg(); return; } applyRoster(await q.json()); words(lang); lastKey = ""; loadChat(); agErr = ""; agMsg = A.saved; drawAg(); };
+  sv.addEventListener("click", () => send({name: draft.name, trait: draft.trait || undefined, age: draft.age, gender: draft.gender, outfit: draft.outfit, height: draft.height, build: draft.build}));
+  rs.addEventListener("click", () => send({reset: true}));
+  bar.append(rs, el("span", "sp"), sv); box.appendChild(bar); box.appendChild(el("div", "note", A.note));
+}
+$("agbtn").addEventListener("click", () => { $("agd").classList.add("open"); agMsg = agErr = ""; drawAg(); });
+const closeAg = () => { if ($("agd").classList.contains("open")){ $("agd").classList.remove("open"); loadRoster(); } };      // unsaved live changes go back to what the team has
+$("agx").addEventListener("click", closeAg); $("agd").addEventListener("click", e => { if (e.target === $("agd")) closeAg(); }); addEventListener("keydown", e => { if (e.key === "Escape") closeAg(); });
 const MCP_SUM = {
   playwright: {vi: "Điều khiển trình duyệt thật: mở trang, bấm, gõ, chụp màn hình và đọc cấu trúc trang", ja: "実際のブラウザを操作します：ページを開く、クリック、入力、スクリーンショット、ページ構造の読み取り"},
   context7: {vi: "Tra tài liệu mới nhất và ví dụ mã của thư viện và framework", ja: "ライブラリやフレームワークの最新ドキュメントとコード例を調べます"},

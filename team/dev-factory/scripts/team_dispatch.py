@@ -189,7 +189,21 @@ def status(b: Path | None = None) -> dict:
     live = {a: {c: {"task": g["task"], "minutes_left": max(0, int((g["expires"] - _now()) // 60))} for c, g in caps.items() if g.get("expires", 0) >= _now()}
             for a, caps in st["grants"].items()}
     return {"models": st["models"], "grants": {a: c for a, c in live.items() if c},
-            "waiting_approvals": [a for a in st["approvals"] if a["status"] == "approved"]}
+            "waiting_approvals": [a for a in st["approvals"] if a["status"] == "approved"], "tasks": task_counts(b)}
+
+
+def task_counts(b: Path) -> dict[str, int]:
+    """How many different tasks the dispatcher has recorded for each teammate (one per recorded model choice)."""
+    f = b / "dispatch.log.jsonl"
+    seen: dict[str, set] = {}
+    for line in (f.read_text(encoding="utf-8").splitlines() if f.is_file() else []):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e.get("event") == "model" and isinstance(e.get("agent"), str):
+            seen.setdefault(e["agent"], set()).add(str(e.get("task")))
+    return {a: len(t) for a, t in seen.items()}
 
 
 def report(b: Path | None = None) -> str:

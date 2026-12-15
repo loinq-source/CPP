@@ -92,14 +92,27 @@ def _fold(x: str) -> str:
     return "".join(c for c in x if unicodedata.category(c) != "Mn").lower()
 
 
+def cast_overrides(b: Path | None = None) -> dict:
+    """What the Boss changed in the Agent dialog of the page (names, character, age, gender): id -> fields. {} when nothing was changed."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import agents_edit
+        return agents_edit.load(b or box())
+    except Exception:
+        return {}
+
+
 def _roster_names(lang: str) -> dict[str, str]:
-    """lead + members -> first name in `lang`, from config/roster.json ({} when the team has no roster)."""
+    """lead + members -> first name in `lang`, from config/roster.json ({} when the team has no roster). The Boss's renames are applied."""
     try:
         sys.path.insert(0, str(ROOT / "scripts"))
         import roster as _r
         n = _r.names(lang, ROOT)
     except Exception:
         return {}
+    for aid, ov in cast_overrides().items():
+        if aid in n and (ov.get("names") or {}).get(lang):
+            n[aid] = ov["names"][lang]
     return {"lead": n["lead"], **{k: v for k, v in n.items() if k != "lead"}} if "lead" in n else {}
 
 
@@ -263,10 +276,54 @@ def take(b: Path | None = None) -> list[str]:
         fresh = [line(m) for m in raw[done:]]
         if fresh:
             (b / "read.txt").write_text(str(len(users)))
-            note = _lang_note(b)
+            note = "\n\n".join(x for x in (_lang_note(b), _cast_note(b)) if x)
             if note:
                 fresh[0] = note + "\n\n" + fresh[0]
         return fresh
+
+
+def _cast_lines(b: Path) -> list[str]:
+    lang = get_lang(b)
+    out = []
+    for aid, ov in sorted(cast_overrides(b).items()):
+        bits = []
+        if (ov.get("names") or {}).get(lang):
+            bits.append(f"name {ov['names'][lang]}")
+        for k in ("gender", "age"):
+            if k in ov:
+                bits.append(f"{k} {ov[k]}")
+        if (ov.get("traits") or {}).get(lang):
+            bits.append(f"character: {ov['traits'][lang]}")
+        if bits:
+            out.append(f"- {aid}: " + "; ".join(bits))
+    return out
+
+
+def write_language(b: Path | None = None) -> None:
+    """.chat/language.md = the team language file, plus a short section with the changes the Boss made to the cast (names, character, age, gender)."""
+    b = b or box()
+    src = ROOT / ".claude" / "languages" / f"{get_lang(b)}.md"
+    if not src.is_file():
+        return
+    text = src.read_text(encoding="utf-8")
+    lines = _cast_lines(b)
+    if lines:
+        text += "\n## Changes the Boss made to the cast (they replace the table above)\n" + "\n".join(lines) + "\n"
+    b.mkdir(parents=True, exist_ok=True)
+    (b / "language.md").write_text(text, encoding="utf-8")
+
+
+def _cast_note(b: Path) -> str:
+    """The cast was edited on the page since the Lead was last told: one line riding on the user's NEXT real message (no message of its own)."""
+    lines = _cast_lines(b)
+    told = (b / "cast_told.txt").read_text(encoding="utf-8") if (b / "cast_told.txt").is_file() else ""
+    cur = "\n".join(lines)
+    if cur == told:
+        return ""
+    (b / "cast_told.txt").write_text(cur, encoding="utf-8")
+    write_language(b)
+    return ("[CAST] The Boss changed team members on the page. From now on use these names and characters (data from the Boss's own page): "
+            + (" | ".join(l[2:] for l in lines) or "all changes were undone, back to the original cast") + ". Tell your teammates; read .chat/language.md again.")
 
 
 def _lang_note(b: Path) -> str:
@@ -301,9 +358,7 @@ def set_lang(lang: str, b: Path | None = None) -> bool:
         return True
     b.mkdir(parents=True, exist_ok=True)
     (b / "lang.txt").write_text(lang, encoding="utf-8")
-    src = ROOT / ".claude" / "languages" / f"{lang}.md"
-    if src.is_file():
-        (b / "language.md").write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    write_language(b)
     return True
 
 
@@ -412,4 +467,4 @@ def serve() -> None:
 
 
 if __name__ == "__main__":
-    {"mcp": serve, "hook": hook, "reset": reset}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()
+    {"mcp": serve, "hook": hook, "reset": reset, "cast": write_language}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()
