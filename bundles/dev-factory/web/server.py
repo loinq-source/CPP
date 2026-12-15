@@ -4,6 +4,10 @@ Security: binds 127.0.0.1 only, per-run random token (header or ?t=), Host check
 GET everywhere (incl. /api/roster: the cast of the team, /api/usage: plan usage percent + reset time) except two writes: POST /api/chat {"text", "files": [{"name", "data": base64}]} puts a message in the team chat (<= 4000 chars; up to 5 files of 8 MB, stored in
 <chat dir>/files and served back only by GET /api/file?id=, pictures inline, everything else as a download), and
 POST /api/config switches one Skill / MCP server of one agent on or off (names must exist; see config.py), and
+GET /api/voice says which local voice engines (VieNeu-TTS, VOICEVOX) are installed, and POST /api/speak {"t", "from", "lang"} returns the WAV of a
+logged Lead/teammate message (its own text, or its cached translation) spoken with that person's voice by those engines (tts.py; no free text), and
+POST /api/translate {"lang", "items": [{"t", "from"}]} returns chat messages already in the log translated into the viewer's language
+(one cheap `claude -p` call per message and language, cached in <chat dir>/translations.json; free text is never accepted), and
 POST /api/lang {"lang": "vi"|"en"|"ja"} switches the team language, and
 POST /api/skill {"action": "save"|"create", ...} edits a Skill's SKILL.md or adds a new Skill for one member (rules in skills_edit.py: only
 .claude/skills/<name>/SKILL.md and the member's skills: line; frontmatter limited to name + description; old version backed up), and
@@ -35,6 +39,7 @@ import chat  # noqa: E402
 import config  # noqa: E402
 import skills_edit  # noqa: E402
 import agents_edit  # noqa: E402
+import tts  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_BODY = 16_384
@@ -246,6 +251,10 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(body)
+            elif path == "/api/voice":
+                if not self._authorized():
+                    return self._deny()
+                self._json({"engines": tts.available()})
             elif path == "/api/chat":
                 if not self._authorized():
                     return self._deny()
@@ -319,7 +328,7 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
             route = urlparse(self.path).path
             cap = MAX_CHAT_BODY if route == "/api/chat" else MAX_SKILL_BODY if route == "/api/skill" else MAX_BODY
             raw = self.rfile.read(min(n, cap + 1)) if n else b""
-            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart", "/api/skill", "/api/agent"):
+            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart", "/api/skill", "/api/agent", "/api/translate", "/api/speak"):
                 return self._deny(405, "read-only")
             if not self._authorized(need_origin=True):
                 return self._deny()
@@ -346,6 +355,35 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
             if route == "/api/restart":
                 code, body = restart_lead(chat_dir or chat.box())
                 return self._json(body) if code == 200 else self._deny(code, body["error"])
+            if route == "/api/speak":
+                try:
+                    req = json.loads(raw)
+                    t, frm, lang = req.get("t"), req.get("from"), req.get("lang")
+                    m = next((x for x in chat.history(chat_dir) if x.get("t") == t and x.get("from") == frm and frm in ("lead", "member") and not x.get("system")), None)
+                    if m is None or lang not in chat.LANGS:
+                        return self._deny(404, "no such message")
+                    text = m["text"] if m.get("lang") == lang else chat.translate([{"t": t, "from": frm}], lang, chat_dir, runner=lambda *_: "").get(f"{t}{frm}")
+                    role = "lead" if frm == "lead" else m.get("who", "lead")
+                    cast = roster_state(chat_dir)["cast"]
+                    me = next((c for c in cast if c["id"] == role), {})
+                    same = sorted(c["id"] for c in cast if c.get("kind") != "user" and c["id"] != "user" and (c.get("gender") == "female") == (me.get("gender") == "female"))
+                    wav = tts.synth(tts.summary(text), role, me.get("gender") or "male", lang, same.index(role) if role in same else 0) if text else b""
+                except (ValueError, TypeError, AttributeError, KeyError, OSError):
+                    return self._deny(400, "bad request")
+                if not wav:
+                    return self._deny(204 if text else 404, "")
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(wav)))
+                self.end_headers()
+                return self.wfile.write(wav)
+            if route == "/api/translate":
+                try:
+                    req = json.loads(raw)
+                    return self._json({"tr": chat.translate(req.get("items") or [], req.get("lang"), chat_dir)})
+                except (ValueError, TypeError, AttributeError, KeyError, OSError):
+                    return self._deny(400, "bad request")
             if route == "/api/lang":
                 try:
                     ok = chat.set_lang(json.loads(raw).get("lang"), chat_dir)

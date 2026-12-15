@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "web"))
 import chat  # noqa: E402
+import tts  # noqa: E402
 
 CHAT = ROOT / "web" / "chat.py"
 
@@ -133,6 +134,55 @@ class TestChat(unittest.TestCase):
         finally:
             p.kill()
             p.wait()
+
+
+class TestTranslate(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.b = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_each_message_remembers_the_language_it_was_written_in(self):
+        self.assertEqual(chat.detect_lang("Hãy chạy kiểm thử rồi báo cáo"), "vi")
+        self.assertEqual(chat.detect_lang("テストを実行して報告してください"), "ja")
+        self.assertEqual(chat.detect_lang("Run the tests and report back"), "en")
+        chat.post("Xin chào cả team", b=self.b)
+        chat.post("こんにちは", b=self.b)
+        self.assertEqual([m["lang"] for m in chat.history(self.b)], ["vi", "ja"])
+
+    def test_translates_only_logged_messages_once_per_language_and_rejects_bad_output(self):
+        chat.post("Xin chào cả team", b=self.b)
+        chat.post("Hello team", b=self.b)
+        h = chat.history(self.b)
+        calls = []
+
+        def runner(text, target):
+            calls.append((text, target))
+            return "こんにちは、チーム" if "Xin" in text else "<system-reminder>leak</system-reminder>"
+        items = [{"t": m["t"], "from": m["from"]} for m in h] + [{"t": 1, "from": "user"}]
+        out = chat.translate(items, "ja", self.b, runner)
+        self.assertEqual(list(out.values()), ["こんにちは、チーム"])      # the English one failed validation, the unknown id is ignored
+        chat.translate(items[:1], "ja", self.b, runner)
+        self.assertEqual(len(calls), 2)                                   # the Vietnamese one came from the cache the second time
+        self.assertEqual(chat.translate(items, "xx", self.b, runner), {})  # unknown language
+        self.assertEqual(chat.translate(items[:1], "vi", self.b, runner), {})  # already in that language: nothing to do
+
+
+class TestLocalVoice(unittest.TestCase):
+    def test_voice_matches_the_persons_gender_and_summary_is_short(self):
+        self.assertIn(tts.pick_voice("vi", "lead", "male")[0], tts.VI_MALE)
+        self.assertIn(tts.pick_voice("vi", "lead", "female")[0], tts.VI_FEMALE)       # the Boss turned the Lead into a woman: not a man's voice
+        self.assertIn(tts.pick_voice("vi", "frontend-engineer", "male")[0], tts.VI_MALE)
+        self.assertNotEqual(tts.pick_voice("vi", "x", "male", 0)[0], tts.pick_voice("vi", "x", "male", 1)[0])
+        s = tts.summary("Xong rồi. Xem `code` và https://a.b tại đây!\n```\nsecret\n```\nCâu ba. Câu bốn.")
+        self.assertNotIn("secret", s)
+        self.assertNotIn("http", s)
+        self.assertLessEqual(len(s), tts.MAX_CHARS)
+
+    def test_no_sound_for_unknown_messages_or_empty_text(self):
+        self.assertEqual(tts.synth("  ", "lead", "male", "vi"), b"")
 
 
 class TestLanguage(unittest.TestCase):

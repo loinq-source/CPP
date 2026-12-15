@@ -268,7 +268,7 @@ class TestPageSource(unittest.TestCase):
 
     def test_features_present_in_the_page(self):
         for needle in ('id="cv"', 'id="vw"', 'id="lg"', 'id="cfgbtn"', 'id="vc"', "function voiceTick", "function keyPoints", "Sếp tổng", "社長", "/api/roster", "function applyRoster", "/api/memory", "id=\"p4\"", "openMsgs", "className = \"more\"", "speechSynthesis", 'id="tg"', "function draw2d", "function drawView", "function drawLang", "function drawCfg",
-                       '"/api/chat"', '"/api/config"', '"/api/lang"', '"/api/mcp"', '"/api/events"', 'id="tlr"', 'id="tll"', "function drawTl", 'id="att"', "function addFiles", "/api/file",
+                       '"/api/chat"', '"/api/config"', '"/api/translate"', '"/api/mcp"', '"/api/events"', 'id="tlr"', 'id="tll"', "function drawTl", 'id="att"', "function addFiles", "/api/file",
                        'id="atb"', 'id="agbtn"', "function drawStudio", "function renderPreview", "function typingNames", "function roundSet", "function arcWall", "const SEENL = new Set(), DELIV", "function planWalk", "const REST = [", "st_idle:", "function importSkill", '"/api/agent"'):
             self.assertIn(needle, self.html, needle)
         import re

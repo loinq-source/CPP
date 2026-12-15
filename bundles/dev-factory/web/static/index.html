@@ -1228,27 +1228,59 @@ function keyPoints(text){ let t = text.replace(/```[\s\S]*?```/g, " ").replace(/
   const parts = t.split(/(?<=[.!?。！？])\s+|\n+/).map(x => x.trim()).filter(x => x.length > 1), out = [];
   for (const x of parts){ if (out.join(" ").length + x.length > 220 && out.length) break; out.push(x); if (out.length >= 3) break; }
   return (out.join(" ") || t.trim()).slice(0, 260); }
-function speak(text, raw){ if (!SYN) return; const u = new SpeechSynthesisUtterance(raw ? text : keyPoints(text)); u.lang = VL[lang] || "en-US"; u.rate = 1.2;                                // a natural conversational pace, not text-reading speed (the page only reads the Lead's replies aloud)
-  const v = SYN.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith(u.lang.slice(0, 2))); if (v) u.voice = v; SYN.speak(u); }
-function voiceTick(){ const say = chat.filter(m => m.from === "lead" && !m.system);
-  if (spoken < 0 || say.length < spoken) spoken = say.length;              // first load or a new run: history is never read aloud
-  if (say.length > spoken){ const fresh = say.slice(spoken); spoken = say.length; if (voiceOn) fresh.forEach(m => speak(m.text)); } }
-$("vc").addEventListener("click", () => { voiceOn = !voiceOn; try { localStorage.setItem("voiceOn", voiceOn ? "1" : "0"); } catch (e) {} if (!voiceOn && SYN) SYN.cancel(); else if (voiceOn) speak(L.voice_on, true); drawVoice(); });
+/* Every teammate has a voice of their own: a speech voice of the right gender for the language (picked by name from what the browser offers), shared out so that two people of the same gender get different voices when the browser has several; with fewer voices, pitch and pace differ per person (age lowers the pitch a little). */
+const VF = /female|woman|samantha|victoria|karen|moira|tessa|fiona|kyoko|o-?ren|linh|mei-?jia|zira|hazel|susan|aria|jenny|sara|libby|hoaimy|hoai|nanami|haruka|ayumi|sayaka|allison|ava\b|serena|kate|joanna|ellen|amelie|veena|google.*(nữ|女)|yuna|ting-?ting|sin-?ji|nữ|女性/i, VM = /\bmale\b|daniel|alex\b|fred|tom\b|oliver|arthur|george|david|mark|james|otoya|ichiro|keita|naoki|nam-?minh|microsoft an\b|\ban\b|rishi|aaron|guy\b|nam\b|男性/i, VQ = /natural|neural|premium|enhanced|online|google|siri/i;
+function voiceGender(v){ const n = v.name || ""; return /\bmale\b/i.test(n) && !/female/i.test(n) ? "male" : VF.test(n) ? "female" : VM.test(n) ? "male" : ""; }
+function voiceFor(id, lg){ const r = ROLES.find(x => x.id === id), g = r && r.gender === "female" ? "female" : "male", pre = (VL[lg] || "en-US").slice(0, 2).toLowerCase();
+  const all = SYN ? SYN.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith(pre)) : [], same = ROLES.filter(x => x.id !== "user" && (x.gender === "female" ? "female" : "male") === g).map(x => x.id).sort(), rank = Math.max(0, same.indexOf(id));
+  const q = all.slice().sort((a, b) => VQ.test(b.name) - VQ.test(a.name)), known = q.filter(v => voiceGender(v) === g), neutral = q.filter(v => !voiceGender(v)), pool = known.length ? known : neutral.length ? neutral : q;
+  const v = pool.length ? pool[rank % pool.length] : null, exact = !!v && voiceGender(v) === g, age = r && r.age ? Math.max(18, Math.min(70, r.age)) : 30, wob = (((rank * 37 + id.length * 11) % 7) - 3) / 28;
+  const base = exact ? 1 : g === "male" ? .78 : 1.18;                    // a voice whose gender is unknown is pushed to the right register by pitch
+  return {v, pitch: Math.max(.5, Math.min(1.8, base + wob - (age - 30) / 260)), rate: .96 + ((rank * 5 + id.length) % 5) * .025}; }
+function speak(text, raw, who, lg){ if (!SYN) return; lg = lg || lang; const u = new SpeechSynthesisUtterance(raw ? text : keyPoints(text)); u.lang = VL[lg] || "en-US";
+  const f = voiceFor(who || "lead", lg); if (f.v){ u.voice = f.v; u.lang = f.v.lang; } u.pitch = f.pitch; u.rate = f.rate; SYN.speak(u); }
+/* The local voice engines installed by run-team.sh (VieNeu-TTS for vi/en, VOICEVOX for ja) are used first: the server makes the sound with each teammate's own voice and the page plays it, one message at a time. Without them the browser's voices above are used. */
+let ENG = {}; fetch("/api/voice", {headers: {"X-Token": tok}}).then(r => r.ok ? r.json() : {}).then(d => { ENG = d.engines || {}; }).catch(() => {});
+const vq = []; let vBusy = false, vAudio = null;
+async function vNext(){ if (vBusy || !vq.length) return; vBusy = true; const j = vq.shift();
+  try { const r = await fetch("/api/speak", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({t: j.m.t, from: j.m.from, lang: j.lg})});
+    if (r.status === 200 && voiceOn){ const url = URL.createObjectURL(await r.blob()); await new Promise(done => { const a = vAudio = new Audio(url); const end = () => { URL.revokeObjectURL(url); done(); }; a.onended = end; a.onerror = end; a.play().catch(end); }); }
+    else if (voiceOn && r.status !== 204) speak(j.text, false, j.who, j.lg); } catch (e) {}
+  vAudio = null; vBusy = false; vNext(); }
+function vStop(){ vq.length = 0; if (vAudio){ vAudio.pause(); vAudio = null; } if (SYN) SYN.cancel(); }
+const seenSay = new Set(); let sayInit = false;
+function voiceTick(){ const say = chat.filter(m => (m.from === "lead" || m.from === "member") && !m.system), keys = say.map(m => m.t + m.from);
+  if (!sayInit || keys.length < seenSay.size){ seenSay.clear(); keys.forEach(k => seenSay.add(k)); sayInit = true; return; }   // first load or a new run: history is never read aloud
+  for (const m of say){ const k = m.t + m.from; if (seenSay.has(k)) continue; seenSay.add(k); if (!voiceOn) continue;
+    const tr = m.lang && m.lang !== lang ? trans[lang + k] : "", lg = tr ? lang : (m.lang || lang); const who = m.from === "lead" ? "lead" : m.who; if (ENG[lg]){ vq.push({m, lg, text: tr || m.text, who}); vNext(); } else speak(tr || m.text, false, who, lg); } }
+if (SYN) SYN.addEventListener("voiceschanged", () => {});
+$("vc").addEventListener("click", () => { voiceOn = !voiceOn; try { localStorage.setItem("voiceOn", voiceOn ? "1" : "0"); } catch (e) {} if (!voiceOn) vStop(); else if (voiceOn) speak(L.voice_on, true, "lead"); drawVoice(); });
 const shownMsgs = new Set();
 function firstName(r){ return (r.n[lang] || r.n.en).split(" · ")[0]; }
 function fillText(el, text){ el.textContent = ""; text.split(/(@[^\s@,.;:!?]+)/).forEach(part => { if (/^@[^\s@]/.test(part)){ const sp = document.createElement("span"); sp.className = "mt"; sp.textContent = part; el.appendChild(sp); } else if (part) el.appendChild(document.createTextNode(part)); }); }
+/* Each viewer picks a page language of their own (kept in this browser); chat messages written in another language are translated for them on the server (cached, cheapest model) and can be flipped back to the original. */
+let mine = ""; try { mine = localStorage.getItem("tl") || ""; } catch (e) {}
+const TRL = {en: {busy: "🌐 Translating…", from: "Translated from {l}", orig: "show original", back: "show translation"}, vi: {busy: "🌐 Đang dịch…", from: "Đã dịch từ {l}", orig: "xem bản gốc", back: "xem bản dịch"}, ja: {busy: "🌐 翻訳中…", from: "{l}から翻訳", orig: "原文を見る", back: "翻訳を見る"}};
+const trans = {}, trBusy = new Set(), trFail = {}, origOpen = new Set(); let trN = 0;
+function needTr(msgs){ const todo = msgs.filter(m => !m.system && m.lang && m.lang !== lang && fixedText(m.text) === m.text && !trans[lang + m.t + m.from] && !trBusy.has(lang + m.t + m.from) && (trFail[lang + m.t + m.from] || 0) < 2).slice(-8); if (!todo.length) return;
+  const lg = lang; for (const m of todo) trBusy.add(lg + m.t + m.from);
+  fetch("/api/translate", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({lang: lg, items: todo.map(m => ({t: m.t, from: m.from}))})})
+    .then(r => r.ok ? r.json() : {tr: {}}).catch(() => ({tr: {}})).then(d => { for (const m of todo){ const k = m.t + m.from; trBusy.delete(lg + k); if (d.tr && d.tr[k]) trans[lg + k] = d.tr[k]; else trFail[lg + k] = (trFail[lg + k] || 0) + 1; } trN++; lastKey = ""; loadChat(); }); }
 async function loadChat(){
   const r = await fetch("/api/chat", {headers: {"X-Token": tok}}); if (!r.ok) return;
-  const d = await r.json(); if (d.lang !== wordsFor){ wordsFor = d.lang; words(d.lang); } chat = d.messages; badge(); voiceTick();
+  const d = await r.json(), want = LANGS.includes(mine) ? mine : d.lang; if (want !== wordsFor){ wordsFor = want; words(want); } chat = d.messages; badge(); voiceTick();
   const msgs = view == null ? d.messages : d.messages.filter(m => !(m.t > view));
-  const key = JSON.stringify(msgs) + lang; if (key === lastKey) return; lastKey = key;
+  const key = JSON.stringify(msgs) + lang + trN; if (key === lastKey) return; lastKey = key; needTr(msgs);
   const log = $("log"), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40; log.textContent = "";
   for (const m of msgs){ const e = document.createElement("div"), mk = String(m.t) + m.from + (m.system ? "s" : ""), fresh = shownMsgs.size > 0 && !shownMsgs.has(mk); shownMsgs.add(mk); e.className = "m " + m.from + (m.from === "user" && !m.read ? " unread" : "") + (fresh ? " fresh" : "");
     if (m.system){ e.className = "m sys"; e.textContent = L.lang_note + ": " + ((m.lang && LN[m.lang]) || ""); log.appendChild(e); continue; }
     const s = document.createElement("small"), rl = m.from === "member" ? ROLES.find(r => r.id === m.who) : null;
     if (rl){ e.style.setProperty("--mc", rl.c); const nb = document.createElement("b"); nb.textContent = firstName(rl); s.appendChild(nb); s.appendChild(document.createTextNode(" · " + (rl.n[lang] || rl.n.en).split(" · ")[1])); } else s.textContent = m.from === "user" ? L.you : L.lead;
     e.appendChild(s);
-    if (m.to){ const tr = ROLES.find(r => r.id === m.to); if (tr){ const chip = document.createElement("span"); chip.className = "to"; chip.textContent = "→ " + firstName(tr); e.appendChild(chip); } } const long = m.text.length > 200 || m.text.split("\n").length > 4, tx = document.createElement("div"); tx.className = "tx"; fillText(tx, m.from === "user" || m.from === "member" ? m.text : fixedText(m.text)); e.appendChild(tx);
+    if (m.to){ const tr = ROLES.find(r => r.id === m.to); if (tr){ const chip = document.createElement("span"); chip.className = "to"; chip.textContent = "→ " + firstName(tr); e.appendChild(chip); } } const long = m.text.length > 200 || m.text.split("\n").length > 4, tx = document.createElement("div"); tx.className = "tx"; const trk = String(m.t) + m.from, shownTr = m.lang && m.lang !== lang && fixedText(m.text) === m.text && trans[lang + trk] && !origOpen.has(trk); fillText(tx, shownTr ? trans[lang + trk] : m.from === "user" || m.from === "member" ? m.text : fixedText(m.text)); e.appendChild(tx);
+    if (m.lang && m.lang !== lang && fixedText(m.text) === m.text && (trans[lang + trk] || trBusy.has(lang + trk))){ const tb = document.createElement("button"); tb.type = "button"; tb.className = "more"; const TX = TRL[lang] || TRL.en;
+      tb.textContent = !trans[lang + trk] ? TX.busy : shownTr ? "🌐 " + TX.from.replace("{l}", LN[m.lang] || m.lang) + " · " + TX.orig : "🌐 " + TX.back;
+      tb.disabled = !trans[lang + trk]; tb.addEventListener("click", () => { if (origOpen.has(trk)) origOpen.delete(trk); else origOpen.add(trk); lastKey = ""; loadChat(); }); e.appendChild(tb); }
     if (m.files && m.files.length){ const fl = document.createElement("div"); fl.className = "fl";
       for (const f of m.files){ const u = "/api/file?t=" + encodeURIComponent(tok) + "&id=" + encodeURIComponent(f.id), a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener";
         if (f.img){ a.className = "im"; const im = document.createElement("img"); im.src = u; im.alt = f.name; im.loading = "lazy"; a.appendChild(im); }
@@ -1710,7 +1742,7 @@ $("cfg").addEventListener("click", e => { if (e.target === $("cfg")) $("cfg").cl
 addEventListener("keydown", e => { if (e.key === "Escape") $("cfg").classList.remove("open"); });
 function drawLang(){ const box = $("lg"); box.textContent = ""; box.setAttribute("aria-label", L.lang_t);
   for (const k of ["vi", "en", "ja"]){ const b = document.createElement("button"); b.type = "button"; b.textContent = k === "ja" ? "日本語" : k.toUpperCase(); b.title = LN[k]; b.setAttribute("aria-pressed", String(k === lang));
-    b.addEventListener("click", async () => { if (k === lang) return; const r = await fetch("/api/lang", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({lang: k})}); if (r.ok){ lastKey = ""; await loadChat(); } });
+    b.addEventListener("click", async () => { if (k === lang) return; mine = k; try { localStorage.setItem("tl", k); } catch (e) {} lastKey = ""; await loadChat(); });
     box.appendChild(b); } }
 $("rsbtn").addEventListener("click", async () => { const b = $("rsbtn"); if (b.disabled || !confirm(L.rs_ask)) return; b.disabled = true;
   let msg = L.rs_fail; try { const r = await fetch("/api/restart", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: "{}"}); msg = r.ok ? L.rs_ok : r.status === 501 ? L.rs_na : L.rs_fail; } catch (e) {}
