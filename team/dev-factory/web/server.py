@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 import shutil
 import signal
@@ -230,8 +231,25 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Security-Policy", f"default-src 'none'; script-src 'nonce-{nonce}'; "
-                                 f"style-src 'nonce-{nonce}'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+                                 f"style-src 'nonce-{nonce}'; img-src 'self' blob: data:; connect-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
                 self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+            elif path.startswith("/vendor/") or path.startswith("/models/"):
+                # the 3D people: the bundled three.js script and one GLB per team member (static files shipped with the team, read-only, same token as the page)
+                if not self._authorized():
+                    return self._deny()
+                folder, _, name = path[1:].partition("/")
+                f = (STATIC / folder / name)
+                ok = re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", name or "") and f.is_file() and f.resolve().parent == (STATIC / folder).resolve() and name.rsplit(".", 1)[-1] in ("js", "glb", "txt")
+                if not ok:
+                    return self._deny(404, "not found")
+                body = f.read_bytes()
+                ext = name.rsplit(".", 1)[-1]
+                self.send_response(200)
+                self.send_header("Content-Type", {"js": "text/javascript; charset=utf-8", "glb": "model/gltf-binary", "txt": "text/plain; charset=utf-8"}[ext])
+                self.send_header("Cache-Control", "private, max-age=600")
+                self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
             elif path == "/api/events":

@@ -35,6 +35,17 @@ class TestWeb(unittest.TestCase):
         r = c.getresponse()
         return r.status, r.read()
 
+    def test_3d_assets_need_the_token_and_stay_inside_their_folders(self):
+        """the bundled three.js script and the GLB people are static files behind the page token; no path can leave /vendor and /models"""
+        self.assertEqual(self.req("GET", "/vendor/avatar3d.js")[0], 403)
+        self.assertEqual(self.req("GET", f"/models/lead.glb?t=wrong")[0], 403)
+        st, body = self.req("GET", f"/vendor/avatar3d.js?t={self.tok}")
+        self.assertEqual(st, 200)
+        self.assertIn(b"Avatar3D", body)
+        for bad in ("../index.html", "..%2findex.html", "a/b.js", ".env", "x.py", "nothing.glb"):
+            self.assertEqual(self.req("GET", f"/models/{bad}?t={self.tok}")[0], 404, bad)
+        self.assertEqual(self.req("GET", f"/vendor/..%2f..%2fserver.py?t={self.tok}")[0], 404)
+
     def test_binds_loopback_only(self):
         self.assertEqual(self.srv.server_address[0], "127.0.0.1")
 

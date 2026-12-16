@@ -253,6 +253,7 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 
 <script nonce="{{NONCE}}">
 "use strict";
+const NONCE = (document.currentScript && document.currentScript.nonce) || "";
 const T = {
   en: {st_work:"Working", st_idle:"Idle", typ:"is typing…", typ_pl:"are typing…", mention:"Mention a teammate (@)", att:"Attach files or pictures (or drag them into the chat)", att_big:"Too big (max 8 MB each, 5 files): ", att_rm:"Remove", att_dl:"Download", mcp:"MCP", tl_prev:"Previous moment (back in time)", tl_next:"Next moment (forward; the last one returns to Live)", us:"Usage", us_t:"Claude usage limit (plan). Resets at", rs:"Restart team", rs_ask:"Restart the team now? The Lead session stops and starts again from scratch (the page and the chat stay).", rs_ok:"Restarting…", rs_fail:"Could not restart (is the team running from run-team.sh?)", rs_na:"Not supported on this system: press Ctrl+C in the terminal and run it again", tl_live:"Live", tl_replay:"Replay", tl_back:"Back to live", tl_lbl:"Timeline: drag back to see what the team did earlier", mcp_next:"Next steps", mcp_st_env:"Set on your computer, never in the chat:", mcp_st_restart:"Restart the team (stop it, run run-team.sh again). The connection is kept, so this is only to load it.", mcp_st_signin:"In the team's Claude Code type /mcp, pick this server and sign in in the browser that opens.", mcp_t:"MCP connections", mcp_x:"Close", mcp_sub:"Ready-made MCP servers. Connect the ones you want; each one is given only to the teammates whose job it fits.", mcp_conn:"Connect", mcp_disc:"Disconnect", mcp_on_l:"On", mcp_for:"For", mcp_av:"Not connected", mcp_ready:"Connected, active", mcp_restart:"Connected: restart the team to load it", mcp_off_b:"Switched off", mcp_env:"Needs these environment variables set on your computer (this page never asks for a value):", mcp_signin:"You sign in to the service when it is first used; no password goes through this page.", mcp_cand:"Not verified yet: check the source before you connect.", mcp_src:"Source", mcp_ask:"Disconnect this MCP server? The teammates lose access at once and it leaves the team at the next start.", mcp_err:"Could not complete that", mcp_fail:"Could not load the MCP list", mcp_down:"The page cannot reach the team server: the team session was probably closed.", mcp_load:"Loading…", mcp_empty:"No MCP server in the catalog.", mcp_note:"Switching off or disconnecting blocks the calls at once. Connecting adds the server to the team; Claude Code loads it the next time the team starts. To switch it on or off for one teammate, use Agent settings.", voice_on:"Voice: on", voice_off:"Voice: off", voice_none:"This browser has no speech voices", voice_t:"Read the key points of the team replies aloud", model_l:"Model", caps_open:"Open capabilities", caps_none:"all capabilities closed (read only)", mem:"memory", mem_t:"What the team learned in earlier jobs (kept in results/memory)", more:"Show more", less:"Show less", cfg_down:"The page cannot reach the team server: the team session was probably closed. Start the team again from the {team} shortcut, then open the new link.", hint2:"Click a person to inspect", view_t:"View", cfg_load:"Loading…", cfg_fail:"Could not load the settings. Reload the page; if it persists, update the team to the latest version.", cfg_empty:"No agents found in this team folder.", lang_note:"Language switched", lang_t:"Language", cfg:"Skills & MCP", cfg_t:"Skills & MCP: edit, add and switch Skills; switch MCP servers", cfg_x:"Close", cfg_sk:"Skills", cfg_mcp:"MCP servers for this agent", cfg_lock:"required", cfg_note:"Switches apply from the agent's next tool call (a hook blocks the call). They are stored in your workspace (.chat/config.json), never in the team release. A Skill outside an agent's own role cannot be added. Skills a subagent preloads at start (the `skills:` field of its agent file) stay loaded: the switch blocks calling a Skill, it does not unload one.", cfg_err:"Could not save", cfg_lead:"The Lead can use every Skill.", show:"Show chat", hide:"Hide chat", chat:"Team chat", send:"Send", ev:"Live events", you:"Boss", lead:"Lead", ph:"Tell the team what to do, Boss…", hint:"Drag to rotate · middle button to move · wheel to zoom · click a person",
        sub:"Team Builder", idle:"Idle (no activity in the last 20 s)", work:"Working", none:"No events yet", ev_n:"events", live:"Team activity", msgs:"messages"},
@@ -509,7 +510,7 @@ function capsule(a, b, r, col, bias){ const p = project(a), q = project(b); if (
     g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
     g.strokeStyle = "rgba(255,255,255,.16)"; g.lineWidth = w * .3; g.beginPath(); g.moveTo(p.x - w * .18, p.y - w * .18); g.lineTo(q.x - w * .18, q.y - w * .18); g.stroke(); }}); }
 function ball(c, r, col, bias){ const p = project(c); if (p.z < .3) return; const R = Math.max(1, r * p.k);
-  items.push({z: p.z - (bias || 0), draw(){ const gr = g.createRadialGradient(p.x - R * .35, p.y - R * .35, R * .1, p.x, p.y, R); gr.addColorStop(0, shade(col, 1.12)); gr.addColorStop(1, shade(col, .72));
+  (CUR || items).push({z: p.z - (bias || 0), bias: bias || 0, draw(){ const gr = g.createRadialGradient(p.x - R * .35, p.y - R * .35, R * .1, p.x, p.y, R); gr.addColorStop(0, shade(col, 1.12)); gr.addColorStop(1, shade(col, .72));
     g.fillStyle = gr; g.strokeStyle = "rgba(15,23,42,.35)"; g.lineWidth = 1.2; g.beginPath(); g.arc(p.x, p.y, R, 0, 6.2832); g.fill(); g.stroke(); }}); }
 /* ---------- body engine: smooth lofted meshes for the skin and for every garment ---------- */
 const LIGHTV = v3.norm([-.4, .85, .45]), RGBC = {};
@@ -659,8 +660,8 @@ function torsoProf(Z, s){
   return [A * k, BF, BB]; }
 function tRing(Z, s, da){
   const q = 2 * s * (1 - s), B = [0, 1, 2].map(i => (1 - s) * (1 - s) * Z.pel[i] + q * Z.Q[i] + s * s * Z.nb[i]), d = [0, 1, 2].map(i => 2 * (1 - s) * (Z.Q[i] - Z.pel[i]) + 2 * s * (Z.nb[i] - Z.Q[i])), t = v3.norm(d);
-  const w = v3.norm(v3.sub(Z.fw, v3.mul(t, v3.dot(Z.fw, t)))), u = v3.norm(v3.mix(Z.Rt, Z.Rc, clampN(s, 0, 1))), [a, bf, bb] = torsoProf(Z, s);
-  return {c: B, u, w, a: a + da, b: bf + da, bb: bb + da}; }
+  const w = v3.norm(v3.sub(Z.fw, v3.mul(t, v3.dot(Z.fw, t)))), u = v3.norm(v3.mix(Z.Rt, Z.Rc, clampN(s, 0, 1))), [a, bf, bb] = torsoProf(Z, s), br = 1 + .016 * (Z.br || 0) * Math.exp(-Math.pow((s - .64) / .2, 2));      // the chest rises and falls with the breath
+  return {c: B, u, w, a: a * br + da, b: bf * br + da, bb: bb * (1 + (br - 1) * .6) + da}; }
 function headSurf(H, phi, th, kx){
   const sp = Math.sin(phi), cp = Math.cos(phi), jw = sstep((phi - 1.45) / 1.25), st = Math.sin(th), ct = Math.cos(th);
   let w = H.ww * sp * (1 - .34 * jw + (H.jaw - 1) * .22 * jw), d = H.dd * sp * (1 - .1 * jw) + H.dd * .05 * jw * Math.max(0, ct) * sp, y = H.hh * cp;
@@ -682,7 +683,7 @@ function hairShell(H, st, col, hi, bias, o){
     let end = a < .5 ? st.f + (st.s - st.f) * sstep(a / .5) : st.s + (st.b - st.s) * sstep((a - .5) / .5); if (st.side) end += st.side * Math.sin(th) * Math.max(0, Math.cos(th));
     const phi = .03 + (end - .03) * u, bump = st.bump ? st.bump * Math.sin(phi * 9) * Math.sin(th * 7 + 1) : 0; row.push(headSurf(H, phi, th, th0 * (1 + bump) + (u > .85 ? .015 * (u - .85) / .15 : 0))); } P.push(row); }
   return addMesh(P, col, {bias, noise: o.noise == null ? .14 : o.noise, lk: st.dark || 1, rim: .1, stroke: hi}); }
-function hairTube(J, n, a0, a1, col, hi, bias, nz){ const R = chainRings(J, n, [[0, a0, a0 * .8], [1, a1, a1 * .8]], {ref: [0, 0, 1]}); addMesh(R.map(r => ringPts(r, hi ? 10 : 7)), col, {bias, noise: nz == null ? .16 : nz, stroke: hi}); }
+function hairTube(J, n, a0, a1, col, hi, bias, nz, flat, ref){ const R = chainRings(J, n, [[0, a0, a0 * (flat || .8)], [.55, a0 * 1.12, a0 * 1.12 * (flat || .8)], [1, a1, a1 * (flat || .8)]], {ref: ref || [0, 0, 1]}); addMesh(R.map(r => ringPts(r, hi ? 10 : 7)), col, {bias, noise: nz == null ? .16 : nz, stroke: hi}); }
 function drawHair(Z, H, hi, facing){
   const lk = Z.lk, st = HAIRS[lk.hs], sc = Z.sc, bk = facing > 0 ? -.16 : .16, col = lk.hair; if (!st) return;
   if (st.big){ ball(v3.add(v3.add(H.c, v3.mul(H.hu, H.hh * .12)), v3.mul(H.hf, -H.dd * .1)), H.dd * st.big, col, .2); return; }
@@ -691,17 +692,17 @@ function drawHair(Z, H, hi, facing){
   hairShell(H, st, col, hi, .1);
   if (st.cur){ const c = st.cur, Nc = hi ? 13 : 8, K = hi ? 9 : 5, P = [], cc = [];
     for (let k = 0; k < K; k++){ const u = k / (K - 1), row = []; for (let j = 0; j < Nc; j++){ const th = 3.1416 * (.52 + .96 * j / (Nc - 1)), B = headSurf(H, 1.95, th, st.th + .02), ox = B[0] - H.c[0], oz = B[2] - H.c[2], ol = Math.hypot(ox, oz) || 1, ln = c.len * sc * (1 - .22 * Math.pow(Math.abs(Math.sin(th)), 1.5)), wv = (c.wave || 0) * sc * Math.sin(u * 8 + th * 3) * u;
-        row.push([B[0] + ox / ol * (c.flare * sc * Math.sin(u * 2.4) + wv), B[1] - ln * u, B[2] + oz / ol * (c.flare * sc * Math.sin(u * 2.4) + wv)]); } P.push(row); cc.push(v3.add(H.c, [0, -ln0(c, sc) * u, 0])); }
+        row.push([B[0] + ox / ol * (c.flare * sc * Math.sin(u * 2.4) + wv) + (Z.hl ? Z.hl[0] * u * u * 1.4 : 0), B[1] - ln * u + (Z.hl ? Z.hl[1] * u * u * .6 : 0), B[2] + oz / ol * (c.flare * sc * Math.sin(u * 2.4) + wv) + (Z.hl ? Z.hl[2] * u * u * 1.4 : 0)]); } P.push(row); cc.push(v3.add(H.c, [0, -ln0(c, sc) * u, 0])); }
     addMesh(P, col, {wrap: false, both: true, bias: bk, noise: .16, cc, stroke: hi}); }
   if (st.locks){ for (const sd of [-1, 1]){ const T = (sv, da, ux, wd) => { const r = tRing(Z, sv, da * sc); return v3.add(v3.add(r.c, v3.mul(r.u, sd * (r.a * ux + .0))), v3.mul(r.w, wd > 0 ? r.b * wd : r.bb * wd)); };      // a lock of hair from behind the ear, down the side of the neck and over the shoulder onto the chest
-      const r99 = tRing(Z, .99, 0), J = [headSurf(H, 1.9, sd * 1.5, 1.02), v3.add(v3.add(r99.c, v3.mul(r99.u, sd * (r99.a + .005 * sc))), [0, .06 * sc, 0]), T(.9, .03, .86, 1.15), T(.7, .03, .7, 1.12), T(.5, .028, .62, 1.1)];
-      hairTube(J, hi ? 3 : 2, .034 * sc, .016 * sc, col, hi, facing > 0 ? .14 : -.2); } }
+      const r99 = tRing(Z, .99, 0), J = [headSurf(H, 1.9, sd * 1.5, 1.02), v3.add(v3.add(r99.c, v3.mul(r99.u, sd * (r99.a + .005 * sc))), [0, .06 * sc, 0]), T(.9, .03, .86, 1.15), v3.add(T(.7, .03, .7, 1.12), v3.mul(Z.hl || [0, 0, 0], .25)), v3.add(T(.5, .028, .62, 1.1), v3.mul(Z.hl || [0, 0, 0], .6))];
+      hairTube(J, hi ? 5 : 3, .046 * sc, .022 * sc, col, hi, facing > 0 ? .14 : -.2, .045, .36, Z.fw); } }
   if (st.tails){ for (const sd of st.tails){ const root = headSurf(H, sd ? 1.25 : (st.rp || 1.0), sd ? sd * 1.1 : 3.1416, st.th + .03), sw = Math.sin(Z.s * 2.1 + Z.i) * .02 * sc + Z.vw * .05 * sc;
-      hairTube([root, v3.add(v3.add(root, [0, -.1 * sc, 0]), v3.mul(sd ? [Z.Rh[0] * sd, 0, Z.Rh[2] * sd] : v3.mul(H.hf, -1), .06 * sc)), v3.add(v3.add(root, [0, -.27 * sc, 0]), v3.add(v3.mul(sd ? [Z.Rh[0] * sd, 0, Z.Rh[2] * sd] : v3.mul(H.hf, -1), .08 * sc), [sw, 0, sw]))], hi ? 4 : 2, .045 * sc, .018 * sc, col, hi, bk); } }
-  if (st.bun) ball(v3.add(v3.add(H.c, v3.mul(H.hu, H.hh * (st.bunR > .5 ? .9 : .9))), v3.mul(H.hf, -H.dd * (st.bunR > .5 ? .62 : .55))), H.dd * (st.bunR || .42), col, .12);
-  if (st.quiff) ball(v3.add(v3.add(H.c, v3.mul(H.hu, H.hh * .8)), v3.mul(H.hf, H.dd * .42)), H.dd * .42, col, .12);
+      hairTube([root, v3.add(v3.add(v3.add(root, [0, -.1 * sc, 0]), v3.mul(sd ? [Z.Rh[0] * sd, 0, Z.Rh[2] * sd] : v3.mul(H.hf, -1), .06 * sc)), v3.mul(Z.hl || [0, 0, 0], .5)), v3.add(v3.add(v3.add(root, [0, -.27 * sc, 0]), v3.add(v3.mul(sd ? [Z.Rh[0] * sd, 0, Z.Rh[2] * sd] : v3.mul(H.hf, -1), .08 * sc), [sw, 0, sw])), v3.mul(Z.hl || [0, 0, 0], 1.6))], hi ? 4 : 2, .045 * sc, .018 * sc, col, hi, bk); } }
+  if (st.bun) ball(v3.add(v3.add(H.c, v3.mul(H.hu, H.hh * (st.bunR > .5 ? .9 : .9))), v3.mul(H.hf, -H.dd * (st.bunR > .5 ? .62 : .55))), H.dd * (st.bunR || .42), col, facing > 0 ? -.2 : .14);      // a bun sits at the back: behind the head when you look at the face
+  if (st.quiff) ball(v3.add(v3.add(H.c, v3.mul(H.hu, H.hh * .8)), v3.mul(H.hf, H.dd * .42)), H.dd * .42, col, facing > 0 ? .12 : -.2);      // a quiff sits at the front
   if (st.capx) hairShell(H, {f: 1.0, s: 1.0, b: 1.2, th: 1.11}, col, hi, .11);
-  if (st.braid){ const root = headSurf(H, 1.9, 3.1416, st.th), pts = [root]; for (let k = 1; k < 4; k++) pts.push(v3.add(v3.add(root, [0, -.11 * sc * k, 0]), v3.add(v3.mul(H.hf, -.02 * sc * k), [Math.sin(Z.s * 2 + k) * .008 * sc * k, 0, 0])));
+  if (st.braid){ const root = headSurf(H, 1.9, 3.1416, st.th), pts = [root]; for (let k = 1; k < 4; k++) pts.push(v3.add(v3.add(v3.add(root, [0, -.11 * sc * k, 0]), v3.add(v3.mul(H.hf, -.02 * sc * k), [Math.sin(Z.s * 2 + k) * .008 * sc * k, 0, 0])), v3.mul(Z.hl || [0, 0, 0], k * k * .16)));
     hairTube(pts, hi ? 3 : 2, .042 * sc, .02 * sc, col, hi, bk, .3); } }
 const ln0 = (c, sc) => c.len * sc * .9;
 
@@ -746,12 +747,13 @@ function drawHead(Z, hi){
   drawHair(Z, H, hi, facing);
   if (lk.hat !== "none"){ const cap = lk.hat === "cap", st = cap ? {f: 1.2, s: 1.2, b: 1.2, th: 1.1} : {f: 1.7, s: 1.9, b: 2.0, th: 1.13}; hairShell(H, st, lk.hatc, hi, .16, {noise: .05});
     if (cap){ const Pb = [], K = 4, Nb = hi ? 12 : 7; for (let k = 0; k < K; k++){ const u = k / (K - 1), row = []; for (let j = 0; j < Nb; j++){ const th = (j / (Nb - 1) - .5) * 2.3, B = headSurf(H, 1.22, th, 1.1); row.push(v3.add(v3.add(B, v3.mul(hf, D.head * .62 * u * Math.cos(th * .9))), [0, -.016 * sc * u, 0])); } Pb.push(row); }
-      addMesh(Pb, dim(lk.hatc, .78), {wrap: false, both: true, bias: .17, stroke: hi, cc: Pb.map(() => c)}); } } }
+      addMesh(Pb, dim(lk.hatc, .78), {wrap: false, both: true, bias: facing > 0 ? .17 : -.2, stroke: hi, cc: Pb.map(() => c)}); } } }
 
 /* ---------- one person, built from smooth meshes: skin first, then every garment on top ---------- */
 function dressBody(Z){
   SMOOTH = Z.hi > 1; const {lk, sc, bw, f} = Z, hi = Z.hi, N = hi > 1 ? 22 : hi ? 14 : 8, n = hi > 1 ? 6 : hi ? 4 : 2, ss = hi > 1 ? SS_HI : hi ? SS_MID : SS_LO, st = hi === 1, F2 = rings => rings.map(r => ringPts(r, N)), SK = lk.skin, fw = Z.fw;
   Z.Q = [0, 1, 2].map(i => 2 * Z.c1[i] - .5 * (Z.pel[i] + Z.nb[i]));
+  const cpv0 = cam3(), faceF = (cpv0[0] - Z.nb[0]) * Z.fw[0] + (cpv0[2] - Z.nb[2]) * Z.fw[2] > 0, FB = b => faceF ? b : -.2;      // things worn on the front (tie, buckle, scarf ends) go behind the torso when you look from behind
   const TR = (s, da) => tRing(Z, s, da || 0), dress = GARM[lk.dress], top = dress ? null : GARM[lk.top], bot = dress ? null : GARM[lk.bottom], outer = GARM[lk.outer], socks = GARM[lk.socks], shoe = GARM[lk.shoe], acc = GARM[lk.acc];
   // ---- torso
   const GT = [], GA = {[-1]: [], [1]: []}, GL = {[-1]: [], [1]: []}; CUR = GT;
@@ -786,11 +788,13 @@ function dressBody(Z){
       if (shoe.straps){ sole(); mk(.28, .36, .006, col, .034); mk(.55, .62, .006, col, .034); } else if (shoe.flipf){ sole(); mk(.4, .46, .006, col, .034); } else if (shoe.slip){ sole(); mk(.3, 1, .014, col, .034); }
       else if (shoe.flat){ sole(); mk(.34, 1, .006, col, .034); } else { sole(); mk(0, 1, .009, col, .034); }
       if (shoe.heel){ const c = FR[0].c, root = [c[0], Z.Lg[sd].an[1] - .07 * sc, c[2]]; hairTube([v3.add(c, [0, -.01 * sc, 0]), root], 1, .014 * sc, .008 * sc, c2, hi, .036, 0); }
-      if (shoe.up != null && shoe.up < .97) legLayer(shoe.up, 1, .011, 0, col, .034); else if (shoe.straps) legLayer(.93, .99, .006, 0, col, .034); } }
+    } }
+  if (shoe){ const sc2 = lk.shoes; if (shoe.up != null && shoe.up < .97) legLayer(shoe.up, 1, .011, 0, sc2, .034); else if (shoe.straps) legLayer(.93, .99, .006, 0, sc2, .034); }      // boot shafts and straps: once for both legs, after the feet
   // ---- garments over the legs
   if (socks) legLayer(socks.t0, 1, .004, 0, lk.socksc, .01);
   if (bot && bot.t1) { legLayer(0, bot.t1, bot.off || .008, bot.fl || 0, lk.pants, .02, bot.cuff); band(-.2, .17, (bot.off || .008) + .004, lk.pants, .02); }
-  const skirt = (g, col, bias) => { CUR = GT; const w0 = TR(.14).c, mk = v3.mix(Z.Lg[-1].kn, Z.Lg[1].kn, .5), ma = v3.mix(Z.Lg[-1].an, Z.Lg[1].an, .5), t = torsoProf(Z, .02), fl = g.fl || 0;
+  const skirt = (g, col, bias) => { CUR = GT; let w0 = TR(.14).c, mk = v3.mix(Z.Lg[-1].kn, Z.Lg[1].kn, .5), ma = v3.mix(Z.Lg[-1].an, Z.Lg[1].an, .5), t = torsoProf(Z, .02), fl = g.fl || 0, cl = Z.cl || [0, 0, 0];
+    mk = v3.add(mk, v3.mul(cl, .45)); ma = v3.add(ma, v3.mul(cl, 1.1));      // the hem swings after the body
     const R = chainRings([w0, mk, ma], hi ? 6 : 4, [[0, t[0] + .012, t[1] + .014], [1, t[0] + .012 + fl * 1.5 * sc, t[1] + .014 + fl * 1.5 * sc]], {ref: fw}).filter(r => r.t <= g.sk + .02);
     if (R.length > 1) addMesh(F2(R), col, {bias, stroke: st, cc: R.map(r => r.c)}); };
   if (bot && bot.sk) skirt(bot, lk.pants, .045);
@@ -798,7 +802,7 @@ function dressBody(Z){
   // ---- garments over the torso and arms
   if (top){ torsoLayer(top, lk.shirt, .04); sleeve(top, lk.shirt, .04); }
   if (outer){ torsoLayer({...outer, neck: "crew"}, lk.outerc, .055); sleeve(outer, lk.outerc, .055); if (outer.sk) skirt(outer, lk.outerc, .05); }
-  if (acc && lk.acc === "belt"){ band(.09, .19, .02, lk.accc, .06); const r = TR(.14, 0); ball(v3.add(r.c, v3.mul(r.w, r.b + .026)), .02 * sc, "#e5c36a", .07); }
+  if (acc && lk.acc === "belt"){ CUR = GT; band(.09, .19, .02, lk.accc, .06); const r = TR(.14, 0); if (faceF) ball(v3.add(r.c, v3.mul(r.w, r.b + .026)), .02 * sc, "#e5c36a", .07); }
   // ---- hands, neck, head
   for (const sd of [-1, 1]){ CUR = GA[sd]; const a = Z.A[sd], d = v3.norm(v3.sub(a.wr, a.el)), hk = sc * (f ? .92 : 1) * Math.pow(lk.arms, .4), hb = {bias: .07, stroke: st, lk: 1.02, sss: true};
     if (hi < 1){ addMesh(F2(chainRings([a.wr, v3.add(a.wr, v3.mul(d, .09 * sc)), v3.add(a.wr, v3.mul(d, .17 * sc))], 2, HANDK, {ref: Z.Rt, k: hk})), SK, hb); continue; }
@@ -813,11 +817,14 @@ function dressBody(Z){
   addMesh(F2(nk), SK, {bias: .02, stroke: st, lk: .95, rim: .1, sss: true});
   const nl = (col, tmax, off, bias) => { const rs = nk.filter(r => r.t <= tmax).map(r => ({...r, a: r.a + off, b: r.b + off})); if (rs.length > 1) addMesh(F2(rs), col, {bias, stroke: st}); };
   const ng = dress || top; if (ng && ng.neck === "high") nl(lk.shirt, .8, .008, .05); else if (ng && ng.collar) nl(ng === dress ? lk.dressc : lk.shirt, ng.collar, .014, .05);
-  if (top && top.hood) ball(v3.add(v3.add(Z.nb, [0, .0, 0]), v3.mul(fw, -.07 * sc)), .075 * sc * Math.pow(bw, .5), dim(lk.shirt, .85), .09);
-  if (acc && lk.acc === "scarf"){ nl(lk.accc, .65, .026, .07); for (const sd of [0, 1]){ const r0 = TR(.97, .03), p = v3.add(v3.add(r0.c, v3.mul(r0.w, r0.b + .02)), v3.mul(r0.u, (sd ? .045 : -.02) * sc)), r1 = TR(.5, .03), q = v3.add(v3.add(r1.c, v3.mul(r1.w, r1.b + .02)), v3.mul(r1.u, (sd ? .06 : -.03) * sc));
-      addMesh(F2(chainRings([p, q], 3, [[0, .03, .008], [1, .03, .008]], {ref: fw, k: sc})), lk.accc, {bias: .07, stroke: st}); } }
-  if (acc && lk.acc === "tie"){ const pts = [.97, .7, .45, .3].map(s => { const r = TR(s, 0); return v3.add(r.c, v3.mul(r.w, r.b + .01 * sc)); });
-    addMesh(F2(chainRings(pts, 3, [[0, .018, .007], [.15, .013, .007], [.6, .024, .008], [1, .006, .005]], {ref: fw, k: sc})), lk.accc, {bias: .068, stroke: st}); ball(pts[0], .02 * sc, lk.accc, .08); }
+  if (top && top.hood){      // a hood resting on the shoulders: a soft cowl round the neck, thick at the back, open at the front (part of the torso group, so it can never float in front of the face)
+    const hr = [.99, .94, .88, .8].map((u, q) => { const r = TR(u, .03 + .02 * q); return {...r, a: r.a * (.7 + .1 * q) + .01 * sc, b: r.b * .55 + .012 * sc, bb: r.bb + (.075 - .012 * q) * sc, c: v3.add(r.c, v3.mul(r.w, -.02 * sc)), t: q / 3}; });
+    const cpv = cam3(), back = (cpv[0] - Z.nb[0]) * fw[0] + (cpv[2] - Z.nb[2]) * fw[2] < 0;      // seen from behind the hood is in front of the shirt, from the front it is behind it
+    addMesh(F2(hr), dim(lk.shirt, .85), {bias: back ? (outer ? .052 : .06) : .02, stroke: st, noise: .04}); }
+  if (acc && lk.acc === "scarf"){ nl(lk.accc, .65, .026, .07); for (const sd of [0, 1]){ const r0 = TR(.97, .03), p = v3.add(v3.add(r0.c, v3.mul(r0.w, r0.b + .02)), v3.mul(r0.u, (sd ? .045 : -.02) * sc)), r1 = TR(.5, .03), q = v3.add(v3.add(v3.add(r1.c, v3.mul(r1.w, r1.b + .02)), v3.mul(r1.u, (sd ? .06 : -.03) * sc)), v3.mul(Z.cl || [0, 0, 0], .5));
+      addMesh(F2(chainRings([p, q], 3, [[0, .03, .008], [1, .03, .008]], {ref: fw, k: sc})), lk.accc, {bias: FB(.07), stroke: st}); } }
+  if (acc && lk.acc === "tie"){ const pts = [.97, .7, .45, .3].map((s, q) => { const r = TR(s, 0); return v3.add(v3.add(r.c, v3.mul(r.w, r.b + .01 * sc)), v3.mul(Z.cl || [0, 0, 0], .12 * q)); });
+    addMesh(F2(chainRings(pts, 3, [[0, .018, .007], [.15, .013, .007], [.6, .024, .008], [1, .006, .005]], {ref: fw, k: sc})), lk.accc, {bias: FB(.068), stroke: st}); if (faceF) ball(pts[0], .02 * sc, lk.accc, .08); }
   const flush = (G, gb) => { if (!G.length) return; let zs = 0; for (const m of G) zs += m.z + m.bias; G.sort((a, b) => a.bias - b.bias); items.push({z: zs / G.length - gb, draw(){ for (const m of G) m.draw(); }}); };
   flush(GL[-1], 0); flush(GL[1], 0); flush(GA[-1], .05); flush(GA[1], .05); flush(GT, .04); CUR = null;
   drawHead(Z, hi);
@@ -873,6 +880,69 @@ function speaking(id){ const now = view == null ? Date.now() : view;
     if (id === "user" ? m.from === "user" : id === "lead" ? m.from === "lead" : (m.from === "member" && m.who === id)) return true; }
   return false; }
 function figPos(id, seat){ const F = FIG[id]; return F && F.mode !== "sit" && F.P ? {x: F.x, z: F.z, walking: true} : {x: seat.x, z: seat.z, walking: false}; }
+/* ---------- soft-body feel: damped springs give hair, cloth and ties inertia (they lag behind the body, overshoot a little and settle), and a soft contact shadow sits under every person ---------- */
+const PHY = {};
+function springV(S, key, target, k, c, dt){ const q = S[key] || (S[key] = {p: target.slice(), v: [0, 0, 0]}); const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
+  for (let m = 0; m < n; m++) for (let a = 0; a < 3; a++){ q.v[a] += ((target[a] - q.p[a]) * k - q.v[a] * c) * h; q.p[a] += q.v[a] * h; } return q; }
+function lagOf(q, target, max){ const d = [q.p[0] - target[0], q.p[1] - target[1], q.p[2] - target[2]], l = Math.hypot(d[0], d[1], d[2]); return l > max ? d.map(x => x * max / l) : d; }
+function softShadow(x, z, r, a){ bg.push({draw(){ const p = project([x, .012, z]), px = project([x + r, .012, z]), pz = project([x, .012, z + r]); if (p.z < .3) return;
+  g.save(); g.transform(px.x - p.x, px.y - p.y, pz.x - p.x, pz.y - p.y, p.x, p.y); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, "rgba(0,0,0," + a + ")"); gr.addColorStop(.55, "rgba(0,0,0," + (a * .5) + ")"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, 6.2832); g.fill(); g.restore(); }}); }
+/* ---------- realistic 3D people: one GLB per member (Blender + MakeHuman/MPFB, tools/avatars) drawn with three.js into a sprite and placed in this scene by the same camera.
+   A member whose model is missing, or a browser without WebGL, keeps the drawn figure above; the Agent studio keeps the drawn figure too. ---------- */
+const AV = {ok: false, tried: false, ids: {}, done: {}};
+const avId = id => id === "user" ? "boss" : id;
+function avBoot(){ if (AV.tried || !tok) return; AV.tried = true;
+  const sc = document.createElement("script"); sc.nonce = NONCE; sc.src = "/vendor/avatar3d.js?t=" + encodeURIComponent(tok);
+  sc.onload = () => { try { AV.ok = !!(window.Avatar3D && Avatar3D.init()); } catch (e) { AV.ok = false; } if (AV.ok) avModels(); };
+  sc.onerror = () => { AV.ok = false; setTimeout(() => { AV.tried = false; }, 20000); }; document.head.appendChild(sc); }
+function avModels(){ if (!AV.ok) return; for (const r of ROLES.concat([BOSS])){ const m = avId(r.id); if (AV.ids[m] && !(AV.retry && AV.retry[m] && Date.now() > AV.retry[m])) continue; AV.ids[m] = 1; if (AV.retry) delete AV.retry[m];
+    Avatar3D.load(m, "/models/" + m + ".glb?t=" + encodeURIComponent(tok)).catch(() => { AV.ids[m] = 2; (AV.retry || (AV.retry = {}))[m] = Date.now() + 15000; }); } }
+setInterval(() => { if (!AV.tried && ROLES.length) avBoot(); else if (AV.ok) avModels(); }, 700);      // start the 3D people once the roster is known, and pick up members added later
+const AV_READ = /^(Read|Grep|Glob|WebFetch|WebSearch|LS|NotebookRead)$/, AV_WRITE = /^(Edit|Write|MultiEdit|NotebookEdit|Bash)$/, AV_TALK = /^(SendMessage|Agent|Task)$/;
+const AV_HELP = /^\W*(BLOCKED|NEED_CONFIRM|FAILED)\b/i, AV_DONE = /^\W*PASSED\b/i;
+function avFlags(id, s){      // real signals only: the agent's latest tool call (type of work), and its latest chat line (a blocked or failed report, a passed one)
+  const F = AVST[id] || (AVST[id] = {done: 0, help: 0, was: false, msgAt: 0, scan: 0}), st = status[id] || {last: [], work: false}, now = view == null ? Date.now() : view;
+  if (chat.length !== F.scan){ F.scan = chat.length; let last = null;       // only when the chat changed; newest first, stopping at the first line of this person
+    for (let k = chat.length - 1; k >= 0; k--){ const m = chat[k]; if (!m.system && (id === "lead" ? m.from === "lead" : m.from === "member" && m.who === id) && m.t <= now){ last = m; break; } }
+    if (last && last.t !== F.msgAt){ F.msgAt = last.t; if (now - last.t < 60000){ if (AV_HELP.test(last.text)) F.help = s + 14; else if (AV_DONE.test(last.text)) F.done = s + 3.2; } } }
+  if (F.was && !st.work && st.n > 3) F.done = Math.max(F.done, s + 3.2);       // finished a stretch of work
+  F.was = !!st.work;
+  const ev = st.last[st.last.length - 1], tool = ev && ev.tool || "";
+  return {kind: AV_READ.test(tool) ? "read" : AV_WRITE.test(tool) ? "write" : AV_TALK.test(tool) ? "talk" : "think", help: F.help > s, done: F.done > s};
+}
+const AVST = {}; let AVC = null, AVG = null;
+function avFigure(mid, X){
+  const {F, E, amp, s, dt, sc, id, i, Q, G, psi, pel} = X, fl = avFlags(id, s), seatH = Q.h || .51;
+  const sit = 1 - E, stand = E, still = stand * (1 - amp), wk = F.workW, tk = Math.max(F.talkW, wk * (fl.kind === "talk" ? .85 : 0));
+  const typeW = wk * (fl.kind === "write" ? 1 : 0) * (1 - tk), readW = wk * (fl.kind === "read" ? 1 : 0) * (1 - tk), thinkW = wk * (fl.kind === "think" ? 1 : 0) * (1 - tk);
+  const act = Math.min(1, typeW + readW + thinkW + tk), calmW = 1 - act, special = Math.min(1, (fl.done ? 1 : 0) + (fl.help ? 1 : 0));
+  const eat = F.eatW || 0, hand = F.mode === "hand" ? sstep((s - F.t0 - .3) / .4) * (1 - sstep((s - F.t0 - 2.2) / .4)) : 0, look = still * calmW * sstep(Math.sin(s * .21 + i * 2.1) * 3 - 1.6);
+  const w = {};
+  w.sit_type = sit * typeW; w.sit_read = sit * readW; w.sit_think = sit * thinkW; w.sit_talk = sit * tk;
+  w.sit_phone = sit * calmW * Math.max(F.restW, eat); w.sit_idle = sit * calmW * (1 - Math.max(F.restW, eat));
+  w.idle = still * calmW * Math.max(0, 1 - look - F.cupW); w.look = look; w.talk = still * tk; w.think = still * (typeW + readW + thinkW);
+  const drinking = F.mode === "drink" ? 1 : 0, carrying = stand * F.carryW;
+  const cw = Math.min(1, F.carryW);      // carrying: the legs walk, the arms hold the folder at the chest
+  w.walk = stand * amp * (1 - cw); w.walk_legs = stand * amp * cw; w.carry_arms = stand * amp * cw; w.carry = carrying * (1 - amp); w.give = hand; w.drink = stand * F.cupW * drinking;
+  w.idle *= 1 - carrying; w.think *= 1 - carrying; w.talk *= 1 - carrying;
+  if (special > 0 && stand > .05){ const k = special * stand; for (const n in w) w[n] *= (1 - k); w.celebrate = fl.done && !fl.help ? k : 0; w.help = fl.help ? k : 0; }      // seated people only show it on the face
+  Avatar3D.hold(mid, F.carryW > .25 ? "folder" : F.cupW > .25 ? "cup" : sit > .5 && w.sit_phone > .35 ? "phone" : null);
+  const clock = {walk: (X.ph % 1), drink: Math.max(0, s - F.t0), give: Math.max(0, s - F.t0), carry: (X.ph % 1) * 6}; 
+  const done = fl.done && !fl.help ? 1 : 0;
+  Avatar3D.pose(mid, {weights: w, clock, dt: X.dt, speed: 1, blendRate: 6, face: {talk: Math.max(tk, X.chew || 0) * (F.mode === "sit" || stand > .5 ? 1 : 1), smile: done ? .7 : calmW * .12, worry: fl.help ? 1 : 0}});
+  const info = Avatar3D.info(mid), k = 1.78 * sc / info.height, cx = Q.x + (G.x - Q.x) * E, cz = Q.z + (G.z - Q.z) * E, y0 = (seatH - .51) * sit;
+  const mid3 = [pel[0], 1.0 * sc, pel[2]], pz = project(mid3);
+  if (pz.z < .3) return true;
+  const pts = []; for (const dx of [-.85, .85]) for (const dz of [-.85, .85]) for (const hy of [-.02, 2.25]) pts.push(project([cx + dx * sc, y0 + hy * sc, cz + dz * sc]));
+  let x0 = Math.min(...pts.map(p => p.x)) - 4, x1 = Math.max(...pts.map(p => p.x)) + 4, y1 = Math.min(...pts.map(p => p.y)) - 4, y2 = Math.max(...pts.map(p => p.y)) + 4;
+  x0 = Math.floor(Math.max(x0, -40)); y1 = Math.floor(Math.max(y1, -40)); x1 = Math.ceil(Math.min(x1, W + 40)); y2 = Math.ceil(Math.min(y2, H + 40));
+  if (x1 - x0 < 8 || y2 - y1 < 8) return true;
+  const cp = cam3(), pr = dpr * (AV.q || 1), view = {W, H, focal: Math.min(W, H * 1.35) * 1.05, dpr: pr, cam: cp, target: [cam.tx, cam.ty, cam.tz], x0, y0: y1, w: x1 - x0, h: y2 - y1, pos: [cx, y0, cz], yaw: psi, scale: k, light: LIGHTV};
+  items.push({z: pz.z - .02, draw(){ const el = Avatar3D.render(mid, view); if (!el) return; const sw = Math.ceil(view.w * view.dpr), sh = Math.ceil(view.h * view.dpr);
+    // the picture goes through a small 2D canvas first: drawing a WebGL canvas straight into the page canvas many times a frame made the page canvas lose its contents in some browsers
+    const c2 = AVC || (AVC = document.createElement("canvas")); if (!AVG || c2.width < sw || c2.height < sh){ c2.width = Math.max(c2.width, sw, 64); c2.height = Math.max(c2.height, sh, 64); AVG = c2.getContext("2d", {willReadFrequently: true}); }
+    AVG.clearRect(0, 0, c2.width, c2.height); AVG.drawImage(el, 0, el.height - sh, sw, sh, 0, 0, sw, sh); g.drawImage(c2, 0, 0, sw, sh, x0, y1, view.w, view.h); }});
+  return true; }
 function figure(r, i, seat, s, dt, o){
   const id = r.id, st = status[id], work = !!(st && st.work), lk = lookOf(r, i), sc = lk.sc, f_ = lk.f, bw = lk.bw, D = {thigh: .45 * sc * lk.legs, shin: .44 * sc * lk.legs, low: .2 * sc, up: .33 * sc, neck: .075 * sc, head: .112 * sc * lk.headS * (f_ ? .96 : 1),
     uarm: .31 * sc, farm: .28 * sc, sw: (f_ ? .165 : .195) * sc * lk.shoulders * (.85 + .15 * lk.b), hw: (f_ ? .098 : .088) * sc * (.8 + .2 * lk.b), ank: .07 * sc};
@@ -885,6 +955,7 @@ function figure(r, i, seat, s, dt, o){
     if (rem < .015 && F.v < .06) F.v = 0; F.d = clampN(F.d + dir * F.v * dt, 0, L); F.psi += clampN(angDiff(F.psi, hd) * 7 * dt, -4.2 * dt, 4.2 * dt); F.phase = (F.phase + F.v * dt / Sc) % 1; return rem < .03 && F.v < .08; };
   const turnTo = (a, rate) => { F.v = damp(F.v, 0, 6, dt); F.psi += clampN(angDiff(F.psi, a) * rate * dt, -4 * dt, 4 * dt); return Math.abs(angDiff(F.psi, a)); };
   const release = () => { if (F.ri >= 0){ RESTBY[F.ri] = null; F.ri = -1; } F.spot = null; };
+  if (!pv && F.mode === "pv") Object.assign(F, {mode: "sit", rise: 0, v: 0, psi: 0, d: 0, P: null, cum: null});      // the Agent studio preview borrowed this person: back to the desk
   if (!live && F.mode !== "sit" && !pv){ release(); Object.assign(F, {mode: "sit", rise: 0, P: null, cum: null, v: 0, psi: 0, cup: 0, d: 0, carry: 0}); }
   const job = F.mode === "sit" && live && !busy && DELIV.find(j => j.a === id && !j.taken && POS[j.b] && Date.now() - j.at < 45000);
   if (job){ job.taken = true; const bp = POS[job.b], t = tripPath(seat.x, seat.z, [bp.x - .62, bp.z - .1], []);
@@ -919,11 +990,11 @@ function figure(r, i, seat, s, dt, o){
   // pelvis
   const breath = Math.sin(s * 1.7 + i) * .004 * sc, tt = (s + i * 17.3) % 52, stW = F.mode === "sit" && calm ? sstep(tt / .9) * sstep((4.2 - tt) / .9) : 0;
   const sitPel = Lq(0, Q.h + .09 * sc, .02), H0 = D.ank + (D.thigh + D.shin) * .985, bob = .02 * sc * amp * (1 - Math.cos(12.566 * (ph - .3))) / 2, sway = .03 * sc * amp * Math.sin(6.2832 * ph);
-  const standPel = [G.x - Rt[0] * sway, H0 - bob + breath, G.z - Rt[2] * sway];
+  const idle = E * (1 - amp) * (F.mode === "sit" ? 0 : 1), ws = .014 * sc * Math.sin(s * .55 + i * 1.7) * idle, standPel = [G.x - Rt[0] * (sway - ws), H0 - bob + breath - .004 * sc * Math.abs(Math.sin(s * .55 + i * 1.7)) * idle, G.z - Rt[2] * (sway - ws)];
   let pel = v3.mix(sitPel, standPel, E); pel[1] += .07 * sc * Math.sin(3.1416 * E);
   // spine: forward lean (positive) while typing and standing up, back while relaxed or stretching
   const seatedLean = (-.1 + .27 * F.workW + .05 * F.restW) - .22 * stW + .015 * Math.sin(s * .9 + i), lean = seatedLean + (.055 * amp - seatedLean) * E + .55 * Math.sin(3.1416 * E) * (1 - amp);
-  const tw = -.13 * amp * Math.sin(6.2832 * ph), l1 = lean * .5;
+  const tw = -.13 * amp * Math.sin(6.2832 * ph) + .05 * Math.sin(s * .55 + i * 1.7 + 1.2) * idle, l1 = lean * .5;
   const up1 = [fw[0] * Math.sin(l1), Math.cos(l1), fw[2] * Math.sin(l1)], c1 = v3.add(pel, v3.mul(up1, D.low)), up2 = [fw[0] * Math.sin(lean), Math.cos(lean), fw[2] * Math.sin(lean)];
   const nb = v3.add(c1, v3.mul(up2, D.up)), pc = psi + tw, Rc = [Math.cos(pc), 0, -Math.sin(pc)], shC = v3.sub(nb, v3.mul(up2, .045 * sc));
   const sh = {[-1]: v3.sub(shC, v3.mul(Rc, D.sw)), [1]: v3.add(shC, v3.mul(Rc, D.sw))};
@@ -942,7 +1013,7 @@ function figure(r, i, seat, s, dt, o){
     if (side > 0 && F.eatW > .01) sitT = v3.mix(sitT, v3.mix(v3.add(v3.add(sh[1], v3.mul(fw, .3 * sc)), [0, -.27 * sc, 0]), v3.sub(v3.add(headC, v3.mul(hf, D.head * 1.05)), [0, .07 * sc, 0]), eatUp), F.eatW);
     const up = v3.add(shC, [Rc[0] * side * .12 * sc, .6 * sc, Rc[2] * side * .12 * sc]); sitT = v3.mix(sitT, up, stW);
     const swing = .3 * sc * amp * Math.cos(6.2832 * ph) * side, lift_ = .035 * sc * amp * Math.max(0, Math.cos(6.2832 * ph) * side);
-    const stand = v3.add(v3.add(sh[side], [Rc[0] * side * .03 * sc, -.56 * sc + lift_, Rc[2] * side * .03 * sc]), v3.mul(fw, swing));
+    const rel = idle > .01 ? idle : 0, stand = v3.add(v3.add(sh[side], [Rc[0] * side * (.03 + .035 * rel) * sc, -(.56 - .03 * rel) * sc + lift_, Rc[2] * side * (.03 + .035 * rel) * sc]), v3.mul(fw, swing + rel * sc * (.035 + .018 * Math.sin(s * .8 + side * 1.9 + i))));
     let t = v3.mix(sitT, stand, E);
     if (side > 0 && F.talkW > .01){ const gest = v3.add(v3.add(v3.add(sh[1], v3.mul(fw, .3 * sc)), [0, -.12 * sc + .07 * sc * Math.sin(s * 4.3), 0]), v3.mul(Rc, .12 * sc * Math.sin(s * 2.7))); t = v3.mix(t, gest, F.talkW * (1 - E * .6)); }
     if (side > 0 && F.carryW > .01){ const hand = F.mode === "hand" ? sstep((s - F.t0 - .4) / .5) * (1 - sstep((s - F.t0 - 1.6) / .5)) : 0, hold = v3.add(v3.add(sh[1], v3.mul(fw, .26 * sc)), [0, -.3 * sc, 0]), reach = v3.add(v3.add(sh[1], v3.mul(fw, .5 * sc)), [0, -.2 * sc, 0]); t = v3.mix(t, v3.mix(hold, reach, hand), F.carryW); }
@@ -958,13 +1029,22 @@ function figure(r, i, seat, s, dt, o){
   const Lg = {};
   for (const side of [-1, 1]){ const ft = foot(side), [kn, an] = ik2(hips[side], ft, D.thigh, D.shin, v3.add(fw, v3.mul(Rt, side * .12))); Lg[side] = {hip: hips[side], kn, an}; }
   // ---- draw: smooth meshes for the skin and the garments (the painter's algorithm sorts the parts by depth) ----
-  const hp = project(headC); dressBody({lk, sc, bw, f: f_, hi: o.preview ? 2 : hp.z > .3 && hp.k > 105 ? 1 : 0, s, i, vw: amp, pel, c1, nb, up1, up2, fw, Rt, Rc, sh, A, Lg, headC, hf, hu, Rh, D, blink: sstep(Math.sin(s * 1.5 + i * 2.3) * 12 - 10.8), talk: Math.max(F.talkW, chew)});
+  const PH = PHY[id] || (PHY[id] = {}), dts = Math.min(.05, Math.max(.001, dt || .016));
+  const hq = springV(PH, "hair", [headC[0], headC[1] - .05 * sc, headC[2]], 95, 11, dts), cq = springV(PH, "cloth", [pel[0], pel[1] - .35 * sc, pel[2]], 55, 6.5, dts);
+  const hl = lagOf(hq, [headC[0], headC[1] - .05 * sc, headC[2]], .11 * sc), cl = lagOf(cq, [pel[0], pel[1] - .35 * sc, pel[2]], .13 * sc);
+  if (!pv && E > .02) softShadow(G.x, G.z, .42 * sc, .34 * E); else if (pv) softShadow(0, 0, .5 * sc, .42);
+  const mid = avId(id), use3d = AV.ok && !pv && mode !== "2d" && window.Avatar3D && Avatar3D.has(mid);
+  if (use3d) avFigure(mid, {F, E, amp, s, dt: dts, sc, id, i, Q, G, psi, pel, ph, chew});
+  else {
+  const hp = project(headC); dressBody({hl, cl, br: Math.sin(s * 1.9 + i * 1.3) * (1 - .5 * amp) + .6 * Math.sin(s * .9 + i) * 0, lk, sc, bw, f: f_, hi: o.preview ? 2 : hp.z > .3 && hp.k > 105 ? 1 : 0, s, i, vw: amp, pel, c1, nb, up1, up2, fw, Rt, Rc, sh, A, Lg, headC, hf, hu, Rh, D, blink: sstep(Math.sin(s * 1.5 + i * 2.3) * 12 - 10.8), talk: Math.max(F.talkW, chew)});
+  const cpf = cam3(), PB = b => (cpf[0] - pel[0]) * fw[0] + (cpf[2] - pel[2]) * fw[2] > 0 ? b : -.15;      // what a person holds in front of the body goes behind the body when you look from behind
   if (F.restW > .3 && F.eatW < .5 && E < .6){ const w = A[1].wr, ax = v3.norm(v3.add([0, .8, 0], v3.mul(fw, .6))), nm = v3.norm(v3.add(v3.mul(fw, -.6), [0, .8, 0])), c = v3.add(w, v3.add(v3.mul(ax, .05 * sc), v3.mul(fw, .02 * sc))), c2 = v3.add(c, v3.mul(nm, .022 * sc));
-    capsule(v3.sub(c, v3.mul(ax, .08 * sc)), v3.add(c, v3.mul(ax, .08 * sc)), .032 * sc, "#111827", .02); capsule(v3.sub(c2, v3.mul(ax, .06 * sc)), v3.add(c2, v3.mul(ax, .06 * sc)), .02 * sc, Math.sin(s * 1.3 + i) > .4 ? "#a5b4fc" : "#7dd3fc", .04); }
+    capsule(v3.sub(c, v3.mul(ax, .08 * sc)), v3.add(c, v3.mul(ax, .08 * sc)), .032 * sc, "#111827", PB(.02)); capsule(v3.sub(c2, v3.mul(ax, .06 * sc)), v3.add(c2, v3.mul(ax, .06 * sc)), .02 * sc, Math.sin(s * 1.3 + i) > .4 ? "#a5b4fc" : "#7dd3fc", PB(.04)); }
   if (F.carryW > .25){ const w = A[1].wr, c = v3.add(w, [0, .07 * sc, 0]), q = (a, b) => v3.add(v3.add(c, v3.mul(Rt, a * sc)), v3.mul(fw, b * sc));
-    addPoly([v3.add(q(-.12, .02), [0, -.1 * sc, 0]), v3.add(q(.12, .02), [0, -.1 * sc, 0]), v3.add(q(.12, .02), [0, .12 * sc, 0]), v3.add(q(-.12, .02), [0, .12 * sc, 0])], "#f59e0b", 1, 1, .06);
-    addPoly([v3.add(q(-.1, .03), [0, -.08 * sc, 0]), v3.add(q(.1, .03), [0, -.08 * sc, 0]), v3.add(q(.1, .03), [0, .09 * sc, 0]), v3.add(q(-.1, .03), [0, .09 * sc, 0])], "#fffdf5", 1, 1, .07); }
-  if (F.eatW > .3 && E < .6){ const w = A[1].wr; ball(v3.add(w, [0, .03 * sc, 0]), .05 * sc, "#e3a857", .05); capsule(v3.sub(w, v3.mul(Rt, .05 * sc)), v3.add(w, v3.mul(Rt, .05 * sc)), .018 * sc, "#7c2d12", .06); ball(v3.add(w, [0, -.02 * sc, 0]), .045 * sc, "#e3a857", .04); }
+    addPoly([v3.add(q(-.12, .02), [0, -.1 * sc, 0]), v3.add(q(.12, .02), [0, -.1 * sc, 0]), v3.add(q(.12, .02), [0, .12 * sc, 0]), v3.add(q(-.12, .02), [0, .12 * sc, 0])], "#f59e0b", 1, 1, PB(.06));
+    addPoly([v3.add(q(-.1, .03), [0, -.08 * sc, 0]), v3.add(q(.1, .03), [0, -.08 * sc, 0]), v3.add(q(.1, .03), [0, .09 * sc, 0]), v3.add(q(-.1, .03), [0, .09 * sc, 0])], "#fffdf5", 1, 1, PB(.07)); }
+  if (F.eatW > .3 && E < .6){ const w = A[1].wr; ball(v3.add(w, [0, .03 * sc, 0]), .05 * sc, "#e3a857", PB(.05)); capsule(v3.sub(w, v3.mul(Rt, .05 * sc)), v3.add(w, v3.mul(Rt, .05 * sc)), .018 * sc, "#7c2d12", PB(.06)); ball(v3.add(w, [0, -.02 * sc, 0]), .045 * sc, "#e3a857", PB(.04)); }
+  }
   const walking = F.mode !== "sit", anchorY = (1.4 + .3 * E) * sc + .3;
   return {x: Q.x + (G.x - Q.x) * E, z: Q.z + (G.z - Q.z) * E, top: anchorY, head: headC, headTop: headC[1] + D.head, mid: [pel[0], 1.0 * sc, pel[2]], sc, walking, E};
 }
@@ -992,7 +1072,6 @@ function workstation(r, i, p, s, o){
   cyl(px, .02, pz, .3, .04, "#2f3542", 10); cyl(px, .05, pz, .04, .38, "#3b4252", 6); box(px, .42, pz, .56, .09, .52, chair); box(px, .5, pz - .26, .54, .5, .08, chair);
   const A = figure(r, i, p, s, DT, {trips: o.trips !== false && r.id !== "user"}); ANCH[r.id] = A;
   const hv = hoverId === r.id; label(hv ? (r.n[lang] || r.n.en) : firstName(r), A.x, A.top, A.z, r.c, r.id === "lead", work, hv ? modelOf(r.id) : "", hv, r.id !== "user");
-  if (A.E > .02) shadow(A.x, A.z, .8, .8, .1 * A.E);
   if (work) { const q = project([A.head[0], A.headTop + .08, A.head[2]]); items.push({z: -102, draw(){ g.fillStyle = "#10b981"; for (let k = 0; k < 3; k++){ g.globalAlpha = .3 + .7 * (((s * 3) | 0) % 3 === k); g.beginPath(); g.arc(q.x - 9 + k * 9, q.y - 10, 3, 0, 6.2832); g.fill(); } g.globalAlpha = 1; }}); }
   st.pick = project(A.mid); st.pickR = .62 * st.pick.k * A.sc;
 }
@@ -1085,7 +1164,9 @@ function links2d(s, X, Y){
   }
 }
 function frame(t){
-  s_now = t / 1000; DT = clampN((t - lastFrame) / 1000, .001, .05); lastFrame = t;
+  const rawDT = Math.min(.5, (t - lastFrame) / 1000); s_now = t / 1000; DT = clampN((t - lastFrame) / 1000, .001, .05); lastFrame = t;
+  if (!AV.tried && ROLES.length) avBoot(); else if (AV.ok) avModels();
+  if (AV.ok){ AV.ema = (AV.ema || .016) * .95 + rawDT * .05; AV.q = AV.ema > .05 ? Math.max(.5, (AV.q || 1) - .02) : AV.ema < .028 ? Math.min(1, (AV.q || 1) + .01) : (AV.q || 1); }      // a slow machine draws the people at a lower resolution
   if (stOpen()){ renderPreview(t / 1000, DT); requestAnimationFrame(frame); return; }
   if (mode === "2d"){ draw2d(t); requestAnimationFrame(frame); return; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);

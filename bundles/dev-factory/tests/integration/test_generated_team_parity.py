@@ -136,7 +136,7 @@ class TestParity(Base):
     def test_structure_matches_factory_layout(self):
         top = {p.name for p in FACTORY.iterdir() if p.name not in ("__pycache__",)}
         # the factory-only top level: its own tests, standards, workflows, templates, mcp and bundle files
-        factory_only = {".chat", ".github", "tests", "standards", "workflows", "templates", "mcp", "bundle.lock.json", "version.json"}
+        factory_only = {".chat", ".github", "tests", "standards", "workflows", "templates", "mcp", "tools", "bundle.lock.json", "version.json"}      # tools = the Blender build of the 3D people (factory only)
         got = {p.name for p in self.ba.iterdir() if p.name != "__pycache__"}
         self.assertEqual(sorted((top - factory_only) - got), [], "a top-level folder of the factory is missing")
         for rel in (".claude/agents", ".claude/skills", ".claude/hooks", ".claude/languages", "docs/diagrams", "web/static/index.html",
