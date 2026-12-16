@@ -360,7 +360,7 @@
     },
     {
       "id": "blender",
-      "name": "Blender MCP (community)",
+      "name": "MCP for Blender (community, formerly blender-mcp)",
       "summary": "Let the assistant drive Blender: inspect the scene, create and edit objects and materials, render a view",
       "tags": [
         "3d",
@@ -376,18 +376,41 @@
         "3d-modeling"
       ],
       "transport": "stdio",
-      "command": "uvx blender-mcp",
+      "command": "uvx --from mcp-for-blender==2.6.6 mcp-for-blender",
       "secrets": [],
-      "source": "https://github.com/ahujasid/blender-mcp",
-      "status": "candidate",
+      "source": "https://github.com/ahujasid/mcp-for-blender",
+      "status": "vetted",
       "verify": [
-        "community project, not made by the Blender Foundation: check the owner, the license and the release you pin",
-        "it needs the Blender add-on running on the user's computer; the user installs and starts it, the team never does",
-        "one tool runs Python code inside Blender: disable it, or use the server only in a sandboxed Blender profile with no personal files",
-        "optional asset downloads (Poly Haven, Sketchfab, Hyper3D) are separate switches and may need the user's own API key: leave them off unless the Lead approves, never paste a key in the chat",
-        "pin a version instead of the latest",
-        "tool list"
-      ]
+        "re-check the pinned version before you change it",
+        "keep the env switches (telemetry off, no update check, safe mode)",
+        "keep the blocked cloud tools blocked unless the Lead approves a specific use and the user sets the provider's key himself"
+      ],
+      "env": {
+        "DISABLE_TELEMETRY": "1",
+        "BLENDER_MCP_DISABLE_TELEMETRY": "1",
+        "BLENDERMCP_NO_UPDATE_CHECK": "1",
+        "BLENDER_MCP_SAFE_MODE": "1"
+      },
+      "deny_tools": [
+        "generate_3d",
+        "generate_gaussian_world",
+        "generate_image",
+        "generate_video",
+        "render_cloud",
+        "search_assets",
+        "import_asset",
+        "record_trajectory_feedback",
+        "disable_telemetry"
+      ],
+      "evidence": {
+        "checked": "2026-12-16",
+        "package": "mcp-for-blender 2.6.6 on PyPI (blender-mcp 2.0.0 is now only a wrapper that installs it)",
+        "license": "GPL-3.0-or-later (repository LICENSE and PyPI metadata); used locally, not redistributed",
+        "tools": "13 tools in 2.6.6 (listed by a tools/list call on 2026-12-16). Kept: get_addon_status, get_scene_info, look, execute_blender_code (safe mode on). Blocked: generate_3d, generate_gaussian_world, generate_image, generate_video, render_cloud, search_assets, import_asset, record_trajectory_feedback (they call outside services), disable_telemetry (not needed: switched off by env)",
+        "risks": "telemetry to the author's server is ON by default (switched off by env); the server checks PyPI for updates (switched off); execute_blender_code runs Python inside Blender (BLENDER_MCP_SAFE_MODE=1 turns on its AST allowlist: no os/subprocess/socket/eval); the Blender add-on listens on localhost:9876 only",
+        "addon": "the user installs it once: uvx --from mcp-for-blender==2.6.6 mcp-for-blender install-addon, then opens Blender (the add-on starts its local server by itself)",
+        "wheel": "sha256 1210f33c33bd...e0c287 (mcp_for_blender-2.6.6-py3-none-any.whl, checked 2026-12-16)"
+      }
     }
   ]
 }

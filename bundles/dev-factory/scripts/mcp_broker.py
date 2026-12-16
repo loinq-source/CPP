@@ -292,8 +292,10 @@ def session_servers(b: Path | None = None, root: Path = ROOT) -> dict:
         if e.get("command"):
             parts = shlex.split(e["command"])
             cfg = {"command": parts[0], "args": parts[1:]}
-            if e.get("secrets"):
-                cfg["env"] = {k: "${" + k + "}" for k in e["secrets"]}
+            env = {k: str(v) for k, v in (e.get("env") or {}).items() if isinstance(k, str) and isinstance(v, (str, int))}   # fixed switches from the catalog (never secrets)
+            env.update({k: "${" + k + "}" for k in e.get("secrets", [])})
+            if env:
+                cfg["env"] = env
         else:
             cfg = {"type": "http", "url": e["url"]}
             if e.get("secrets"):

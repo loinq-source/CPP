@@ -84,6 +84,12 @@ def main() -> None:
         tool = str(ev.get("tool_name", ""))
         ti = ev.get("tool_input") or {}
         agent = agent_of(ev, known_agents())
+        if tool.startswith("mcp__") and tool.count("__") >= 2:     # tools a catalog entry switches off are blocked for everyone, the Lead included
+            sys.path.insert(0, str(team_root() / "scripts"))
+            import mcp_broker                                   # noqa: E402
+            srv, name = mcp_broker.norm_server(server_of(tool)), tool.split("__", 2)[2]
+            if name in ((mcp_broker.servers(_env_box()).get(srv) or {}).get("deny_tools") or []):
+                block(f"{name} of {srv} is switched off for this team: it sends work or data to an outside service. Ask the Lead; the user decides.")
         if not agent:
             return                                              # the Lead
         if tool in ("Bash", "PowerShell"):

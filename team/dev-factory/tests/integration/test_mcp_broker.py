@@ -72,7 +72,14 @@ class TestRoleRule(unittest.TestCase):
             self.assertIn(role, agents | {"mcp-curator", "dispatcher"}, role)
         for s in cat["servers"]:
             self.assertTrue(set(s["domains"]) <= set(cat["domains"]), s["id"])
-            self.assertEqual(s["status"], "candidate", s["id"])                  # nothing is vetted until evidence + Lead
+            self.assertIn(s["status"], ("candidate", "vetted"), s["id"])
+            if s["status"] == "vetted":                                          # vetted only with written evidence: pinned version, licence, tools, risks
+                ev = s.get("evidence") or {}
+                for k in ("checked", "package", "license", "tools", "risks"):
+                    self.assertTrue(ev.get(k), f"{s['id']} vetted without {k}")
+                self.assertNotIn("@latest", s.get("command", ""), s["id"])
+                self.assertRegex(s.get("command", ""), r"==\d", s["id"])
+            self.assertTrue(all(isinstance(v, str) and not mb.SECRET_LIKE.search(v) for v in (s.get("env") or {}).values()), s["id"])
             self.assertTrue(mb.roles_that_fit(s), f"{s['id']} fits no role")
             self.assertTrue(s["source"].startswith("https://"), s["id"])
             self.assertTrue(all(mb.ENV_RE.fullmatch(k) for k in s["secrets"]), s["id"])
@@ -205,6 +212,22 @@ class TestHook(unittest.TestCase):
         if agent:
             ev["agent_type"] = agent
         return subprocess.run([sys.executable, str(HOOK)], input=json.dumps(ev).encode(), capture_output=True, env=self.env)
+
+    def test_blender_cloud_tools_are_blocked_for_everyone_and_local_tools_need_the_grant(self):
+        for who in (None, FRONT):
+            r = self.run_hook("mcp__blender__generate_3d", who)
+            self.assertEqual(r.returncode, 2, who)
+            self.assertIn("outside service", r.stderr.decode())
+        self.assertEqual(self.run_hook("mcp__blender__execute_blender_code", FRONT).returncode, 2)        # not granted yet
+        mb.ui_connect("blender", self.b)
+        self.assertEqual(self.run_hook("mcp__blender__execute_blender_code", FRONT).returncode, 0)
+        self.assertEqual(self.run_hook("mcp__blender__get_scene_info", BACK).returncode, 2)              # not the backend's role
+        cfg = mb.session_servers(self.b)["blender"]
+        self.assertEqual(cfg["command"], "uvx")
+        self.assertIn("mcp-for-blender==2.6.6", cfg["args"])
+        self.assertEqual(cfg["env"]["BLENDER_MCP_DISABLE_TELEMETRY"], "1")
+        self.assertEqual(cfg["env"]["BLENDERMCP_NO_UPDATE_CHECK"], "1")
+        self.assertEqual(cfg["env"]["BLENDER_MCP_SAFE_MODE"], "1")
 
     def test_lead_is_not_gated(self):
         self.assertEqual(self.run_hook("mcp__postgres__query").returncode, 0)
