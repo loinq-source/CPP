@@ -35,8 +35,24 @@ function prepMaterial(m, name) {
   if (/body/i.test(m.name)) { m.roughness = .62; m.metalness = 0; }
   if (/eyelash|eyebrow/i.test(m.name)) { m.transparent = true; m.depthWrite = false; m.alphaTest = .02; }
   if (/hair|bob|short\d|long\d|ponytail|afro|braid/i.test(m.name) && m.alphaTest > 0) { m.transparent = false; }
-  if (/high-poly|^human\.eyes?$|eyeball/i.test(m.name) && !/brow|lash/i.test(m.name)) { m.roughness = .12; }
+  if (/high-poly|^human\.eyes?$|eyeball/i.test(m.name) && !/brow|lash/i.test(m.name)) { m.roughness = .5; m.metalness = 0; }
   m.needsUpdate = true;
+}
+
+/* MakeHuman's eyes carry a cornea shell drawn with a transparent material in Blender; in glTF it would be an opaque lilac disc over the iris.
+   Its faces are the ones mapped on the small disc in the corner of the eye texture: leave them out. */
+function dropCornea(geo) {
+  const uv = geo.attributes.uv, idx = geo.index;
+  if (!uv || !idx) return;
+  const keep = [];
+  for (let i = 0; i < idx.count; i += 3) {
+    let u = 0, v = 0;
+    for (let k = 0; k < 3; k++) { const j = idx.getX(i + k); u += uv.getX(j); v += uv.getY(j); }
+    u /= 3; v /= 3;
+    const inDisc = (u - .935) * (u - .935) + (Math.min(v, 1 - v) - .065) * (Math.min(v, 1 - v) - .065) < .0055;
+    if (!inDisc) keep.push(idx.getX(i), idx.getX(i + 1), idx.getX(i + 2));
+  }
+  geo.setIndex(keep);
 }
 
 function load(id, url) {
@@ -52,6 +68,7 @@ function load(id, url) {
         if (o.isMesh || o.isSkinnedMesh) {
           o.frustumCulled = false;
           (Array.isArray(o.material) ? o.material : [o.material]).forEach(prepMaterial);
+          if (/high-poly/i.test((o.material && o.material.name) || '')) dropCornea(o.geometry);
         }
       });
       const box = new THREE.Box3().setFromObject(model);
@@ -167,7 +184,7 @@ function render(id, view) {
   p.root.visible = true;
   p.root.position.set(-view.pos[0], view.pos[1], view.pos[2]);
   p.root.rotation.set(0, -view.yaw, 0);
-  p.root.scale.setScalar(view.scale);
+  p.root.scale.set(view.scale * (p.build || 1), view.scale, view.scale * (p.build || 1));
   p.root.updateMatrixWorld(true);
   updateProps(p); p.root.updateMatrixWorld(true);
   const L = view.light || [-.4, .85, .45];
@@ -229,6 +246,29 @@ function updateProps(p) {
   g.visible = true;
 }
 
+/* the Agent studio's changes that a ready-made model can take: skin and hair colour (a tint over the photographed textures) and build (wider or
+   slimmer). opts: {skin: '#rrggbb'|null, hair: '#rrggbb'|null, build: 1.0}. The hair style and the clothes stay those of the model. */
+const SKIN_REF = new THREE.Color('#c99a78');
+function look(id, opts) {
+  const p = people[id]; if (!p || !p.ready) return;
+  const key = JSON.stringify(opts || {});
+  if (p.lookKey === key) return;
+  p.lookKey = key;
+  const o = opts || {};
+  p.root.traverse(m => {
+    if (!m.isMesh) return;
+    (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => {
+      if (!mt.userData.base) mt.userData.base = mt.color.clone();
+      const n = mt.name || '';
+      let t = null;
+      if (/body/i.test(n) && o.skin) { const c = new THREE.Color(o.skin); t = new THREE.Color(Math.min(1.6, c.r / SKIN_REF.r), Math.min(1.6, c.g / SKIN_REF.g), Math.min(1.6, c.b / SKIN_REF.b)); }
+      else if (/hair|bob|short\d|long\d|ponytail|afro|braid|eyebrow/i.test(n) && o.hair) { const c = new THREE.Color(o.hair); t = new THREE.Color(Math.min(2.2, c.r * 2.2 + .05), Math.min(2.2, c.g * 2.2 + .05), Math.min(2.2, c.b * 2.2 + .05)); }
+      mt.color.copy(mt.userData.base); if (t) mt.color.multiply(t);
+    });
+  });
+  p.build = Math.max(.8, Math.min(1.3, o.build || 1));
+}
+
 function bone(id, name) {      // world position of a bone (for tests and for props held in a hand)
   const p = people[id]; if (!p || !p.ready) return null;
   p.root.updateMatrixWorld(true);
@@ -236,4 +276,4 @@ function bone(id, name) {      // world position of a bone (for tests and for pr
   if (!o) return null;
   const v = new THREE.Vector3(); o.getWorldPosition(v); return [v.x, v.y, v.z];
 }
-window.Avatar3D = { init, load, pose, render, info, has, failed, bone, hold, THREE_REVISION: THREE.REVISION };
+window.Avatar3D = { init, load, pose, render, info, has, failed, bone, hold, look, THREE_REVISION: THREE.REVISION };

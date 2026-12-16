@@ -890,7 +890,7 @@ function softShadow(x, z, r, a){ bg.push({draw(){ const p = project([x, .012, z]
 /* ---------- realistic 3D people: one GLB per member (Blender + MakeHuman/MPFB, tools/avatars) drawn with three.js into a sprite and placed in this scene by the same camera.
    A member whose model is missing, or a browser without WebGL, keeps the drawn figure above; the Agent studio keeps the drawn figure too. ---------- */
 const AV = {ok: false, tried: false, ids: {}, done: {}};
-const avId = id => id === "user" ? "boss" : id;
+const avId = id => id === "__pv" ? (stSel === "user" ? "boss" : stSel) : id === "user" ? "boss" : id;      // __pv = the person shown in the Agent studio
 function avBoot(){ if (AV.tried || !tok) return; AV.tried = true;
   const sc = document.createElement("script"); sc.nonce = NONCE; sc.src = "/vendor/avatar3d.js?t=" + encodeURIComponent(tok);
   sc.onload = () => { try { AV.ok = !!(window.Avatar3D && Avatar3D.init()); } catch (e) { AV.ok = false; } if (AV.ok) avModels(); };
@@ -1033,8 +1033,8 @@ function figure(r, i, seat, s, dt, o){
   const hq = springV(PH, "hair", [headC[0], headC[1] - .05 * sc, headC[2]], 95, 11, dts), cq = springV(PH, "cloth", [pel[0], pel[1] - .35 * sc, pel[2]], 55, 6.5, dts);
   const hl = lagOf(hq, [headC[0], headC[1] - .05 * sc, headC[2]], .11 * sc), cl = lagOf(cq, [pel[0], pel[1] - .35 * sc, pel[2]], .13 * sc);
   if (!pv && E > .02) softShadow(G.x, G.z, .42 * sc, .34 * E); else if (pv) softShadow(0, 0, .5 * sc, .42);
-  const mid = avId(id), use3d = AV.ok && !pv && mode !== "2d" && window.Avatar3D && Avatar3D.has(mid);
-  if (use3d) avFigure(mid, {F, E, amp, s, dt: dts, sc, id, i, Q, G, psi, pel, ph, chew});
+  const mid = avId(id), use3d = AV.ok && !(pv && PVS.flat) && (pv || mode !== "2d") && window.Avatar3D && Avatar3D.has(mid);
+  if (use3d){ const rl = r.look || {}; Avatar3D.look(mid, {skin: rl.skin || null, hair: rl.hair || null, build: Math.pow(lk.bw || 1, .5)}); avFigure(mid, {F, E, amp, s, dt: dts, sc, id, i, Q, G, psi, pel, ph, chew}); }
   else {
   const hp = project(headC); dressBody({hl, cl, br: Math.sin(s * 1.9 + i * 1.3) * (1 - .5 * amp) + .6 * Math.sin(s * .9 + i) * 0, lk, sc, bw, f: f_, hi: o.preview ? 2 : hp.z > .3 && hp.k > 105 ? 1 : 0, s, i, vw: amp, pel, c1, nb, up1, up2, fw, Rt, Rc, sh, A, Lg, headC, hf, hu, Rh, D, blink: sstep(Math.sin(s * 1.5 + i * 2.3) * 12 - 10.8), talk: Math.max(F.talkW, chew)});
   const cpf = cam3(), PB = b => (cpf[0] - pel[0]) * fw[0] + (cpf[2] - pel[2]) * fw[2] > 0 ? b : -.15;      // what a person holds in front of the body goes behind the body when you look from behind
@@ -1626,7 +1626,7 @@ const STS = {
     tab_id: "Identity", tab_body: "Body", tab_face: "Face & hair", tab_out: "Outfit", name: "Name", name_h: "For the language the page shows now; the other languages keep their own name.", trait: "Character", trait_h: "One short line: how this person is. It guides how they talk.",
     age: "Age", gender: "Gender", male: "Male", female: "Female", height: "Height", build: "Weight", shoulders: "Shoulders", legs: "Leg length", head: "Head size", slim: "Slim", stocky: "Heavy",
     skin: "Skin tone", hair_style: "Hairstyle", hair: "Hair colour", beard: "Facial hair", glasses: "Glasses", hat: "Headwear", hat_colour: "Headwear colour", top: "Top", top_colour: "Top colour", bottom: "Bottoms", pants: "Bottoms colour", shoes: "Shoes",
-    v_full: "Full body", v_face: "Face", v_torso: "Torso", v_legs: "Legs", walk: "Walk", stand: "Stand", custom: "Custom colour",
+    v_full: "Full body", v_face: "Face", v_torso: "Torso", v_legs: "Legs", walk: "Walk", stand: "Stand", real3d: "3D model", drawn: "Drawn figure", note3d: "The 3D model takes the height, the build, the skin and the hair colour from here; its hairstyle and clothes are the model's own. Switch to the drawn figure to see every setting.", custom: "Custom colour",
     bust: "Chest / bust", waist: "Waist", hips: "Hips", thighs: "Thighs", calves: "Calves", arms: "Arms", neck: "Neck", feet: "Feet size", face_w: "Face width", jaw: "Jaw", eyes: "Eye size", eye_c: "Eye colour", brows: "Eyebrows", nose: "Nose", lips: "Lips", lip_c: "Lip colour",
     outer: "Jacket / coat", dress: "Dress", socks: "Socks", acc: "Accessory", shoe: "Footwear", none: "None", colour: "Colour", sec_body: "Proportions", sec_wear: "Clothes", sec_hair: "Hair & extras"},
     vi: {menu: "Agent", t: "Phòng tạo nhân vật", x: "← Quay lại", rn: "Ngẫu nhiên", save: "Lưu", rs: "Về mặc định", rv: "Hoàn tác", saved: "Đã lưu. Team dùng tên và tính cách mới từ tin nhắn kế tiếp.", err: "Không lưu được",
@@ -1634,7 +1634,7 @@ const STS = {
     tab_id: "Danh tính", tab_body: "Cơ thể", tab_face: "Mặt & tóc", tab_out: "Trang phục", name: "Tên", name_h: "Cho ngôn ngữ trang đang hiển thị; các ngôn ngữ khác giữ tên riêng.", trait: "Tính cách", trait_h: "Một dòng ngắn: người này như thế nào. Nó định hướng cách họ nói chuyện.",
     age: "Tuổi", gender: "Giới tính", male: "Nam", female: "Nữ", height: "Chiều cao", build: "Cân nặng", shoulders: "Bề ngang vai", legs: "Độ dài chân", head: "Cỡ đầu", slim: "Gầy", stocky: "Béo",
     skin: "Màu da", hair_style: "Kiểu tóc", hair: "Màu tóc", beard: "Râu", glasses: "Kính", hat: "Mũ", hat_colour: "Màu mũ", top: "Áo", top_colour: "Màu áo", bottom: "Quần", pants: "Màu quần", shoes: "Giày",
-    v_full: "Toàn thân", v_face: "Khuôn mặt", v_torso: "Thân trên", v_legs: "Chân", walk: "Đi bộ", stand: "Đứng", custom: "Màu tùy chọn",
+    v_full: "Toàn thân", v_face: "Khuôn mặt", v_torso: "Thân trên", v_legs: "Chân", walk: "Đi bộ", stand: "Đứng", real3d: "Mô hình 3D", drawn: "Hình vẽ", note3d: "Mô hình 3D lấy chiều cao, vóc người, màu da và màu tóc từ đây; kiểu tóc và quần áo là của mô hình. Chuyển sang Hình vẽ để thấy mọi tùy chỉnh.", custom: "Màu tùy chọn",
     bust: "Ngực", waist: "Eo", hips: "Hông", thighs: "Đùi", calves: "Bắp chân", arms: "Cánh tay", neck: "Cổ", feet: "Cỡ bàn chân", face_w: "Độ rộng mặt", jaw: "Hàm", eyes: "Cỡ mắt", eye_c: "Màu mắt", brows: "Lông mày", nose: "Mũi", lips: "Môi", lip_c: "Màu môi",
     outer: "Áo khoác", dress: "Váy liền", socks: "Tất", acc: "Phụ kiện", shoe: "Giày dép", none: "Không", colour: "Màu", sec_body: "Vóc dáng", sec_wear: "Trang phục", sec_hair: "Tóc & phụ kiện"},
     ja: {menu: "エージェント", t: "キャラクタースタジオ", x: "← 戻る", rn: "ランダム", save: "保存", rs: "初期値に戻す", rv: "変更を取り消す", saved: "保存しました。チームは次のメッセージから新しい名前と性格を使います。", err: "保存できません",
@@ -1642,7 +1642,7 @@ const STS = {
     tab_id: "基本情報", tab_body: "体型", tab_face: "顔と髪", tab_out: "服装", name: "名前", name_h: "いま表示中の言語用。ほかの言語はそれぞれの名前のままです。", trait: "性格", trait_h: "短い一行：この人はどんな人か。話し方の指針になります。",
     age: "年齢", gender: "性別", male: "男性", female: "女性", height: "身長", build: "体重", shoulders: "肩幅", legs: "脚の長さ", head: "頭の大きさ", slim: "細め", stocky: "がっしり",
     skin: "肌の色", hair_style: "髪型", hair: "髪の色", beard: "ひげ", glasses: "メガネ", hat: "帽子", hat_colour: "帽子の色", top: "トップス", top_colour: "トップスの色", bottom: "ボトムス", pants: "ボトムスの色", shoes: "靴",
-    v_full: "全身", v_face: "顔", v_torso: "上半身", v_legs: "脚", walk: "歩く", stand: "立つ", custom: "好きな色",
+    v_full: "全身", v_face: "顔", v_torso: "上半身", v_legs: "脚", walk: "歩く", stand: "立つ", real3d: "3Dモデル", drawn: "イラスト", note3d: "3Dモデルには身長・体格・肌と髪の色が反映されます。髪型と服はモデルのものです。すべての設定を見るにはイラストに切り替えてください。", custom: "好きな色",
     bust: "胸", waist: "ウエスト", hips: "ヒップ", thighs: "太もも", calves: "ふくらはぎ", arms: "腕", neck: "首", feet: "足のサイズ", face_w: "顔の幅", jaw: "あご", eyes: "目の大きさ", eye_c: "瞳の色", brows: "眉", nose: "鼻", lips: "唇", lip_c: "唇の色",
     outer: "上着", dress: "ワンピース", socks: "靴下", acc: "小物", shoe: "靴・サンダル", none: "なし", colour: "色", sec_body: "体型", sec_wear: "服装", sec_hair: "髪と小物"}
 };
@@ -1668,7 +1668,7 @@ const STC = {skin: ["#ffdfc4", "#f1c9a5", "#e0ac84", "#c68b62", "#a8714a", "#8d5
 const STS_ = () => STS[lang] || STS.en, STO_ = () => STO[lang] || STO.en;
 const stOpen = () => $("stu").classList.contains("open");
 let stSel = "lead", stTab = "id", stDraft = null, stMsg = "", stErr = "", stRec = null, stIdx = 0;
-const PVS = {yaw: 3.6, pitch: .1, dist: 3.6, tx: 0, ty: .9, tz: 0, view: "full", walk: false};
+const PVS = {yaw: 3.6, pitch: .1, dist: 3.6, tx: 0, ty: .9, tz: 0, view: "full", walk: false, flat: false};      // flat: show the drawn figure (every studio setting applies) instead of the 3D model
 const stEntries = () => ROLES.map((r, i) => ({r, i})).concat([{r: BOSS, i: 7}]);
 function stStart(){ const all = stEntries(), cur = all.find(e => e.r.id === stSel) || all[0]; if (!cur) return; stSel = cur.r.id; const {r, i} = cur, lk = lookOf(r, i); stIdx = i;
   stDraft = {id: r.id, c: r.c, n: r.n, name: firstName(r), trait: (r.traits && (r.traits[lang] || r.traits.en)) || "", age: r.age || 30, gender: r.gender === "female" ? "female" : "male", outfit: lk.shirt, height: Math.round(lk.sc * 172), build: Math.round(lk.b * 100) / 100, look: Object.assign({}, r.look || {})}; stMsg = stErr = ""; stRefresh(); }
@@ -1683,6 +1683,7 @@ function drawStudio(){
   const tabs = $("stab"); tabs.textContent = ""; for (const [k, lb] of [["id", A.tab_id], ["body", A.tab_body], ["face", A.tab_face], ["out", A.tab_out]]){ const b = el("button", k === stTab ? "on" : "", lb); b.type = "button"; b.addEventListener("click", () => { stTab = k; drawStudio(); }); tabs.appendChild(b); }
   const cb = $("stcb"); cb.textContent = ""; for (const [k, lb] of [["full", A.v_full], ["face", A.v_face], ["torso", A.v_torso], ["legs", A.v_legs]]){ const b = el("button", PVS.view === k ? "on" : "", lb); b.type = "button"; b.addEventListener("click", () => { PVS.view = k; drawStudio(); }); cb.appendChild(b); }
   { const b = el("button", PVS.walk ? "on" : "", PVS.walk ? A.stand : A.walk); b.type = "button"; b.addEventListener("click", () => { PVS.walk = !PVS.walk; drawStudio(); }); cb.appendChild(b); }
+  if (AV.ok && window.Avatar3D && Avatar3D.has(avId(stSel))){ const b = el("button", PVS.flat ? "" : "on", PVS.flat ? A.drawn : A.real3d); b.type = "button"; b.title = A.note3d; b.addEventListener("click", () => { PVS.flat = !PVS.flat; drawStudio(); }); cb.appendChild(b); }
   $("stwho").textContent = ""; $("stwho").append(el("b", "", stDraft.name || firstName(stEntries().find(e => e.r.id === stSel).r)), document.createTextNode((stDraft.gender === "female" ? A.female : A.male) + " · " + stDraft.age));
   const panel = $("stp"), keep = panel.scrollTop; panel.textContent = ""; stPanel(panel, A); panel.scrollTop = keep; const m = $("stmsg"); m.textContent = stErr || stMsg; m.className = stErr ? "err" : "";
 }
