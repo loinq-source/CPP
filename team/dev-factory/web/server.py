@@ -296,6 +296,27 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(body)
+            elif path == "/api/tasks":
+                # the saved tasks (task memory) of one Agent or the whole team, newest first: the list the user ticks before exporting
+                if not self._authorized():
+                    return self._deny()
+                aid = (parse_qs(urlparse(self.path).query).get("agent") or [""])[0]
+                cast = {e["id"]: e for e in roster_state(chat_dir)["cast"] if e.get("kind") != "boss"}
+                if aid != "all" and (not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", aid) or aid not in cast):
+                    return self._deny(404, "not found")
+                nm = lambda c: ((c.get("names") or {}).get("en") or c["id"])
+                names = {k: nm(v) for k, v in cast.items()}
+                store = sync_tasks(names)
+                rows = []
+                for k in (cast if aid == "all" else [aid]):
+                    mine = []
+                    for tk in ((store.get("agents") or {}).get(k) or {}).get("tasks", {}).values():
+                        mine.append({"agent_id": k, "agent_name": names[k], "task_id": tk["task_id"], "task_name": tk.get("task_name"), "started_at": tk["time"]["started_at"],
+                                     "completed_at": tk["time"]["completed_at"], "kept_until": tk.get("kept_until"), "steps": len(tk.get("execution_process") or []),
+                                     "messages": len(tk.get("communications") or []), "errors": len(tk.get("errors") or []),
+                                     "files": sum(len(v) for v in (tk.get("files") or {}).values())})
+                    rows += sorted(mine, key=lambda r: r["started_at"] or "", reverse=True)      # per Agent, newest first
+                self._json({"tasks": rows})
             elif path == "/api/export":
                 # one Agent's real activity, task by task, as a JSON file for the user's own evaluation (task_export.py: no scores or opinions)
                 if not self._authorized():
@@ -307,14 +328,24 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 nm = lambda c: ((c.get("names") or {}).get("en") or c["id"])
                 names = {k: nm(v) for k, v in cast.items()}
                 store = sync_tasks(names)
+                pick = None      # the ticked tasks: "agent:task_id" (or just the task id for one Agent); none given = every saved task
+                raw = (parse_qs(urlparse(self.path).query).get("tasks") or [""])[0]
+                if raw:
+                    pick = set()
+                    for x in raw.split(",")[:2000]:
+                        a_, _, t_ = x.rpartition(":")
+                        pick.add(((a_ or aid), t_))
+                keep = (lambda k, d: d) if pick is None else (lambda k, d: task_export.only(d, {t for (a_, t) in pick if a_ == k}))
                 if aid == "all":      # the whole team: one file, one record per Agent, each exactly as the single export
-                    docs = [task_export.from_store(store, k, names[k]) for k in cast]
+                    docs = [keep(k, task_export.from_store(store, k, names[k])) for k in cast]
+                    if pick is not None:
+                        docs = [d for d in docs if d["tasks"]]
                     doc = {"export_info": {"scope": "team", "team_id": roster_state(chat_dir).get("team_id"), "exported_at": docs[0]["export_info"]["exported_at"] if docs else None,
                                            "total_agents": len(docs), "total_tasks": sum(d["export_info"]["total_tasks"] for d in docs), "format_version": task_export.FORMAT_VERSION,
                                            "note": "One record per Agent, in the same format as a single-Agent export. Activity only: no scores, ratings or opinions."}, "agents": docs}
                     aid = "team"
                 else:
-                    doc = task_export.from_store(store, aid, names[aid])
+                    doc = keep(aid, task_export.from_store(store, aid, names[aid]))
                 body = json.dumps(doc, ensure_ascii=False, indent=2).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")

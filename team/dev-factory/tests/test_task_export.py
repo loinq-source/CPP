@@ -94,6 +94,17 @@ class TaskMemory(unittest.TestCase):
             (t,) = task_export.load_store(Path(d))["agents"]["backend-engineer"]["tasks"].values()
             self.assertEqual(len(t["execution_process"]), 2)
 
+    def test_only_the_ticked_tasks_are_exported(self):
+        with tempfile.TemporaryDirectory() as d:
+            msgs = [{"t": T0, "from": "user", "text": "One"}, {"t": T0 + 60000, "from": "user", "text": "Two"}]
+            st = task_export.sync(Path(d), self.NAMES, [ev(10, "Read", target="a.py"), ev(70, "Read", target="b.py")], msgs, self.now())
+            doc = task_export.from_store(st, "backend-engineer", "Khoa", self.now())
+            self.assertEqual(doc["export_info"]["total_tasks"], 2)
+            ids = [x["task_id"] for x in doc["tasks"]]
+            one = task_export.only(task_export.from_store(st, "backend-engineer", "Khoa", self.now()), {ids[1]})
+            self.assertEqual([x["original_request"] for x in one["tasks"]], ["Two"])
+            self.assertEqual(one["export_info"]["total_tasks"], 1)
+
     def test_old_log_lines_do_not_come_back(self):
         with tempfile.TemporaryDirectory() as d:
             msgs = [{"t": T0, "from": "user", "text": "Old"}]

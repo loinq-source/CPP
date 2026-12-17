@@ -239,3 +239,10 @@ def from_store(store: dict, agent_id: str, agent_name: str, now: datetime | None
     doc["export_info"]["total_tasks"] = len(tasks)
     doc["tasks"] = tasks
     return doc
+
+
+def only(doc: dict, ids: set[str]) -> dict:
+    """The same export, with only the tasks the user ticked."""
+    doc["tasks"] = [x for x in doc["tasks"] if x["task_id"] in ids]
+    doc["export_info"]["total_tasks"] = len(doc["tasks"])
+    return doc
