@@ -13,10 +13,15 @@ A task starts when the Boss writes a message and lasts until the Boss writes the
 Secrets are masked in every text before it is written."""
 from __future__ import annotations
 
+import json
+import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 FORMAT_VERSION = "1.0"
+RETENTION_DAYS = 30
+STORE_NAME = "task-memory.json"
 READ_TOOLS = {"Read", "Grep", "Glob", "LS", "NotebookRead"}
 MODIFY_TOOLS = {"Edit", "MultiEdit", "NotebookEdit"}
 WRITE_TOOLS = {"Write"}
@@ -96,7 +101,6 @@ def build(agent_id: str, agent_name: str, events: list[dict], messages: list[dic
         mine = [r for r in recs if lo <= r[0] < hi and not (req is not None and r[1] == "message" and r[2] is req)]
         if not mine:
             continue
-        n = len(tasks) + 1
         proc, comms, errors, done = [], [], [], []
         files = {"read": {}, "created": {}, "modified": {}, "written": {}}
         for ms, kind, p in mine:
@@ -131,8 +135,9 @@ def build(agent_id: str, agent_name: str, events: list[dict], messages: list[dic
         first_ms, last_ms = mine[0][0], mine[-1][0]
         start_ms = lo if lo != float("-inf") else first_ms
         started, last = _iso_ms(start_ms), _iso_ms(last_ms)
+        keep_until = _iso_ms(last_ms + RETENTION_DAYS * 86400 * 1000)
         tasks.append({
-            "task_id": f"task_{n:03d}",
+            "task_id": f"task_{int(start_ms)}",
             "task_name": mask((req or {}).get("text") or "")[:80] or None,
             "description": None,
             "status": None,
@@ -145,7 +150,10 @@ def build(agent_id: str, agent_name: str, events: list[dict], messages: list[dic
             "files": {k: sorted(v.values(), key=lambda x: x["first_at"] or "") for k, v in files.items()},
             "completed_work": done,
             "unresolved_issues": [],
+            "kept_until": keep_until,
         })
+    cutoff = now.timestamp() * 1000 - RETENTION_DAYS * 86400 * 1000
+    tasks = [x for x in tasks if (_ms_of_iso(x["time"]["completed_at"]) or 0) >= cutoff]
     return {
         "export_info": {
             "agent_id": agent_id, "agent_name": agent_name, "exported_at": now.astimezone().isoformat(timespec="seconds"),
@@ -159,7 +167,75 @@ def build(agent_id: str, agent_name: str, events: list[dict], messages: list[dic
                 "Fields that are null or empty were not collected. status, cause of an error, how it was handled and its result are not recorded by the system.",
                 "files.written are Write calls: the log does not say whether the file was new or overwritten.",
                 "Passwords, tokens and keys found in a text are replaced by [masked].",
+                f"Tasks are kept in the task memory file for {RETENTION_DAYS} days after the Agent's last activity in them, then deleted (see kept_until).",
             ],
         },
         "tasks": tasks,
     }
+
+
+# ---------------------------------------------------------------- the task memory: one file, every task kept 30 days after its last activity, then gone
+def store_path(chat_dir: Path) -> Path:
+    return Path(chat_dir) / STORE_NAME
+
+
+def load_store(chat_dir: Path) -> dict:
+    try:
+        d = json.loads(store_path(chat_dir).read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) and isinstance(d.get("agents"), dict) else {"agents": {}}
+    except (OSError, ValueError):
+        return {"agents": {}}
+
+
+def _size(task: dict) -> int:
+    return len(task.get("execution_process") or []) + len(task.get("communications") or [])
+
+
+def sync(chat_dir: Path, cast: dict[str, str], events: list[dict], messages: list[dict], now: datetime | None = None, lock=None) -> dict:
+    """Read what the logs say now, merge it into the task memory (a task already stored is only replaced by a fuller copy, so a log that was cleared or cut
+    never shrinks it), delete every task older than RETENTION_DAYS and write the file. Returns the stored document."""
+    now = now or datetime.now(timezone.utc)
+    cutoff = now.timestamp() * 1000 - RETENTION_DAYS * 86400 * 1000
+    chat_dir = Path(chat_dir)
+
+    def run():
+        store = load_store(chat_dir)
+        agents = store["agents"]
+        for aid, name in cast.items():
+            doc = build(aid, name, events, messages, cast, now)
+            slot = agents.setdefault(aid, {"agent_name": name, "tasks": {}})
+            slot["agent_name"] = name
+            for tk in doc["tasks"]:
+                old = slot["tasks"].get(tk["task_id"])
+                if old is None or _size(tk) >= _size(old):
+                    slot["tasks"][tk["task_id"]] = tk
+        for aid in list(agents):
+            agents[aid]["tasks"] = {k: v for k, v in agents[aid]["tasks"].items() if (_ms_of_iso((v.get("time") or {}).get("completed_at")) or 0) >= cutoff}
+            if aid not in cast and not agents[aid]["tasks"]:
+                del agents[aid]
+        store.update({"format_version": FORMAT_VERSION, "retention_days": RETENTION_DAYS, "updated_at": now.astimezone().isoformat(timespec="seconds")})
+        chat_dir.mkdir(parents=True, exist_ok=True)
+        p = store_path(chat_dir)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps(store, ensure_ascii=False, indent=1), encoding="utf-8")
+        try:
+            os.chmod(tmp, 0o600)
+        except OSError:
+            pass
+        os.replace(tmp, p)
+        return store
+    if lock:
+        with lock(chat_dir):
+            return run()
+    return run()
+
+
+def from_store(store: dict, agent_id: str, agent_name: str, now: datetime | None = None) -> dict:
+    """One Agent's export, made from the task memory (oldest task first)."""
+    now = now or datetime.now(timezone.utc)
+    slot = (store.get("agents") or {}).get(agent_id) or {}
+    tasks = sorted((slot.get("tasks") or {}).values(), key=lambda x: _ms_of_iso((x.get("time") or {}).get("started_at")) or 0)
+    doc = build(agent_id, agent_name, [], [], None, now)      # the same header and notes as a live export
+    doc["export_info"]["total_tasks"] = len(tasks)
+    doc["tasks"] = tasks
+    return doc

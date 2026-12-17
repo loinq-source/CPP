@@ -1,7 +1,9 @@
 """The task export records activity only: no evaluation fields, no secrets, nothing invented."""
 import json
 import sys
+import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web"))
@@ -57,7 +59,46 @@ class TaskExport(unittest.TestCase):
     def test_activity_before_any_request(self):
         d = self.build([ev(5, "Read", target="a.py")], [])
         self.assertEqual(d["tasks"][0]["original_request"], None)
-        self.assertEqual(d["tasks"][0]["task_id"], "task_001")
+        self.assertTrue(d["tasks"][0]["task_id"].startswith("task_"))
+
+
+class TaskMemory(unittest.TestCase):
+    """One file, every task kept 30 days after its last activity, then deleted."""
+    NAMES = {"backend-engineer": "Khoa"}
+
+    def now(self, days=0):
+        return datetime.fromtimestamp(T0 / 1000, tz=timezone.utc) + timedelta(days=days, seconds=100)
+
+    def test_saved_and_expired_after_30_days(self):
+        with tempfile.TemporaryDirectory() as d:
+            msgs = [{"t": T0, "from": "user", "text": "Fix the API"}]
+            st = task_export.sync(Path(d), self.NAMES, [ev(10, "Read", target="api.py")], msgs, self.now())
+            self.assertEqual(len(st["agents"]["backend-engineer"]["tasks"]), 1)
+            self.assertTrue((Path(d) / "task-memory.json").is_file())
+            # the logs are gone (chat reset, log cut): the task stays in the memory
+            task_export.sync(Path(d), self.NAMES, [], [], self.now(29))
+            self.assertEqual(len(task_export.load_store(Path(d))["agents"]["backend-engineer"]["tasks"]), 1)
+            doc = task_export.from_store(task_export.load_store(Path(d)), "backend-engineer", "Khoa", self.now(29))
+            self.assertEqual(doc["export_info"]["total_tasks"], 1)
+            self.assertIn("kept_until", doc["tasks"][0])
+            # 31 days after its last activity it is deleted from the file itself
+            task_export.sync(Path(d), self.NAMES, [], [], self.now(31))
+            self.assertEqual(task_export.load_store(Path(d))["agents"]["backend-engineer"]["tasks"], {})
+            self.assertNotIn("Fix the API", (Path(d) / "task-memory.json").read_text(encoding="utf-8"))
+
+    def test_a_shorter_copy_never_replaces_a_fuller_one(self):
+        with tempfile.TemporaryDirectory() as d:
+            msgs = [{"t": T0, "from": "user", "text": "Go"}]
+            task_export.sync(Path(d), self.NAMES, [ev(10, "Read", target="a.py"), ev(20, "Edit", target="a.py")], msgs, self.now())
+            task_export.sync(Path(d), self.NAMES, [ev(10, "Read", target="a.py")], msgs, self.now())
+            (t,) = task_export.load_store(Path(d))["agents"]["backend-engineer"]["tasks"].values()
+            self.assertEqual(len(t["execution_process"]), 2)
+
+    def test_old_log_lines_do_not_come_back(self):
+        with tempfile.TemporaryDirectory() as d:
+            msgs = [{"t": T0, "from": "user", "text": "Old"}]
+            st = task_export.sync(Path(d), self.NAMES, [ev(10, "Read", target="a.py")], msgs, self.now(45))
+            self.assertEqual(st["agents"]["backend-engineer"]["tasks"], {})
 
 
 if __name__ == "__main__":

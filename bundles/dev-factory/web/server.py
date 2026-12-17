@@ -30,6 +30,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -166,6 +167,31 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
     chat_dir = chat_dir or chat.box()
     started = set(config.mcp_servers(chat_dir))     # what this session's Claude Code loaded at its start (a new connection needs a restart)
 
+    def sync_tasks(names=None) -> dict:
+        """Read the tool log and the chat, merge into <chat dir>/task-memory.json (tasks live 30 days after their last activity)."""
+        events = []
+        f = log_dir / "tool-audit.jsonl"
+        if f.is_file():
+            for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+                try:
+                    events.append(json.loads(line))
+                except ValueError:
+                    continue
+        if names is None:
+            names = {e["id"]: ((e.get("names") or {}).get("en") or e["id"]) for e in roster_state(chat_dir)["cast"] if e.get("kind") != "boss"}
+        cd = chat_dir or chat.box()
+        return task_export.sync(cd, names, events, chat.history(cd), lock=chat.locked)
+
+    def task_memory_loop():
+        while True:
+            try:
+                sync_tasks()
+            except Exception:
+                pass
+            time.sleep(60)
+
+    threading.Thread(target=task_memory_loop, daemon=True).start()
+
     def mcp_state() -> dict:
         return {"servers": mcp_broker.ui_state(chat_dir, started, config.load(chat_dir)["mcp_off"], config.ROOT)}
 
@@ -278,24 +304,17 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 cast = {e["id"]: e for e in roster_state(chat_dir)["cast"] if e.get("kind") != "boss"}
                 if aid != "all" and (not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", aid) or aid not in cast):
                     return self._deny(404, "not found")
-                events = []
-                f = log_dir / "tool-audit.jsonl"
-                if f.is_file():
-                    for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
-                        try:
-                            events.append(json.loads(line))
-                        except ValueError:
-                            continue
                 nm = lambda c: ((c.get("names") or {}).get("en") or c["id"])
-                names, msgs = {k: nm(v) for k, v in cast.items()}, chat.history(chat_dir)
+                names = {k: nm(v) for k, v in cast.items()}
+                store = sync_tasks(names)
                 if aid == "all":      # the whole team: one file, one record per Agent, each exactly as the single export
-                    docs = [task_export.build(k, names[k], events, msgs, names) for k in cast]
+                    docs = [task_export.from_store(store, k, names[k]) for k in cast]
                     doc = {"export_info": {"scope": "team", "team_id": roster_state(chat_dir).get("team_id"), "exported_at": docs[0]["export_info"]["exported_at"] if docs else None,
                                            "total_agents": len(docs), "total_tasks": sum(d["export_info"]["total_tasks"] for d in docs), "format_version": task_export.FORMAT_VERSION,
                                            "note": "One record per Agent, in the same format as a single-Agent export. Activity only: no scores, ratings or opinions."}, "agents": docs}
                     aid = "team"
                 else:
-                    doc = task_export.build(aid, names[aid], events, msgs, names)
+                    doc = task_export.from_store(store, aid, names[aid])
                 body = json.dumps(doc, ensure_ascii=False, indent=2).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
