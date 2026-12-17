@@ -2,7 +2,8 @@
 import json, struct
 
 
-def fix(path):
+def fix(path, piece=None):
+    """piece: None for the base person, else dict(alpha=bool, hair=bool) for one piece of the wardrobe (tintable, double sided)."""
     data = open(path, "rb").read()
     magic, ver, length = struct.unpack("<4sII", data[:12])
     assert magic == b"glTF"
@@ -18,6 +19,13 @@ def fix(path):
     chunks[1][1] = binchunk
     for m in js.get("materials", []):
         n = m.get("name", "").lower()
+        if piece is not None:
+            m.setdefault("pbrMetallicRoughness", {}).update(metallicFactor=0.0, roughnessFactor=.85)
+            m["doubleSided"] = True
+            m.pop("alphaMode", None); m.pop("alphaCutoff", None); m.pop("extensions", None)
+            if piece.get("alpha"):
+                m["alphaMode"] = "MASK"; m["alphaCutoff"] = .35
+            continue
         pbr = m.setdefault("pbrMetallicRoughness", {})
         pbr["metallicFactor"] = 0.0
         pbr["roughnessFactor"] = max(.55, pbr.get("roughnessFactor", .8))

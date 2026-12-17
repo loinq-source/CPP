@@ -38,7 +38,7 @@ class TestWeb(unittest.TestCase):
     def test_3d_assets_need_the_token_and_stay_inside_their_folders(self):
         """the bundled three.js script and the GLB people are static files behind the page token; no path can leave /vendor and /models"""
         self.assertEqual(self.req("GET", "/vendor/avatar3d.js")[0], 403)
-        self.assertEqual(self.req("GET", f"/models/lead.glb?t=wrong")[0], 403)
+        self.assertEqual(self.req("GET", f"/models/base-male.glb?t=wrong")[0], 403)
         st, body = self.req("GET", f"/vendor/avatar3d.js?t={self.tok}")
         self.assertEqual(st, 200)
         self.assertIn(b"Avatar3D", body)
@@ -245,19 +245,26 @@ class TestWeb(unittest.TestCase):
 
 class TestPageSource(unittest.TestCase):
     def test_wardrobe_matches_the_server_list(self):
-        """The page's catalogue (GARM) and the server's list of valid pieces are the same: 50+ pieces, each in 3 to 5 colours."""
-        import re
+        """The 3D catalogue (static/models/wardrobe.json) is the one list: the server accepts exactly its pieces (and the old drawn-figure names), and every piece has a GLB for both bodies."""
+        import json
         sys.path.insert(0, str(ROOT / "web"))
         import agents_edit
-        h = (ROOT / "web" / "static" / "index.html").read_text(encoding="utf-8")
-        found = re.findall(r'^    (\w+): \{s: "(\w+)", n: "[^"]+\|[^"]+\|[^"]+",.*?c: \[([^\]]+)\]\},?$', h, re.M)
-        self.assertGreaterEqual(len(found), 50)
-        slots: dict = {}
-        for gid, slot, cols in found:
-            slots.setdefault(slot, []).append(gid)
-            self.assertTrue(3 <= len(re.findall(r"#[0-9a-f]{6}", cols)) <= 5, gid)
-        for slot, ids in agents_edit.GARMENTS.items():
-            self.assertEqual(sorted(i for i in ids if (slot, i) not in (("top", "suit"), ("bottom", "long"))), sorted(slots[slot]), slot)
+        models = ROOT / "web" / "static" / "models"
+        man = json.loads((models / "wardrobe.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(man["base"]), ["female", "male"])             # only two base bodies
+        for g in man["base"].values():
+            self.assertTrue((models / g).is_file(), g)
+        self.assertGreaterEqual(len(man["items"]), 30)
+        self.assertEqual(sorted(p.name for p in models.glob("base-*.glb")), ["base-female.glb", "base-male.glb"])
+        ch = agents_edit.choices()
+        for iid, it in man["items"].items():
+            self.assertTrue(it["slot"] in ("hair", "beard", "glasses") or 3 <= len(it["colours"]) <= 12, iid)
+            for g in ("m", "f"):
+                self.assertTrue((models / f"w-{iid}-{g}.glb").is_file(), iid)
+            key = agents_edit.SLOT_KEYS[it["slot"]]
+            self.assertIn(iid, ch[key], iid)
+        for key in agents_edit.OPTIONAL:
+            self.assertIn("none", ch[key])
 
     def test_no_3d_message_lines_and_middle_button_pan(self):
         h = (ROOT / "web" / "static" / "index.html").read_text(encoding="utf-8")

@@ -63,6 +63,7 @@ from bl_ext.user_default.mpfb.services.faceservice import ARKIT_FACEUNITS
 
 FACE_KEYS = set(str(k) for k in ARKIT_FACEUNITS)
 # the face morph targets the page uses (blink, mouth, brows): keeping only these makes the files about a third smaller
+import sys as _s
 KEEP_KEYS = {"eyeBlinkLeft", "eyeBlinkRight", "jawOpen", "mouthClose", "mouthFunnel", "mouthPucker", "mouthSmileLeft", "mouthSmileRight", "mouthFrownLeft", "mouthFrownRight",
              "browInnerUp", "browDownLeft", "browDownRight", "browOuterUpLeft", "browOuterUpRight", "eyeWideLeft", "eyeWideRight", "eyeSquintLeft", "eyeSquintRight",
              "mouthLowerDownLeft", "mouthLowerDownRight", "mouthUpperUpLeft", "mouthUpperUpRight", "cheekPuff", "jawLeft", "jawRight"}
@@ -141,6 +142,9 @@ def shrink_images(skin_px=1024, other_px=512):
             im.scale(max(1, int(w * k)), max(1, int(h * k)))
 
 
+from wardrobe import KEYS as _WK
+KEEP_KEYS |= set(_WK)
+
 ALPHA_WORDS = ("hair", "bob", "short", "long0", "ponytail", "afro", "braid", "eyebrow", "eyelash", "teeth", "tongue")
 
 
@@ -171,3 +175,156 @@ def apply_masks(base):
     names = [m.name for m in base.modifiers if m.type == "MASK"]
     if names:
         ExportService._apply_modifiers_keep_shapekeys(base, names)
+
+
+# ---- the wardrobe: morph keys on the body and on every piece, textures ready to be tinted, one GLB per piece -----------------------------------
+import re
+import numpy as np
+from bl_ext.user_default.mpfb.entities.clothes.mhclo import Mhclo
+from bl_ext.user_default.mpfb.services.clothesservice import ClothesService
+
+
+def co_of(keyblock_or_mesh, n=None):
+    """vertex coordinates (N, 3) of a shape key block"""
+    n = len(keyblock_or_mesh.data)
+    a = np.empty(n * 3, dtype=np.float32)
+    keyblock_or_mesh.data.foreach_get("co", a)
+    return a.reshape(-1, 3)
+
+
+def mix_coords(obj):
+    """the current (macro-targets mixed) shape of an object, all vertices"""
+    k = obj.shape_key_add(name="__tmpmix", from_mix=True)
+    c = co_of(k)
+    obj.shape_key_remove(k)
+    return c
+
+
+def target_delta(base, targets):
+    """sum of weight * (MakeHuman target) as a (N, 3) offset on the basemesh, without leaving shape keys behind"""
+    basis = co_of(base.data.shape_keys.key_blocks[0])
+    total = np.zeros_like(basis)
+    for name, w in targets:
+        path = TargetService.target_full_path(name)
+        if not path:
+            raise RuntimeError("target not found: " + name)
+        kb = TargetService.load_target(base, path, weight=0.0, name="__t")
+        total += w * (co_of(kb) - basis)
+        base.shape_key_remove(kb)
+    return total
+
+
+class Binding:
+    """How a MakeHuman asset (clothes, hair, eyes...) hangs on the basemesh (.mhclo): three base vertices with weights plus an offset per asset vertex."""
+
+    def __init__(self, mhclo_path):
+        m = Mhclo()
+        m.load(mhclo_path)
+        n = max(m.verts) + 1
+        self.idx = np.zeros((n, 3), dtype=np.int64)
+        self.w = np.zeros((n, 3), dtype=np.float64)
+        self.off = np.zeros((n, 3), dtype=np.float64)
+        for i, v in m.verts.items():
+            self.idx[i] = v["verts"]
+            self.w[i] = v["weights"]
+            self.off[i] = v["offsets"]
+        self.sc = (m.x_scale, m.y_scale, m.z_scale)
+        self.delete = parse_delete_verts(mhclo_path)
+
+    def fit(self, co):
+        """asset vertex positions for the basemesh coordinates `co` (same formula as MPFB's fit_clothes_to_human)"""
+        xs = ys = zs = 1.0
+        if self.sc[0]:
+            (a, b, d), (c, e, f), (g, h, i) = self.sc
+            xs = abs(co[a, 0] - co[b, 0]) / d
+            ys = abs(co[c, 2] - co[e, 2]) / f
+            zs = abs(co[g, 1] - co[h, 1]) / i
+        off = self.off * np.array([xs, zs, ys])
+        return (co[self.idx] * self.w[:, :, None]).sum(axis=1) + off
+
+
+def parse_delete_verts(path):
+    """the base-mesh vertices a garment hides (the `delete_verts` block of a .mhclo: numbers and `a - b` ranges)"""
+    out, on = [], False
+    for line in open(path, encoding="utf8", errors="ignore"):
+        s = line.strip()
+        if s.startswith("delete_verts"):
+            on = True
+            continue
+        if not on or not s or s.startswith("#"):
+            continue
+        if re.match(r"^[a-z_]+\b", s) and not re.match(r"^\d", s):
+            break
+        w = s.replace("-", " - ").split()
+        i = 0
+        while i < len(w):
+            if i + 2 < len(w) and w[i + 1] == "-":
+                out.extend(range(int(w[i]), int(w[i + 2]) + 1))
+                i += 3
+            else:
+                out.append(int(w[i]))
+                i += 1
+    return out
+
+
+def add_key(obj, name, delta):
+    """a morph target `name` on `obj` that adds `delta` (N, 3) to its current vertices (creates the Basis when the object has no keys yet)"""
+    if not obj.data.shape_keys:
+        obj.shape_key_add(name="Basis", from_mix=False)
+    basis = co_of(obj.data.shape_keys.key_blocks[0])
+    kb = obj.shape_key_add(name=name, from_mix=False)
+    kb.data.foreach_set("co", (basis + delta).astype(np.float32).ravel())
+    kb.value = 0.0
+
+
+def luminance_textures(obj, floor=.34):
+    """make the colour textures of `obj` tintable: grey (keeps folds, weave and seams), scaled so a light fabric reaches 1.0. The page multiplies them by the colour
+    the user picks. Returns True when a texture has real transparency (lace, hair cards)."""
+    alpha = False
+    seen = set()
+    for ms in obj.material_slots:
+        mt = ms.material
+        if not mt or not mt.use_nodes:
+            continue
+        for nd in mt.node_tree.nodes:
+            if nd.type != "TEX_IMAGE" or not nd.image or nd.image.name in seen:
+                continue
+            im = nd.image
+            if im.colorspace_settings.name != "sRGB" or im.size[0] == 0:
+                continue
+            seen.add(im.name)
+            if max(im.size) > 512:
+                k = 512 / max(im.size)
+                im.scale(max(1, int(im.size[0] * k)), max(1, int(im.size[1] * k)))
+            a = np.empty(im.size[0] * im.size[1] * 4, dtype=np.float32)
+            im.pixels.foreach_get(a)
+            a = a.reshape(-1, 4)
+            if (a[:, 3] < .98).mean() > .01:
+                alpha = True
+            lum = a[:, 0] * .2126 + a[:, 1] * .7152 + a[:, 2] * .0722
+            vis = a[:, 3] > .5
+            ref = np.percentile(lum[vis], 92) if vis.any() else 1.0
+            t = np.clip(lum / max(ref, 1e-3), 0, 1)
+            g = floor + (1 - floor) * t
+            a[:, 0] = a[:, 1] = a[:, 2] = g
+            im.pixels.foreach_set(a.ravel())
+            im.pack()
+    for ms in obj.material_slots:
+        mt = ms.material
+        if mt and mt.use_nodes:
+            for nd in mt.node_tree.nodes:
+                if nd.type == "BSDF_PRINCIPLED":
+                    if not nd.inputs["Base Color"].is_linked:
+                        nd.inputs["Base Color"].default_value = (.75, .75, .75, 1)
+                    nd.inputs["Roughness"].default_value = .85
+    return alpha
+
+
+def export_glb(path, objs, morph=True, animations=False):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_image_format="WEBP", export_apply=False, export_animations=animations,
+                              export_morph=morph, export_morph_normal=False, export_morph_tangent=False, export_try_sparse_sk=True, export_skins=True, export_all_influences=False,
+                              export_yup=True, export_cameras=False, export_lights=False)

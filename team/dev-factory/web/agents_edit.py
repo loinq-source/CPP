@@ -23,19 +23,41 @@ COLOUR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 HEIGHT = (145, 200)      # cm
 BUILD = (0.75, 1.4)      # 1.0 = average
 AGE = (18, 70)
-# The wardrobe (the page holds the same list in GARM; a test keeps both in step): 56 pieces, one slot each
-GARMENTS = {
-    "top": ("tank", "camisole", "crop", "tube", "tee", "vtee", "polo", "long", "shirt", "blouse", "sweater", "turtle", "hoodie", "sweat", "suit"),      # "suit" is kept from the first studio (shirt + blazer + tie)
-    "outer": ("cardigan", "vest", "denim", "blazer", "bomber", "coat"),
-    "dress": ("sundress", "bodycon", "aline", "maxi", "pinafore"),
-    "bottom": ("jeans", "slim", "chinos", "cargo", "wide", "jogger", "leggings", "shorts", "bermuda", "capri", "mini", "midi", "longskirt", "long"),     # "long" = the first studio's trousers
-    "socks": ("ankle", "crew", "knee", "tights"),
-    "shoe": ("sneaker", "hightop", "loafer", "oxford", "boot", "ankleboot", "heel", "flat", "sandal", "flip", "slipper"),
-    "acc": ("scarf", "tie", "belt"),
-}
-LOOK_CHOICES = {"hair_style": ("short", "buzz", "side", "pixie", "bob", "long", "wavy", "pony", "twin", "bun", "braid", "curly", "afro", "mohawk", "bald", "crew", "quiff", "undercut", "slick", "manbun", "longm", "lob", "bangs", "highpony", "halfup", "messybun"), "beard": ("none", "stubble", "full"), "glasses": ("none", "round", "square", "shades"),
-                "hat": ("none", "cap", "beanie"), "top": GARMENTS["top"], "bottom": GARMENTS["bottom"], "outer": ("none",) + GARMENTS["outer"], "dress": ("none",) + GARMENTS["dress"],
-                "socks": ("none",) + GARMENTS["socks"], "shoe": GARMENTS["shoe"], "acc": ("none",) + GARMENTS["acc"]}
+# The wardrobe is the catalogue of 3D pieces the page draws: static/models/wardrobe.json (built by tools/avatars; the page reads the same file). A saved Agent of the
+# first studio (drawn figure) may still name an old piece: those names stay valid ("legacy") and the page shows the nearest 3D piece, so nothing saved is lost.
+MANIFEST = Path(__file__).resolve().parent / "static" / "models" / "wardrobe.json"
+_CACHE: dict = {"stamp": None, "choices": None}
+SLOT_KEYS = {"top": "top", "outer": "outer", "dress": "dress", "bottom": "bottom", "socks": "socks", "shoe": "shoe", "acc": "acc", "hat": "hat", "hair": "hair_style", "beard": "beard", "glasses": "glasses"}
+OPTIONAL = ("outer", "dress", "socks", "acc", "hat", "hair_style", "beard", "glasses")
+ID_RE = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
+
+
+def choices() -> dict:
+    """look key -> the ids that may be saved (the catalogue's pieces, the old drawn-figure names, and "none" where nothing can be worn)."""
+    try:
+        stamp = MANIFEST.stat().st_mtime_ns
+    except OSError:
+        stamp = None
+    if _CACHE["choices"] is not None and _CACHE["stamp"] == stamp:
+        return _CACHE["choices"]
+    out = {k: set() for k in SLOT_KEYS.values()}
+    try:
+        m = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        for iid, it in m.get("items", {}).items():
+            key = SLOT_KEYS.get(it.get("slot"))
+            if key:
+                out[key].add(iid)
+        for key, mp in (m.get("legacy") or {}).items():
+            if key in out:
+                out[key].update(mp)
+    except (OSError, ValueError, AttributeError):
+        pass
+    for k in OPTIONAL:
+        out[k].add("none")
+    _CACHE.update(stamp=stamp, choices=out)
+    return out
+
+
 LOOK_COLOURS = ("skin", "hair", "hat_colour", "pants", "shoes", "outer_colour", "dress_colour", "socks_colour", "acc_colour", "eye_colour", "lip_colour")
 LOOK_RANGES = {"shoulders": (.85, 1.2), "legs": (.9, 1.1), "head": (.9, 1.12),      # body proportions around 1.0
                "bust": (.6, 1.5), "waist": (.8, 1.2), "hips": (.85, 1.25), "thighs": (.85, 1.3), "calves": (.85, 1.2), "arms": (.8, 1.3), "neck": (.85, 1.25), "feet": (.85, 1.2),
@@ -116,9 +138,10 @@ def _look(v) -> dict:
         raise AgentError("look: an object")
     out: dict = {}
     for k, val in v.items():
-        if k in LOOK_CHOICES:
-            if val not in LOOK_CHOICES[k]:
-                raise AgentError(f"{k}: one of {', '.join(LOOK_CHOICES[k])}")
+        ch = choices()
+        if k in ch:
+            if not isinstance(val, str) or not ID_RE.match(val) or (ch[k] and val not in ch[k]):
+                raise AgentError(f"{k}: not a piece of the wardrobe")
             out[k] = val
         elif k in LOOK_COLOURS:
             if not isinstance(val, str) or not COLOUR_RE.match(val):
