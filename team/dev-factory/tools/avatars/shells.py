@@ -365,10 +365,10 @@ def _slacks(c, iid):      # straight trousers cut from the legs: a little looser
     return region(c, iid, ok, .032, mat(iid)), False
 
 
-def _shirt(long_sleeve, three_q=False):
+def _shirt(long_sleeve, three_q=False, polo=False):
     def f(c, iid):
         wr = c.b["wrist.L"]
-        torso = (c.w["arm"] < .5) & (c.w["head"] < .6) & (c.z > c.hip - .01) & (c.z < c.neck + .03)
+        torso = (c.w["arm"] < .5) & (c.w["head"] < (.6)) & (c.z > c.hip - .01) & (c.z < c.neck + (.03))
         tu, tl = arm_t(c)
         if three_q:
             sl = (c.w["arm"] >= .5) & ((tu <= 1) | (tl < .45))
@@ -382,7 +382,7 @@ def _shirt(long_sleeve, three_q=False):
         def off(v):      # tucked in: close to the body at the hem so trousers and skirts lie outside it, a loose chest, a stiff collar
             z = v.co.z
             if z > nk - .005:
-                return .017
+                return .024 if polo else .017
             base = .016 if (nk - .36 < z < nk - .045 and abs(v.co.x) < .17) else .009
             return min(base, .003 + max(0.0, z - (hp + .02)) * .09)      # a stiff collar band stands off the neck; the chest hangs loose
         return region(c, iid, torso | sl, off, mat(iid)), False
@@ -390,7 +390,7 @@ def _shirt(long_sleeve, three_q=False):
 
 
 SHELLS = {
-    "shirt-long": _shirt(True), "shirt-3q": _shirt(True, True), "slacks": _slacks, "shirt-short": _shirt(False),
+    "shirt-long": _shirt(True), "shirt-3q": _shirt(True, True), "slacks": _slacks, "shirt-short": _shirt(False), "polo": _shirt(False, polo=True),
     "vest": _vest, "outervest": _outervest, "jacket": _jacket, "leggings": _leggings,
     "sock-ankle": _sock(lambda c: c.ankle + .06), "sock-crew": _sock(lambda c: c.ankle + .2), "sock-knee": _sock(lambda c: c.knee + .02),
     "tights": _tights, "scarf": _scarf, "tie": _tie, "belt": _belt, "buzz": _buzz,

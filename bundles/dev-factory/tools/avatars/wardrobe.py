@@ -67,7 +67,7 @@ ITEMS = [
     dict(id="shirt", slot="top", src=("shell", "shirt-long"), names=N("Dress shirt (long sleeve)", "Áo sơ mi dài tay", "ワイシャツ（長袖）"), colours=C_SHIRT),
     dict(id="shirtshort", slot="top", src=("shell", "shirt-short"), names=N("Dress shirt (short sleeve)", "Áo sơ mi ngắn tay", "ワイシャツ（半袖）"), colours=C_SHIRT),
     dict(id="blouse", slot="top", src=("shell", "shirt-3q"), names=N("Blouse (3/4 sleeve)", "Áo kiểu tay lỡ", "ブラウス（七分袖）"), colours=C_SHIRT),
-    dict(id="polo", slot="top", src="namuhekam_male_polo_shirt", names=N("Polo shirt", "Áo polo", "ポロシャツ"), colours=C_TOP),
+    dict(id="polo", slot="top", src=("shell", "polo"), names=N("Polo shirt", "Áo polo", "ポロシャツ"), colours=C_TOP),
     # -- jackets (worn over the top)
     dict(id="jacket", slot="outer", src=("shell", "jacket"), names=N("Jacket", "Áo khoác", "ジャケット"), colours=C_OUT),
     dict(id="shortvest", slot="outer", src=("shell", "outervest"), names=N("Vest", "Áo khoác gi-lê", "アウターベスト"), colours=C_OUT),
