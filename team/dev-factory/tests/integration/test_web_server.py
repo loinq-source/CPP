@@ -50,11 +50,25 @@ class TestWeb(unittest.TestCase):
         """a local variable named like a module once made /api/voice crash (and the page fell back to the browser's voices): every GET endpoint must answer 200 with JSON"""
         h = {"X-Token": self.tok}
         for path in ("/api/voice", "/api/events", "/api/chat", "/api/dispatch", "/api/usage", "/api/models", "/api/roster", "/api/memory", "/api/config", "/api/mcp",
-                     "/api/tasks?agent=all", "/api/export?agent=all", "/api/export?agent=lead"):
+                     "/api/permissions", "/api/tasks?agent=all", "/api/export?agent=all", "/api/export?agent=lead"):
             st, body = self.req("GET", path, h)
             self.assertEqual(st, 200, path)
             json.loads(body)
         self.assertIn("engines", json.loads(self.req("GET", "/api/voice", h)[1]))
+
+    def test_permission_requests_are_answered_through_the_page(self):
+        import permissions
+        h = {"X-Token": self.tok, "Content-Type": "application/json"}
+        self.assertEqual(json.loads(self.req("GET", "/api/permissions", h)[1])["requests"], [])
+        self.assertTrue(permissions.page_is_open(self.chat_dir))                  # asking is what tells the hook that the page is open
+        rid = permissions.create(self.chat_dir, "Bash", {"command": "ls"}, "qa-validator")
+        (req,) = json.loads(self.req("GET", "/api/permissions", h)[1])["requests"]
+        self.assertEqual((req["id"], req["agent"], req["tool"]), (rid, "qa-validator", "Bash"))
+        self.assertEqual(self.req("POST", "/api/permission", {"X-Token": self.tok}, json.dumps({"id": rid, "decision": "allow"}))[0], 403)      # needs the page's own origin
+        st, _ = self.req("POST", "/api/permission", {**h, "Origin": f"http://127.0.0.1:{self.port}"}, json.dumps({"id": rid, "decision": "allow"}))
+        self.assertEqual(st, 200)
+        self.assertEqual(self.req("POST", "/api/permission", {**h, "Origin": f"http://127.0.0.1:{self.port}"}, json.dumps({"id": rid, "decision": "deny"}))[0], 409)
+        self.assertEqual(json.loads(self.req("GET", "/api/permissions", h)[1])["requests"], [])
 
     def test_binds_loopback_only(self):
         self.assertEqual(self.srv.server_address[0], "127.0.0.1")

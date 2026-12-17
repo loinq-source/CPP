@@ -44,6 +44,7 @@ import skills_edit  # noqa: E402
 import agents_edit  # noqa: E402
 import tts  # noqa: E402
 import task_export  # noqa: E402
+import permissions  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_BODY = 16_384
@@ -379,6 +380,13 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+            elif path == "/api/permissions":
+                # what the team's Claude Code sessions are asking to be allowed (the page shows it in the chat); asking also tells the hook that the page is open
+                if not self._authorized():
+                    return self._deny()
+                cd = chat_dir or chat.box()
+                permissions.touch_seen(cd)
+                self._json({"requests": permissions.pending(cd)})
             elif path == "/api/voice":
                 if not self._authorized():
                     return self._deny()
@@ -456,7 +464,7 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
             route = urlparse(self.path).path
             cap = MAX_CHAT_BODY if route == "/api/chat" else MAX_SKILL_BODY if route == "/api/skill" else MAX_BODY
             raw = self.rfile.read(min(n, cap + 1)) if n else b""
-            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart", "/api/skill", "/api/agent", "/api/translate", "/api/speak"):
+            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart", "/api/permission", "/api/skill", "/api/agent", "/api/translate", "/api/speak"):
                 return self._deny(405, "read-only")
             if not self._authorized(need_origin=True):
                 return self._deny()
@@ -519,6 +527,13 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                     return self._json({"tr": chat.translate(req.get("items") or [], req.get("lang"), chat_dir)})
                 except (ValueError, TypeError, AttributeError, KeyError, OSError):
                     return self._deny(400, "bad request")
+            if route == "/api/permission":
+                try:
+                    req = json.loads(raw)
+                    ok = permissions.answer(chat_dir or chat.box(), str(req.get("id")), str(req.get("decision")))
+                except (ValueError, AttributeError, TypeError, OSError):
+                    ok = False
+                return self._json({"ok": True}) if ok else self._deny(409, "no such pending request")
             if route == "/api/lang":
                 try:
                     ok = chat.set_lang(json.loads(raw).get("lang"), chat_dir)

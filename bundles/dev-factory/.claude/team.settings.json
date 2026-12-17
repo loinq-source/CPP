@@ -164,6 +164,18 @@
           }
         ]
       }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/permission_bridge.py\"",
+            "timeout": 120
+          }
+        ]
+      }
     ]
   }
 }
