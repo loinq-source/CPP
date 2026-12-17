@@ -275,8 +275,8 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 if not self._authorized():
                     return self._deny()
                 aid = (parse_qs(urlparse(self.path).query).get("agent") or [""])[0]
-                cast = {e["id"]: e for e in roster_state(chat_dir)["cast"]}
-                if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", aid) or aid not in cast or cast[aid].get("kind") == "boss":
+                cast = {e["id"]: e for e in roster_state(chat_dir)["cast"] if e.get("kind") != "boss"}
+                if aid != "all" and (not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", aid) or aid not in cast):
                     return self._deny(404, "not found")
                 events = []
                 f = log_dir / "tool-audit.jsonl"
@@ -287,7 +287,15 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                         except ValueError:
                             continue
                 nm = lambda c: ((c.get("names") or {}).get("en") or c["id"])
-                doc = task_export.build(aid, nm(cast[aid]), events, chat.history(chat_dir), {k: nm(v) for k, v in cast.items()})
+                names, msgs = {k: nm(v) for k, v in cast.items()}, chat.history(chat_dir)
+                if aid == "all":      # the whole team: one file, one record per Agent, each exactly as the single export
+                    docs = [task_export.build(k, names[k], events, msgs, names) for k in cast]
+                    doc = {"export_info": {"scope": "team", "team_id": roster_state(chat_dir).get("team_id"), "exported_at": docs[0]["export_info"]["exported_at"] if docs else None,
+                                           "total_agents": len(docs), "total_tasks": sum(d["export_info"]["total_tasks"] for d in docs), "format_version": task_export.FORMAT_VERSION,
+                                           "note": "One record per Agent, in the same format as a single-Agent export. Activity only: no scores, ratings or opinions."}, "agents": docs}
+                    aid = "team"
+                else:
+                    doc = task_export.build(aid, names[aid], events, msgs, names)
                 body = json.dumps(doc, ensure_ascii=False, indent=2).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
