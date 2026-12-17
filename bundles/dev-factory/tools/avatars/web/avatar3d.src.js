@@ -336,7 +336,8 @@ async function fitPiece(p, slot, def) {      // def: {id, file, hide}
     p.body.parent.add(m);
     m.bind(p.skeleton, p.body.bindMatrix);
     m.updateMatrixWorld(true);
-    (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => { mt.userData.piece = true; mt.needsUpdate = true; });
+    (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => { mt.userData.piece = true; if (slot === 'bottom' || slot === 'shoe') { mt.polygonOffset = true; mt.polygonOffsetFactor = -5; mt.polygonOffsetUnits = -5; }      // trousers, skirts and shoes win over whatever is tucked inside them
+      mt.needsUpdate = true; });
     grp.userData.meshes = (grp.userData.meshes || []).concat([m]);
   }
   return grp.userData.meshes || [];
@@ -409,11 +410,28 @@ async function dress(id, look) {
   for (const slot in p.worn) { const it = man.items[p.worn[slot].id]; const h = it && it.hide && it.hide[G]; if (h) h.forEach(v => hide.add(v)); }
   setHidden(p, hide);
   if (p.parts.underwear) p.parts.underwear.visible = !(p.worn.bottom || p.worn.dress);     // the briefs would poke through trousers and skirts; the bra stays under every top
+  trimTop(p, man);
   const so = p.worn.socks, bo = p.worn.bottom;      // socks under long trousers would only poke through them
   if (so) { const under = (so.id === 'ankle' || so.id === 'crew') && bo && (bo.id === 'pants' || bo.id === 'slacks'); for (const m of so.meshes) m.visible = !under; }
   tintPieces(p, L);
   applyMorphs(p, morphWeights(p.sl));
   return true;
+}
+
+function trimTop(p, man) {      // a top ends inside the trousers or the skirt: its hem (and what would poke through the waistband) is cut off just under the waist line
+  const top = p.worn.top, bo = p.worn.bottom;
+  const wy = bo && man.items[bo.id] && man.items[bo.id].topy && man.items[bo.id].topy[p.gender];
+  for (const m of (top && top.meshes) || []) {
+    const g = m.geometry;
+    if (!g.userData.idx0) g.userData.idx0 = g.index.array.slice();
+    const src = g.userData.idx0;
+    if (!wy) { if (g.index.array.length !== src.length) g.setIndex(new THREE.BufferAttribute(src.slice(), 1)); continue; }
+    const pos = g.attributes.position, cut = wy - .035, keep = [];
+    for (let i = 0; i < src.length; i += 3) {
+      if (Math.max(pos.getY(src[i]), pos.getY(src[i + 1]), pos.getY(src[i + 2])) >= cut) keep.push(src[i], src[i + 1], src[i + 2]);
+    }
+    g.setIndex(keep);
+  }
 }
 
 function tintPieces(p, L) {

@@ -200,6 +200,12 @@ def _outervest(c, iid):      # a waistcoat: straight armholes, straight hem
     return region(c, iid, ok, .032, mat(iid)), False
 
 
+def loose(c):
+    """offset of a jacket or waistcoat: wide over the chest (a polo or a blouse has a bust under it), close elsewhere"""
+    lo, hi, nk = c.neck - .36, c.neck - .045, c.neck
+    return lambda v: .055 if (lo < v.co.z < hi and abs(v.co.x) < .17) else .032
+
+
 def arm_t(c):
     """position of every vertex along the arm: (t_upper, t_lower), 0 at the start bone, 1 at the end bone; the arm is mirrored so one side's bones serve both"""
     u, l, w = c.b["upperarm01.L"], c.b["lowerarm01.L"], c.b["wrist.L"]
@@ -214,7 +220,7 @@ def _jacket(c, iid):
     torso = (c.w["arm"] < .5) & (c.w["head"] < .5) & (c.z > c.hip - .03) & (c.z < c.neck - .02)
     tu, tl = arm_t(c)
     sleeves = (c.w["arm"] >= .5) & ((tu <= 1) | (tl < .8))      # a cuff above the wrist, a clean ring, never over the hand
-    return region(c, iid, torso | sleeves, .03, mat(iid)), False
+    return region(c, iid, torso | sleeves, loose(c), mat(iid)), False
 
 
 def _leggings(c, iid):
@@ -244,12 +250,12 @@ def _scarf(c, iid):
 
 def _tie(c, iid):
     ok = (np.abs(c.x) < .02 + .004 * (c.z - c.chest) / .1) & (c.z > c.chest - .14) & (c.z < c.neck - .005) & (c.y < c.b["spine03"].y - .02) & (c.w["arm"] < .5) & (c.w["head"] < .5)
-    return region(c, iid, ok, .014, mat(iid)), False
+    return region(c, iid, ok, .032, mat(iid)), False
 
 
 def _belt(c, iid):
     ok = (c.z > c.waist - .02) & (c.z < c.waist + .02) & (c.w["arm"] < .5) & (c.w["leg"] < .5)
-    return region(c, iid, ok, .012, mat(iid)), False
+    return region(c, iid, ok, .026, mat(iid)), False
 
 
 def _scalp(c, lo_front, lo_side):
@@ -356,7 +362,7 @@ def _glasses(kind):
 def _slacks(c, iid):      # straight trousers cut from the legs: a little looser than leggings, down to the ankle
     ok = (c.w["leg"] >= .5) & (c.z > c.ankle + .02) | ((c.w["arm"] < .5) & (c.w["head"] < .5) & (c.z > c.hip - .08) & (c.z < c.hip + .075) & (c.w["leg"] < .5))
     ok &= (c.z < c.hip + .075) & (c.w["arm"] < .5) & (c.z > c.ankle + .02)
-    return region(c, iid, ok, .014, mat(iid)), False
+    return region(c, iid, ok, .032, mat(iid)), False
 
 
 def _shirt(long_sleeve, three_q=False):
@@ -372,7 +378,13 @@ def _shirt(long_sleeve, three_q=False):
             sl = (c.w["arm"] >= .5) & (tu < .62)
         nk = c.neck
         ch = c.chest
-        off = lambda v: .017 if v.co.z > nk - .005 else (.016 if (nk - .36 < v.co.z < nk - .045 and abs(v.co.x) < .17) else .009)      # a stiff collar band stands off the neck; the chest hangs loose
+        hp = c.hip
+        def off(v):      # tucked in: close to the body at the hem so trousers and skirts lie outside it, a loose chest, a stiff collar
+            z = v.co.z
+            if z > nk - .005:
+                return .017
+            base = .016 if (nk - .36 < z < nk - .045 and abs(v.co.x) < .17) else .009
+            return min(base, .003 + max(0.0, z - (hp + .02)) * .09)      # a stiff collar band stands off the neck; the chest hangs loose
         return region(c, iid, torso | sl, off, mat(iid)), False
     return f
 

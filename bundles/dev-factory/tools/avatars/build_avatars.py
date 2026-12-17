@@ -97,9 +97,26 @@ def build(gender):
             o = HumanService.add_mhclo_asset(f, base, asset_type="Hair" if kind == "hair" else "Clothes", subdiv_levels=0, material_type="GAMEENGINE")
             b = L.Binding(f)
             scope = item.get("keys", W.B)
+            if item["slot"] == "top":      # tucked in: near the skin at the hem, so trousers and skirts lie outside it and nothing pokes through them
+                import mathutils
+                bt = mathutils.kdtree.KDTree(len(base.data.vertices))
+                for i, vt in enumerate(base.data.vertices):
+                    bt.insert(base.matrix_world @ vt.co, i)
+                bt.balance()
+                hz = arm.data.bones["upperleg01.L"].head_local.z
+                inv = o.matrix_world.inverted()
+                for vt in o.data.vertices:
+                    wc = o.matrix_world @ vt.co
+                    if wc.z < hz + .12:
+                        near, _, dist = bt.find(wc)
+                        goal = max(.003, .004 + max(0.0, wc.z - (hz + .02)) * .09)
+                        if dist > goal:
+                            vt.co = inv @ (near + (wc - near) * (goal / dist))
             for k, d in scope_keys(scope):
                 L.add_key(o, k, b.fit(REST + d) - b.fit(REST))
             alpha = L.luminance_textures(o)
+            if item["slot"] not in ("hair", "hat", "beard", "glasses"):
+                alpha = False      # clothes are opaque (lace holes would show the shirt or the skin through a skirt)
             L.shrink_images()
             o.name = o.data.name = item["id"]
             for ms in o.material_slots:
@@ -117,7 +134,7 @@ def build(gender):
             near = lambda v: tree.find(base.matrix_world @ base.data.vertices[v].co)[2] < .03
             hide = sorted({int(remap[v]) for v in b.delete if v < len(remap) and remap[v] >= 0 and near(v)})
             if not hide and item["slot"] in ("top", "outer", "bottom", "dress", "socks", "shoe"):      # no list in the .mhclo: hide the skin the cloth lies on
-                lim = .03 if item["slot"] in ("top", "outer", "dress") else .012
+                lim = .03 if item["slot"] in ("top", "outer", "dress", "shoe") else .012
                 near2 = lambda v: tree.find(base.matrix_world @ base.data.vertices[v].co)[2] < lim
                 hide = sorted({int(remap[v]) for v in range(len(remap)) if remap[v] >= 0 and near2(v)})
             if hide:
