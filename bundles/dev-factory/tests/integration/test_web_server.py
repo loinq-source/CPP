@@ -46,6 +46,16 @@ class TestWeb(unittest.TestCase):
             self.assertEqual(self.req("GET", f"/models/{bad}?t={self.tok}")[0], 404, bad)
         self.assertEqual(self.req("GET", f"/vendor/..%2f..%2fserver.py?t={self.tok}")[0], 404)
 
+    def test_every_read_endpoint_answers(self):
+        """a local variable named like a module once made /api/voice crash (and the page fell back to the browser's voices): every GET endpoint must answer 200 with JSON"""
+        h = {"X-Token": self.tok}
+        for path in ("/api/voice", "/api/events", "/api/chat", "/api/dispatch", "/api/usage", "/api/models", "/api/roster", "/api/memory", "/api/config", "/api/mcp",
+                     "/api/tasks?agent=all", "/api/export?agent=all", "/api/export?agent=lead"):
+            st, body = self.req("GET", path, h)
+            self.assertEqual(st, 200, path)
+            json.loads(body)
+        self.assertIn("engines", json.loads(self.req("GET", "/api/voice", h)[1]))
+
     def test_binds_loopback_only(self):
         self.assertEqual(self.srv.server_address[0], "127.0.0.1")
 

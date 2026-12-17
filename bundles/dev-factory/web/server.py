@@ -358,15 +358,15 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                         pick.add(((a_ or aid), t_))
                 keep = (lambda k, d: d) if pick is None else (lambda k, d: task_export.only(d, {t for (a_, t) in pick if a_ == k}))
                 if aid == "all":      # the whole team: one record per team task (who took part, MCP used, hand-offs, shared files), each with the Agents' own tasks inside
-                    tts = team_view(store, names)
+                    team_list = team_view(store, names)
                     if pick is not None:
                         want = {t for (a_, t) in pick}
-                        tts = [x for x in tts if x["team_task_id"] in want]
+                        team_list = [x for x in team_list if x["team_task_id"] in want]
                     doc = {"export_info": {"scope": "team", "team_id": roster_state(chat_dir).get("team_id"), "exported_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
-                                           "total_tasks": len(tts), "format_version": task_export.FORMAT_VERSION,
+                                           "total_tasks": len(team_list), "format_version": task_export.FORMAT_VERSION,
                                            "note": "One record per team task. Activity only: no scores, ratings, opinions or advice. What the system does not log is left empty; see data_notes.",
                                            "data_notes": task_export.build("lead", "", [], [], None)["export_info"]["data_notes"]},
-                           "team_tasks": tts}
+                           "team_tasks": team_list}
                     aid = "team"
                 else:
                     doc = keep(aid, task_export.from_store(store, aid, names[aid]))
