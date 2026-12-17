@@ -1,0 +1,64 @@
+"""The task export records activity only: no evaluation fields, no secrets, nothing invented."""
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web"))
+import task_export  # noqa: E402
+
+BANNED = ("score", "rating", "rank", "benchmark", "strength", "weakness", "recommend", "grade", "performance")
+T0 = 1_797_400_000_000
+
+
+def ev(sec, tool, agent="backend-engineer", **kw):
+    from datetime import datetime, timezone
+    return dict({"at": datetime.fromtimestamp(T0 / 1000 + sec, tz=timezone.utc).isoformat(timespec="seconds"), "tool": tool, "agent_type": agent}, **kw)
+
+
+class TaskExport(unittest.TestCase):
+    def build(self, events, msgs):
+        return task_export.build("backend-engineer", "Khoa", events, msgs, {"lead": "Minh Duc", "backend-engineer": "Khoa"})
+
+    def test_tasks_split_at_boss_messages(self):
+        msgs = [{"t": T0, "from": "user", "text": "Fix the API"}, {"t": T0 + 60000, "from": "user", "text": "Now the docs"},
+                {"t": T0 + 30000, "from": "member", "who": "backend-engineer", "text": "BLOCKED: no access to the database, token=abcd1234efgh5678"}]
+        d = self.build([ev(10, "Read", target="api.py"), ev(20, "Edit", target="api.py"), ev(70, "Write", target="README.md"), ev(80, "SendMessage", peer="lead")], msgs)
+        self.assertEqual(d["export_info"]["total_tasks"], 2)
+        t1, t2 = d["tasks"]
+        self.assertEqual(t1["original_request"], "Fix the API")
+        self.assertEqual([f["name"] for f in t1["files"]["read"]], ["api.py"])
+        self.assertEqual([f["name"] for f in t1["files"]["modified"]], ["api.py"])
+        self.assertEqual(t1["errors"][0]["label"], "BLOCKED")
+        self.assertNotIn("abcd1234efgh5678", json.dumps(d))
+        self.assertEqual([f["name"] for f in t2["files"]["written"]], ["README.md"])
+        self.assertEqual(t2["communications"][0]["with"], "lead")
+        self.assertIsNone(t2["communications"][0]["content"])     # the text of a direct message is not logged: never invented
+        self.assertEqual(t1["time"]["duration_seconds"], 30)
+
+    def test_other_agents_are_left_out(self):
+        d = self.build([ev(5, "Read", agent="research-agent", target="x.md")], [{"t": T0, "from": "user", "text": "Go"}])
+        self.assertEqual(d["tasks"], [])
+
+    def test_no_evaluation_fields(self):
+        d = self.build([ev(5, "Read", target="a.py")], [{"t": T0, "from": "user", "text": "Review it"}])
+        keys = []
+        def walk(o):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    keys.append(k.lower()); walk(v)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(v)
+        walk({k: v for k, v in d.items() if k != "export_info"} | {"export_info": {k: v for k, v in d["export_info"].items() if k != "data_notes"}})
+        for k in keys:
+            self.assertFalse(any(b in k for b in BANNED), k)
+
+    def test_activity_before_any_request(self):
+        d = self.build([ev(5, "Read", target="a.py")], [])
+        self.assertEqual(d["tasks"][0]["original_request"], None)
+        self.assertEqual(d["tasks"][0]["task_id"], "task_001")
+
+
+if __name__ == "__main__":
+    unittest.main()

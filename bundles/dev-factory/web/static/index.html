@@ -249,7 +249,7 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 <div id="cfgl"></div><div id="cfgr"></div><input id="skf" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden></div></div>
 <div id="stu" role="dialog" aria-modal="true" aria-labelledby="stt"><div class="sth"><button id="stx" class="stb" type="button"></button><b id="stt"></b><span class="sp"></span><button id="strn" class="stb" type="button"></button></div>
 <div class="stbody"><div id="stl"></div><div id="stc"><canvas id="stcv"></canvas><div id="sthint"></div><div id="stwho"></div><div id="stcb"></div></div>
-<div id="str"><div id="stab"></div><div id="stp"></div><div id="stfoot"><button id="strs" class="stb" type="button"></button><button id="strv" class="stb" type="button"></button><span class="sp"></span><button id="stsv" class="stb pri" type="button"></button><div id="stmsg"></div><div id="stnote"></div></div></div></div></div>
+<div id="str"><div id="stab"></div><div id="stp"></div><div id="stfoot"><button id="strs" class="stb" type="button"></button><button id="strv" class="stb" type="button"></button><span class="sp"></span><button id="stex" class="stb" type="button"></button><button id="stsv" class="stb pri" type="button"></button><div id="stmsg"></div><div id="stnote"></div></div></div></div></div>
 
 <script nonce="{{NONCE}}">
 "use strict";
@@ -1303,7 +1303,7 @@ function drawTyping(){ const names = typingNames(), box = $("typ"), key = names.
 setInterval(drawTyping, 400);
 /* ---------- Agent studio: a full page to build each person like a character creator, with a live 3D model you can turn around ---------- */
 const STS = {
-    en: {menu: "Agents", t: "Agent studio", x: "← Back", rn: "Randomize", save: "Save", rs: "Back to default", rv: "Undo changes", saving: "Saving…", saved: "Saved. The 3D model is updated; the team uses the new name and character from the next message.", err: "Could not save",
+    en: {menu: "Agents", t: "Agent studio", x: "← Back", rn: "Randomize", save: "Save", exp: "Export tasks (JSON)", exp_err: "Could not export", exp_tip: "Download what this Agent actually did, task by task. Activity only: no scores or opinions.", rs: "Back to default", rv: "Undo changes", saving: "Saving…", saved: "Saved. The 3D model is updated; the team uses the new name and character from the next message.", err: "Could not save",
     note: "Kept in your workspace (.chat/agents.json), never in the team release. Skills, tools, permissions and the voice are not changed here.", hint: "Drag to turn · wheel to zoom", boss: "You",
     tab_id: "Identity", tab_body: "Body", tab_face: "Face & hair", tab_out: "Outfit", name: "Name", name_h: "For the language the page shows now; the other languages keep their own name.", trait: "Character", trait_h: "One short line: how this person is. It guides how they talk.",
     age: "Age", gender: "Gender", male: "Male", female: "Female", height: "Height", build: "Weight", shoulders: "Shoulders", legs: "Leg length", head: "Head size", slim: "Slim", stocky: "Heavy",
@@ -1311,7 +1311,7 @@ const STS = {
     v_full: "Full body", v_face: "Face", v_torso: "Torso", v_legs: "Legs", walk: "Walk", stand: "Stand", custom: "Custom colour",
     bust: "Chest / bust", waist: "Waist", hips: "Hips", thighs: "Thighs", calves: "Calves", arms: "Arms", neck: "Neck", feet: "Feet size", face_w: "Face width", jaw: "Jaw", eyes: "Eye size", eye_c: "Eye colour", brows: "Eyebrows", nose: "Nose", lips: "Lips", lip_c: "Lip colour",
     outer: "Jacket / coat", dress: "Dress", socks: "Socks", acc: "Accessory", shoe: "Footwear", none: "None", colour: "Colour", sec_body: "Proportions", sec_wear: "Clothes", sec_hair: "Hair & extras"},
-    vi: {menu: "Agent", t: "Phòng tạo nhân vật", x: "← Quay lại", rn: "Ngẫu nhiên", save: "Lưu", rs: "Về mặc định", rv: "Hoàn tác", saving: "Đang lưu…", saved: "Đã lưu. Mô hình 3D đã cập nhật; team dùng tên và tính cách mới từ tin nhắn kế tiếp.", err: "Không lưu được",
+    vi: {menu: "Agent", t: "Phòng tạo nhân vật", x: "← Quay lại", rn: "Ngẫu nhiên", save: "Lưu", exp: "Xuất Task (JSON)", exp_err: "Không xuất được", exp_tip: "Tải về những gì Agent này thực sự đã làm, theo từng Task. Chỉ ghi hoạt động, không có điểm hay nhận xét.", rs: "Về mặc định", rv: "Hoàn tác", saving: "Đang lưu…", saved: "Đã lưu. Mô hình 3D đã cập nhật; team dùng tên và tính cách mới từ tin nhắn kế tiếp.", err: "Không lưu được",
     note: "Lưu trong workspace của bạn (.chat/agents.json), không sửa bản team. Skill, tool, quyền và giọng nói không đổi ở đây.", hint: "Kéo để xoay · cuộn chuột để phóng to", boss: "Bạn",
     tab_id: "Danh tính", tab_body: "Cơ thể", tab_face: "Mặt & tóc", tab_out: "Trang phục", name: "Tên", name_h: "Cho ngôn ngữ trang đang hiển thị; các ngôn ngữ khác giữ tên riêng.", trait: "Tính cách", trait_h: "Một dòng ngắn: người này như thế nào. Nó định hướng cách họ nói chuyện.",
     age: "Tuổi", gender: "Giới tính", male: "Nam", female: "Nữ", height: "Chiều cao", build: "Cân nặng", shoulders: "Bề ngang vai", legs: "Độ dài chân", head: "Cỡ đầu", slim: "Gầy", stocky: "Béo",
@@ -1319,7 +1319,7 @@ const STS = {
     v_full: "Toàn thân", v_face: "Khuôn mặt", v_torso: "Thân trên", v_legs: "Chân", walk: "Đi bộ", stand: "Đứng", custom: "Màu tùy chọn",
     bust: "Ngực", waist: "Eo", hips: "Hông", thighs: "Đùi", calves: "Bắp chân", arms: "Cánh tay", neck: "Cổ", feet: "Cỡ bàn chân", face_w: "Độ rộng mặt", jaw: "Hàm", eyes: "Cỡ mắt", eye_c: "Màu mắt", brows: "Lông mày", nose: "Mũi", lips: "Môi", lip_c: "Màu môi",
     outer: "Áo khoác", dress: "Váy liền", socks: "Tất", acc: "Phụ kiện", shoe: "Giày dép", none: "Không", colour: "Màu", sec_body: "Vóc dáng", sec_wear: "Trang phục", sec_hair: "Tóc & phụ kiện"},
-    ja: {menu: "エージェント", t: "キャラクタースタジオ", x: "← 戻る", rn: "ランダム", save: "保存", rs: "初期値に戻す", rv: "変更を取り消す", saving: "保存中…", saved: "保存しました。3Dモデルを更新しました。チームは次のメッセージから新しい名前と性格を使います。", err: "保存できません",
+    ja: {menu: "エージェント", t: "キャラクタースタジオ", x: "← 戻る", rn: "ランダム", save: "保存", exp: "タスクを書き出す (JSON)", exp_err: "書き出せません", exp_tip: "このエージェントが実際に行ったことをタスクごとに保存します。活動の記録のみで、評価やコメントは含みません。", rs: "初期値に戻す", rv: "変更を取り消す", saving: "保存中…", saved: "保存しました。3Dモデルを更新しました。チームは次のメッセージから新しい名前と性格を使います。", err: "保存できません",
     note: "ワークスペース(.chat/agents.json)に保存され、チーム本体は変更しません。Skill、ツール、権限、音声はここでは変わりません。", hint: "ドラッグで回転 · ホイールでズーム", boss: "あなた",
     tab_id: "基本情報", tab_body: "体型", tab_face: "顔と髪", tab_out: "服装", name: "名前", name_h: "いま表示中の言語用。ほかの言語はそれぞれの名前のままです。", trait: "性格", trait_h: "短い一行：この人はどんな人か。話し方の指針になります。",
     age: "年齢", gender: "性別", male: "男性", female: "女性", height: "身長", build: "体重", shoulders: "肩幅", legs: "脚の長さ", head: "頭の大きさ", slim: "細め", stocky: "がっしり",
@@ -1348,7 +1348,7 @@ function stRefresh(){ const d = stDraft; stRec = {id: "__pv", n: d.n, c: d.c, ge
 const stLook = () => lookOf(stRec, stIdx);
 function stSetLook(k, v){ stDraft.look[k] = v; stRefresh(); }
 function drawStudio(){
-  const A = STS_(), list = $("stl"), all = stEntries(); $("stt").textContent = A.t; $("stx").textContent = A.x; $("strn").textContent = "🎲 " + A.rn; $("strs").textContent = A.rs; $("strv").textContent = A.rv; $("stsv").textContent = A.save; $("sthint").textContent = A.hint; $("stnote").textContent = A.note;
+  const A = STS_(), list = $("stl"), all = stEntries(); $("stt").textContent = A.t; $("stx").textContent = A.x; $("strn").textContent = "🎲 " + A.rn; $("strs").textContent = A.rs; $("strv").textContent = A.rv; $("stsv").textContent = A.save; $("stex").textContent = A.exp; $("stex").title = A.exp_tip; $("stex").hidden = stSel === BOSS.id; $("sthint").textContent = A.hint; $("stnote").textContent = A.note;
   if (!stDraft || stDraft.id !== stSel) stStart(); if (!stDraft) return;
   list.textContent = ""; for (const {r} of all){ const b = el("button"); b.type = "button"; b.className = r.id === stSel ? "on" : ""; const dot = el("i"); dot.style.background = r.c; b.append(dot, document.createTextNode(r.id === "user" ? A.boss + " · " + firstName(r) : firstName(r)));
     b.addEventListener("click", () => { stSel = r.id; stDraft = null; drawStudio(); }); list.appendChild(b); }
@@ -1400,6 +1400,10 @@ function stPanel(box, A){
   }
 }
 let stBusy = false;
+async function stExport(){ const A = STS_(); try { const r = await fetch("/api/export?agent=" + encodeURIComponent(stSel), {headers: {"X-Token": tok}}); if (!r.ok) throw 0;
+    const url = URL.createObjectURL(await r.blob()), a = el("a"); a.href = url; a.download = stSel + "-tasks.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch (e) { stErr = A.exp_err; drawStudio(); } }
+$("stex").addEventListener("click", stExport);
 async function stSend(body){ const A = STS_(); if (stBusy) return false; stBusy = true; stErr = ""; stMsg = A.saving; $("stsv").disabled = true; $("strs").disabled = true; { const m = $("stmsg"); m.textContent = A.saving; m.className = ""; }
   try { const q = await fetch("/api/agent", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({id: stSel, lang, ...body})});
     if (!q.ok){ const t = ((await q.text()) || "").trim().slice(0, 200); stErr = A.err + (t ? ": " + t : " (" + q.status + ")"); stMsg = ""; return false; }

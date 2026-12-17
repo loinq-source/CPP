@@ -41,6 +41,7 @@ import config  # noqa: E402
 import skills_edit  # noqa: E402
 import agents_edit  # noqa: E402
 import tts  # noqa: E402
+import task_export  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_BODY = 16_384
@@ -267,6 +268,33 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+            elif path == "/api/export":
+                # one Agent's real activity, task by task, as a JSON file for the user's own evaluation (task_export.py: no scores or opinions)
+                if not self._authorized():
+                    return self._deny()
+                aid = (parse_qs(urlparse(self.path).query).get("agent") or [""])[0]
+                cast = {e["id"]: e for e in roster_state(chat_dir)["cast"]}
+                if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", aid) or aid not in cast or cast[aid].get("kind") == "boss":
+                    return self._deny(404, "not found")
+                events = []
+                f = log_dir / "tool-audit.jsonl"
+                if f.is_file():
+                    for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+                        try:
+                            events.append(json.loads(line))
+                        except ValueError:
+                            continue
+                nm = lambda c: ((c.get("names") or {}).get("en") or c["id"])
+                doc = task_export.build(aid, nm(cast[aid]), events, chat.history(chat_dir), {k: nm(v) for k, v in cast.items()})
+                body = json.dumps(doc, ensure_ascii=False, indent=2).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Disposition", f'attachment; filename="{aid}-tasks.json"')
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
             elif path == "/api/voice":
