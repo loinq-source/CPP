@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Small talk is not a task: a window of the chat is saved as a task only when the Agent used a work tool in it (not just the chat tool or messages to colleagues). Stored tasks that are talk only are removed.
 - Task memory: every Agent's tasks are saved in one file, `<chat dir>/task-memory.json` (the workspace, never the team release), refreshed every minute and on each export. A task is deleted 30 days after the Agent's last activity in it; the chat or the tool log being cleared does not remove it earlier. The Agent card and the menu export from this file (activity only, no scores or opinions).
 - Office furniture is real 3D now (tools/avatars/furniture.py -> web/static/models/f-*.glb): desk with drawers, monitor, keyboard, mouse and mug, office chair, plants, water cooler, sofa, low table, stools. A seated person is drawn in the same picture as the desk and chair, so they hide each other correctly. The old drawn furniture stays only as a fallback while the models load.
 - Every round armchair and the corner sofa seat two people.

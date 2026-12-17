@@ -38,6 +38,12 @@ class TaskExport(unittest.TestCase):
         self.assertIsNone(t2["communications"][0]["content"])     # the text of a direct message is not logged: never invented
         self.assertEqual(t1["time"]["duration_seconds"], 30)
 
+    def test_small_talk_is_not_a_task(self):
+        msgs = [{"t": T0, "from": "user", "text": "Hi, how are you?"}, {"t": T0 + 1000, "from": "member", "who": "backend-engineer", "text": "Fine, thanks!"},
+                {"t": T0 + 60000, "from": "user", "text": "Fix the API"}]
+        d = self.build([ev(2, "mcp__chat__say"), ev(3, "SendMessage", peer="lead"), ev(70, "Read", target="api.py"), ev(75, "mcp__chat__say")], msgs)
+        self.assertEqual([x["original_request"] for x in d["tasks"]], ["Fix the API"])
+
     def test_other_agents_are_left_out(self):
         d = self.build([ev(5, "Read", agent="research-agent", target="x.md")], [{"t": T0, "from": "user", "text": "Go"}])
         self.assertEqual(d["tasks"], [])
@@ -104,6 +110,14 @@ class TaskMemory(unittest.TestCase):
             one = task_export.only(task_export.from_store(st, "backend-engineer", "Khoa", self.now()), {ids[1]})
             self.assertEqual([x["original_request"] for x in one["tasks"]], ["Two"])
             self.assertEqual(one["export_info"]["total_tasks"], 1)
+
+    def test_talk_only_tasks_already_stored_are_removed(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = {"agents": {"backend-engineer": {"agent_name": "Khoa", "tasks": {"task_1": {"task_id": "task_1", "time": {"completed_at": self.now().isoformat()},
+                     "execution_process": [{"type": "action", "tool": "mcp__chat__say"}], "communications": []}}}}}
+            (Path(d) / "task-memory.json").write_text(json.dumps(store), encoding="utf-8")
+            st = task_export.sync(Path(d), self.NAMES, [], [], self.now())
+            self.assertEqual(st["agents"]["backend-engineer"]["tasks"], {})
 
     def test_old_log_lines_do_not_come_back(self):
         with tempfile.TemporaryDirectory() as d:

@@ -26,6 +26,7 @@ READ_TOOLS = {"Read", "Grep", "Glob", "LS", "NotebookRead"}
 MODIFY_TOOLS = {"Edit", "MultiEdit", "NotebookEdit"}
 WRITE_TOOLS = {"Write"}
 PEER_TOOLS = {"SendMessage", "Agent", "Task"}
+TALK_TOOLS = re.compile(r"^(mcp__chat__.*|SendMessage)$")      # saying something is not work: a window with nothing but talk is no task
 ERROR_LABEL = re.compile(r"^\W*(BLOCKED|FAILED|NEED_CONFIRM)\b", re.I)
 DONE_LABEL = re.compile(r"^\W*PASSED\b", re.I)
 
@@ -67,6 +68,12 @@ def _ms_of_iso(s) -> float | None:
         return d.timestamp() * 1000.0
     except (TypeError, ValueError):
         return None
+
+
+def is_work(task: dict) -> bool:
+    """A task is real work: the Agent used at least one tool that is not just talking (chat, messages to colleagues). Greetings, small talk and plain questions
+    and answers are not tasks, however many lines they take."""
+    return any(not TALK_TOOLS.match(str(s.get("tool") or "")) for s in task.get("execution_process") or [] if s.get("type") == "action")
 
 
 def event_agent(e: dict) -> str:
@@ -153,12 +160,12 @@ def build(agent_id: str, agent_name: str, events: list[dict], messages: list[dic
             "kept_until": keep_until,
         })
     cutoff = now.timestamp() * 1000 - RETENTION_DAYS * 86400 * 1000
-    tasks = [x for x in tasks if (_ms_of_iso(x["time"]["completed_at"]) or 0) >= cutoff]
+    tasks = [x for x in tasks if is_work(x) and (_ms_of_iso(x["time"]["completed_at"]) or 0) >= cutoff]
     return {
         "export_info": {
             "agent_id": agent_id, "agent_name": agent_name, "exported_at": now.astimezone().isoformat(timespec="seconds"),
             "total_tasks": len(tasks), "format_version": FORMAT_VERSION,
-            "task_boundary": "A task starts at a message of the Boss and ends at the next one.",
+            "task_boundary": "A task starts at a message of the Boss and ends at the next one. Only windows in which the Agent did real work (used a tool other than chat and messages to colleagues) are tasks: greetings and small talk are not.",
             "data_notes": [
                 "This file records activity only. It holds no scores, ratings, strengths, weaknesses, rankings, benchmark results or opinions about the Agent.",
                 "Tool calls are logged by name, time and the base name of the file or the colleague; their arguments, contents and outputs are not logged on purpose, so they are not here.",
@@ -210,7 +217,7 @@ def sync(chat_dir: Path, cast: dict[str, str], events: list[dict], messages: lis
                 if old is None or _size(tk) >= _size(old):
                     slot["tasks"][tk["task_id"]] = tk
         for aid in list(agents):
-            agents[aid]["tasks"] = {k: v for k, v in agents[aid]["tasks"].items() if (_ms_of_iso((v.get("time") or {}).get("completed_at")) or 0) >= cutoff}
+            agents[aid]["tasks"] = {k: v for k, v in agents[aid]["tasks"].items() if is_work(v) and (_ms_of_iso((v.get("time") or {}).get("completed_at")) or 0) >= cutoff}
             if aid not in cast and not agents[aid]["tasks"]:
                 del agents[aid]
         store.update({"format_version": FORMAT_VERSION, "retention_days": RETENTION_DAYS, "updated_at": now.astimezone().isoformat(timespec="seconds")})
