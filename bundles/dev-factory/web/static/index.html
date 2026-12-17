@@ -35,6 +35,9 @@ aside{display:grid;grid-template-rows:minmax(0,1fr) 190px;gap:14px;min-height:0}
 .lead{align-self:flex-start;background:#f1f5f9;border:1px solid var(--line);border-bottom-left-radius:4px}
 form{display:flex;gap:8px;margin-top:10px}
 .comp{flex:1;position:relative;display:flex;flex-direction:column;min-width:0}.comp textarea{padding-bottom:30px;height:78px}
+/* the buttons sit on a strip of the box itself: long text scrolls away behind the strip, never under the buttons */
+.comp::after{content:"";position:absolute;left:1px;right:1px;bottom:1px;height:32px;background:#f8fafc;border-radius:0 0 11px 11px;pointer-events:none;z-index:1}.comp:focus-within::after{background:#fff}
+.comp .cb,.comp #s{z-index:2}
 #att{position:absolute;left:6px;bottom:5px;width:26px;height:26px;padding:0;border-radius:8px;background:transparent;color:var(--soft);display:flex;align-items:center;justify-content:center}#att:hover{background:#e2e8f0;color:var(--ink);filter:none}
 #pend{display:none;flex-wrap:wrap;gap:6px;margin-bottom:6px}#pend.on{display:flex}
 .chip{position:relative;display:flex;align-items:center;gap:6px;max-width:160px;padding:3px 22px 3px 4px;border:1px solid var(--line);border-radius:10px;background:#f1f5f9;font-size:12px}
