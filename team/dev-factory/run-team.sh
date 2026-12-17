@@ -277,8 +277,13 @@ mkdir -p "$AGENT_TEAM_LOG_DIR"
 "$PY" web/chat.py reset
 printf '%s' "$$" > .chat/shell.pid      # the page's restart button finds the Claude session through this shell
 rm -f .chat/restart
-CHAT_PY="$PY" "$PY" -c 'import json, os; print(json.dumps({"mcpServers": {"chat": {"command": os.environ["CHAT_PY"], "args": ["web/chat.py", "mcp"]}}}))' > .chat/mcp.json
-[ -f scripts/mcp_broker.py ] && "$PY" scripts/mcp_broker.py merge-config .chat/mcp.json > /dev/null 2>&1 || true   # MCP servers the Lead approved and the user connected (role-scoped by guard_mcp.py)
+# The MCP config of the Lead's session: the chat server plus every MCP server the Lead approved and the user connected (role-scoped by guard_mcp.py).
+# It is written again before EVERY start of Claude Code, so a server connected on the page is there after the page's "Restart team" (not only after a new ./run-team.sh).
+write_mcp_config() {
+  CHAT_PY="$PY" "$PY" -c 'import json, os; print(json.dumps({"mcpServers": {"chat": {"command": os.environ["CHAT_PY"], "args": ["web/chat.py", "mcp"]}}}))' > .chat/mcp.json
+  [ -f scripts/mcp_broker.py ] && "$PY" scripts/mcp_broker.py merge-config .chat/mcp.json > /dev/null 2>&1 || true
+}
+write_mcp_config
 "$PY" web/server.py --open > .chat/web.log 2>&1 &
 WEB_PID=$!
 trap 'kill "$WEB_PID" 2>/dev/null || true' EXIT
@@ -299,6 +304,7 @@ fi
 [ "${#args[@]}" -gt 0 ] || args=("/run-team")
 rc=0
 while :; do
+  write_mcp_config
   claude --permission-mode default --settings .claude/team.settings.json \
     --strict-mcp-config --mcp-config .chat/mcp.json \
     --append-system-prompt "You are the lead of the DEV Factory team described in CLAUDE.md. Always speak ${SPEAK}; write files in English." \
