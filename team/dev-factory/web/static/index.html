@@ -455,9 +455,11 @@ function room(s){
   for (const id in POS){ const p = POS[id]; shadow(p.x, p.z + .95, 1.9, 1.0, .1); shadow(p.x, p.z, .9, .9, .1); }
   shadow(USER.x, USER.z + .95, 1.6, 1.0, .1); shadow(USER.x, USER.z, .9, .9, .1); shadow(-9.1, 6.5, 1.5, 2.7, .1); shadow(-7.3, 6.5, .9, 1.4, .08); shadow(-6.5, 6.0, .6, .6, .08); shadow(-6.5, 6.8, .6, .6, .08);
 }
-function plant(x, z, h){ shadow(x, z, .8, .8, .12); cyl(x, 0, z, .26, .38, "#b9855f", 10); cyl(x, .38, z, .22, .03, "#4a3425", 10);
+function plant(x, z, h){ shadow(x, z, .8, .8, .12); if (AV.props) return staticProp("plant" + x + "," + z, [{k: "plant", pos: [x, 0, z], scale: [1, h || 1, 1]}], x, z, .6, 1.8 * (h || 1), [x, .3, z], 0); cyl(x, 0, z, .26, .38, "#b9855f", 10); cyl(x, .38, z, .22, .03, "#4a3425", 10);
   [[0, .75, 0, .3], [.17, .98, .05, .26], [-.16, .92, -.06, .25], [.03, 1.22, .03, .22], [-.05, 1.0, .18, .22]].forEach(([dx, dy, dz, r], i) => sphere(x + dx, dy * (h || 1) + .2, z + dz, r, ["#3f9d62", "#4cb272", "#358a55"][i % 3])); }
-function sofa(){ const x = -9.1, z = 6.5; box(x, 0, z, 1.0, .4, 2.6, "#6b7fa8"); box(x - .42, .4, z, .2, .6, 2.6, "#5d7096"); box(x, .4, z - 1.25, 1.0, .35, .18, "#5d7096"); box(x, .4, z + 1.25, 1.0, .35, .18, "#5d7096");
+function sofa(){ const x = -9.1, z = 6.5;
+  if (AV.props){ staticProp("sofa", [{k: "sofa", pos: [-9.0, 0, 6.5], yaw: Math.PI / 2}], -9.0, 6.5, 1.1, 1.2, [-9.5, .5, 6.5], 0); staticProp("lowtable", [{k: "lowtable", pos: [-7.3, 0, 6.5]}], -7.3, 6.5, .8, .5, [-7.3, .2, 6.5], 0);
+    for (const sz of [6.0, 6.8]) staticProp("stool" + sz, [{k: "stool", pos: [-6.5, 0, sz]}], -6.5, sz, .3, .5, [-6.5, .2, sz], .25); return; } box(x, 0, z, 1.0, .4, 2.6, "#6b7fa8"); box(x - .42, .4, z, .2, .6, 2.6, "#5d7096"); box(x, .4, z - 1.25, 1.0, .35, .18, "#5d7096"); box(x, .4, z + 1.25, 1.0, .35, .18, "#5d7096");
   box(x + .05, .4, z - .5, .55, .14, .8, "#8aa0cc"); box(x + .05, .4, z + .5, .55, .14, .8, "#8aa0cc"); box(-7.3, 0, z, .8, .38, 1.4, "#b08a5e"); cyl(-7.3, .38, z + .3, .09, .12, "#ffffff", 8); for (const sz of [6.0, 6.8]){ cyl(-6.5, 0, sz, .21, .46, "#8aa0cc", 10); cyl(-6.5, .46, sz, .21, .03, "#6b7fa8", 10); } }
 function arcWall(cx, cz, r0, r1, a0, a1, y0, y1, color){ const n = 6, P = (r, b, y) => [cx + Math.cos(b) * r, y, cz + Math.sin(b) * r];
   for (let i = 0; i < n; i++){ const b0 = a0 + (a1 - a0) * i / n, b1 = a0 + (a1 - a0) * (i + 1) / n, bm = (b0 + b1) / 2;
@@ -468,9 +470,10 @@ function roundSet(){ const {x, z} = RC, ring = r => { const pts = []; for (let k
   const food = [["pizza", "#f59e0b"], ["burger", "#e3a857"], ["fries", "#facc15"], ["cup", "#38bdf8"], ["salad", "#4ade80"], ["cup", "#f472b6"]];
   for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, px = x + Math.cos(a) * .36, pz = z + Math.sin(a) * .36, [kind, col] = food[k];
     cyl(px, .498, pz, .11, .012, "#ffffff", 12); if (kind === "pizza") cyl(px, .51, pz, .095, .016, col, 12); else if (kind === "burger"){ cyl(px, .51, pz, .06, .03, col, 10); cyl(px, .54, pz, .055, .015, "#7c2d12", 10); } else if (kind === "fries") box(px, .51, pz, .07, .06, .05, col); else if (kind === "salad") cyl(px, .51, pz, .08, .025, col, 10); else cyl(px, .498, pz, .04, .09, col, 8); }
-  for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, c = rpt(1.25, a); shadow(c[0], c[1], .85, .85, .1); cyl(c[0], 0, c[1], .36, .4, RCOL[k], 14); cyl(c[0], .4, c[1], .33, .05, RCOL[k], 14);
+  if (AV.props) for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, c = rpt(1.25, a), bk = rpt(1.7, a); shadow(c[0], c[1], 1.3, 1.3, .1); staticProp("love" + k, [{k: "loveseat", pos: [x, 0, z], yaw: -(Math.PI + a), tint: RCOL[k]}], c[0], c[1], 1.0, 1.1, [bk[0], .5, bk[1]], 0); }
+  else for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, c = rpt(1.25, a); shadow(c[0], c[1], .85, .85, .1); cyl(c[0], 0, c[1], .36, .4, RCOL[k], 14); cyl(c[0], .4, c[1], .33, .05, RCOL[k], 14);
     arcWall(x, z, 1.55, 1.76, a - .3, a + .3, .4, .98, RCOL[k]); } }
-function cooler(x, z){ shadow(x, z, .7, .7, .12); box(x, 0, z, .5, .9, .5, "#e5e7eb"); cyl(x, .9, z, .2, .5, "#93c5fd", 10); box(x, .9, z - .26, .2, .05, .02, "#2563eb"); }
+function cooler(x, z){ shadow(x, z, .7, .7, .12); if (AV.props) return staticProp("cooler", [{k: "cooler", pos: [x, 0, z]}], x, z, .4, 1.6, [x, .4, z], 0); box(x, 0, z, .5, .9, .5, "#e5e7eb"); cyl(x, .9, z, .2, .5, "#93c5fd", 10); box(x, .9, z - .26, .2, .05, .02, "#2563eb"); }
 function glass(ax, az, bx, bz){ addPoly([[ax, 0, az], [bx, 0, bz], [bx, 2.6, bz], [ax, 2.6, az]], "#bfe3f5", 1, .2, 1.2); }
 function bossRoom(){
   const {x0, x1, z0, z1, door} = BR, post = (x, z) => box(x, 0, z, .09, 2.6, .09, "#64748b");
@@ -522,10 +525,10 @@ let s_now = 0;
 const SEENL = new Set(), DELIV = [], FOLD = {};      // a message from A to B: A walks the folder over to B (DELIV = the errands waiting), FOLD[id] = until when a folder lies on that desk
 const FIG = {}, COOLER = {x: -6.45, z: 7.45}, RAD = .26;
 // The rest corner (sofa, low table, two stools): whoever has nothing to do can sit down there with a phone. x,z = where the pelvis sits, psi = facing, h = seat height, S = where they stand before sitting down
-const REST = [{kind: "sofa", x: -9.0, z: 6.5, psi: Math.PI / 2, h: .54, goal: [-8.3, 6.5], tail: []}, {kind: "stool", x: -6.5, z: 6.0, psi: -Math.PI / 2, h: .46, goal: [-5.85, 6.0], tail: []}, {kind: "stool", x: -6.5, z: 6.8, psi: -Math.PI / 2, h: .46, goal: [-5.85, 6.8], tail: []}], RESTBY = [null, null, null];
-// The round lounge (right side of the room): a low round table with food and six round armchairs with curved backs. Each chair is entered through the gap beside it: goal = outside the set, tail = in through the gap, then along the table to the front of the chair.
+const REST = [{kind: "sofa", x: -9.0, z: 6.0, psi: Math.PI / 2, h: .54, goal: [-8.3, 6.0], tail: []}, {kind: "sofa", x: -9.0, z: 7.0, psi: Math.PI / 2, h: .54, goal: [-8.3, 7.0], tail: []}, {kind: "stool", x: -6.5, z: 6.0, psi: -Math.PI / 2, h: .46, goal: [-5.85, 6.0], tail: []}, {kind: "stool", x: -6.5, z: 6.8, psi: -Math.PI / 2, h: .46, goal: [-5.85, 6.8], tail: []}], RESTBY = [null, null, null, null];
+// The round lounge (right side of the room): a low round table with food and six round armchairs, each one a two-seater with a curved back. Each chair is entered through the gap beside it: goal = outside the set, tail = in through the gap, then along the table to the front of the chair.
 const RC = {x: 7.3, z: -1.5}, RN = 6, RA0 = .26, RCOL = ["#f4a261", "#2a9d8f", "#e76f51", "#8ab17d", "#e9c46a", "#7b8cde"], rpt = (r, b) => [RC.x + Math.cos(b) * r, RC.z + Math.sin(b) * r];
-for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, ga = a + Math.PI / RN, c = rpt(1.25, a); REST.push({kind: "round", food: true, x: c[0], z: c[1], psi: Math.atan2(-Math.cos(a), -Math.sin(a)), h: .45, a, goal: rpt(2.35, ga), tail: [rpt(1.3, ga), rpt(.97, ga), rpt(.97, a)]}); RESTBY.push(null); }
+for (let k = 0; k < RN; k++){ const a0 = RA0 + k * 6.2832 / RN, ga = a0 + Math.PI / RN; for (const d of [-.24, .24]){ const a = a0 + d, c = rpt(1.25, a); REST.push({kind: "round", food: true, x: c[0], z: c[1], psi: Math.atan2(-Math.cos(a), -Math.sin(a)), h: .45, a, goal: rpt(2.35, ga), tail: [rpt(1.3, ga), rpt(.97, ga), rpt(.97, a)]}); RESTBY.push(null); } }
 function obstacleRects(){   // everything a person must not walk through (floor footprints), in world units
   const R = [], add = (x0, x1, z0, z1) => R.push([x0, x1, z0, z1]), seats = [];
   for (const id in POS){ const p = POS[id], w = (ROLES.find(r => r.id === id) || {}).kind === "lead" ? 2.1 : 1.7; seats.push([p.x, p.z, w]); }
@@ -578,12 +581,13 @@ function softShadow(x, z, r, a){ bg.push({draw(){ const p = project([x, .012, z]
   g.save(); g.transform(px.x - p.x, px.y - p.y, pz.x - p.x, pz.y - p.y, p.x, p.y); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, "rgba(0,0,0," + a + ")"); gr.addColorStop(.55, "rgba(0,0,0," + (a * .5) + ")"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, 6.2832); g.fill(); g.restore(); }}); }
 /* ---------- realistic 3D people: the two base models (Man, Woman; Blender + MakeHuman/MPFB, tools/avatars) drawn with three.js into a sprite and placed in this scene by the same camera.
    Every Agent is one of them, dressed and shaped from its own settings (see lookSpec); the pieces of the wardrobe are separate 3D models bound to the same skeleton. ---------- */
+const FURN_KEYS = ["desk", "monitor", "laptop", "chair", "loveseat", "sofa", "stool", "lowtable", "plant", "cooler"];
 const AV = {ok: false, ready: false, tried: false, g: {}, pend: {}};
 const avId = id => id === "__pv" ? "pv" : id === "user" ? "boss" : id;      // pv = the person shown in the Agent studio (its own model: the draft gender can differ from the saved one)
 function avBoot(){ if (AV.tried || !tok) return; AV.tried = true;
   const sc = document.createElement("script"); sc.nonce = NONCE; sc.src = "/vendor/avatar3d.js?t=" + encodeURIComponent(tok);
   sc.onload = async () => { try { AV.ok = !!(window.Avatar3D && Avatar3D.init()); if (AV.ok){ const r = await fetch("/models/wardrobe.json?t=" + encodeURIComponent(tok)); if (!r.ok) throw new Error("wardrobe"); wdLoaded(await r.json());
-      Avatar3D.configure({manifest: WD, url: f => "/models/" + f + "?t=" + encodeURIComponent(tok)}); AV.ready = true; if (stOpen()) drawStudio(); } } catch (e) { AV.ok = false; AV.tried = false; AV.ready = false; setTimeout(() => {}, 0); } };
+      Avatar3D.configure({manifest: WD, url: f => "/models/" + f + "?t=" + encodeURIComponent(tok)}); AV.ready = true; Avatar3D.loadProps(FURN_KEYS).then(() => { AV.props = true; }, () => {}); if (stOpen()) drawStudio(); } } catch (e) { AV.ok = false; AV.tried = false; AV.ready = false; setTimeout(() => {}, 0); } };
   sc.onerror = () => { AV.ok = false; setTimeout(() => { AV.tried = false; }, 20000); }; document.head.appendChild(sc); }
 function avEnsure(mid, gd){ if (!AV.ready || AV.g[mid] === gd || AV.pend[mid] === gd) return; AV.pend[mid] = gd;
   Avatar3D.make(mid, gd).then(() => { AV.g[mid] = gd; if (AV.pend[mid] === gd) delete AV.pend[mid]; }, () => { setTimeout(() => { if (AV.pend[mid] === gd) delete AV.pend[mid]; }, 15000); }); }
@@ -602,6 +606,24 @@ function avFlags(id, s){      // real signals only: the agent's latest tool call
   return {kind: AV_READ.test(tool) ? "read" : AV_WRITE.test(tool) ? "write" : AV_TALK.test(tool) ? "talk" : "think", help: F.help > s, done: F.done > s};
 }
 const AVST = {}; let AVC = null, AVG = null;
+function blit(mid, view){ const el = Avatar3D.render(mid, view); if (!el) return; const sw = Math.ceil(view.w * view.dpr), sh = Math.ceil(view.h * view.dpr);
+  // the picture goes through a small 2D canvas first: drawing a WebGL canvas straight into the page canvas many times a frame made the page canvas lose its contents in some browsers
+  const c2 = AVC || (AVC = document.createElement("canvas")); if (!AVG || c2.width < sw || c2.height < sh){ c2.width = Math.max(c2.width, sw, 64); c2.height = Math.max(c2.height, sh, 64); AVG = c2.getContext("2d", {willReadFrequently: true}); }
+  AVG.clearRect(0, 0, c2.width, c2.height); AVG.drawImage(el, 0, el.height - sh, sw, sh, 0, 0, sw, sh); g.drawImage(c2, 0, 0, sw, sh, view.x0, view.y0, view.w, view.h); }
+/* furniture as real 3D models: a cluster = {props, corners (a box around it), zr (the point it is sorted by)}; drawn alone when nobody sits in it, inside the sitter's picture otherwise */
+const PSC = {};
+function staticProp(sid, props, cx, cz, r, hgt, zr, zb){ const co = []; for (const dx of [-r, r]) for (const dz of [-r, r]) for (const hy of [0, hgt]) co.push([cx + dx, hy, cz + dz]); return clusterAlone({sid, props, corners: co, zr, zb}); }
+function clusterAlone(cl){ if (!AV.props || cl.done) return false;
+  const pts = cl.corners.map(project); if (pts.some(p => p.z < .3)) return true;
+  const x0 = Math.floor(Math.max(Math.min(...pts.map(p => p.x)) - 3, -40)), x1 = Math.ceil(Math.min(Math.max(...pts.map(p => p.x)) + 3, W + 40)), y0 = Math.floor(Math.max(Math.min(...pts.map(p => p.y)) - 3, -40)), y1 = Math.ceil(Math.min(Math.max(...pts.map(p => p.y)) + 3, H + 40));
+  if (x1 - x0 < 4 || y1 - y0 < 4) return true;
+  const pr = dpr * (AV.q || 1), view = {W, H, focal: Math.min(W, H * 1.35) * 1.05, dpr: pr, cam: cam3(), target: [cam.tx, cam.ty, cam.tz], x0, y0, w: x1 - x0, h: y1 - y0, pos: [0, 0, 0], yaw: 0, scale: 1, light: LIGHTV, props: cl.props};
+  const sig = cl.sid ? [cam.yaw, cam.pitch, cam.dist, cam.tx, cam.ty, cam.tz, W, H, pr, x0, y0].join() : null;
+  items.push({z: project(cl.zr).z + (cl.zb || 0), draw(){
+    if (!sig){ blit(null, view); return; }
+    let c = PSC[cl.sid]; const sw = Math.ceil(view.w * pr), sh = Math.ceil(view.h * pr);
+    if (!c || c.sig !== sig){ const el = Avatar3D.render(null, view); if (!el) return; c = PSC[cl.sid] = {sig, cv: c ? c.cv : document.createElement("canvas")}; c.cv.width = sw; c.cv.height = sh; const cx = c.cv.getContext("2d"); cx.drawImage(el, 0, el.height - sh, sw, sh, 0, 0, sw, sh); }
+    g.drawImage(c.cv, 0, 0, c.cv.width, c.cv.height, x0, y0, view.w, view.h); }}); return true; }
 function avFigure(mid, X){
   const {F, E, amp, s, dt, sc, id, i, Q, G, psi, pel} = X, fl = avFlags(id, s), seatH = Q.h || .51;
   const sit = 1 - E, stand = E, still = stand * (1 - amp), wk = F.workW, tk = Math.max(F.talkW, wk * (fl.kind === "talk" ? .85 : 0));
@@ -629,10 +651,11 @@ function avFigure(mid, X){
   x0 = Math.floor(Math.max(x0, -40)); y1 = Math.floor(Math.max(y1, -40)); x1 = Math.ceil(Math.min(x1, W + 40)); y2 = Math.ceil(Math.min(y2, H + 40));
   if (x1 - x0 < 8 || y2 - y1 < 8) return true;
   const cp = cam3(), pr = dpr * (AV.q || 1), view = {W, H, focal: Math.min(W, H * 1.35) * 1.05, dpr: pr, cam: cp, target: [cam.tx, cam.ty, cam.tz], x0, y0: y1, w: x1 - x0, h: y2 - y1, pos: [cx, y0, cz], yaw: psi, scale: k, light: LIGHTV};
-  items.push({z: pz.z - .02, draw(){ const el = Avatar3D.render(mid, view); if (!el) return; const sw = Math.ceil(view.w * view.dpr), sh = Math.ceil(view.h * view.dpr);
-    // the picture goes through a small 2D canvas first: drawing a WebGL canvas straight into the page canvas many times a frame made the page canvas lose its contents in some browsers
-    const c2 = AVC || (AVC = document.createElement("canvas")); if (!AVG || c2.width < sw || c2.height < sh){ c2.width = Math.max(c2.width, sw, 64); c2.height = Math.max(c2.height, sh, 64); AVG = c2.getContext("2d", {willReadFrequently: true}); }
-    AVG.clearRect(0, 0, c2.width, c2.height); AVG.drawImage(el, 0, el.height - sh, sw, sh, 0, 0, sw, sh); g.drawImage(c2, 0, 0, sw, sh, x0, y1, view.w, view.h); }});
+  const cl = X.cluster, inCl = !!(cl && sit > .98 && AV.props);
+  if (inCl){ cl.done = true; view.props = cl.props; for (const q of cl.corners.map(project)){ pts.push(q); } 
+    const nx0 = Math.floor(Math.max(Math.min(...pts.map(p => p.x)) - 4, -40)), nx1 = Math.ceil(Math.min(Math.max(...pts.map(p => p.x)) + 4, W + 40)), ny0 = Math.floor(Math.max(Math.min(...pts.map(p => p.y)) - 4, -40)), ny1 = Math.ceil(Math.min(Math.max(...pts.map(p => p.y)) + 4, H + 40));
+    Object.assign(view, {x0: nx0, y0: ny0, w: nx1 - nx0, h: ny1 - ny0}); }
+  items.push({z: pz.z - .02, draw(){ blit(mid, view); }});
   return true; }
 function figure(r, i, seat, s, dt, o){
   const id = r.id, st = status[id], work = !!(st && st.work), lk = lookOf(r, i), sc = lk.sc, f_ = lk.f, bw = lk.bw, D = {thigh: .45 * sc * lk.legs, shin: .44 * sc * lk.legs, low: .2 * sc, up: .33 * sc, neck: .075 * sc, head: .112 * sc * lk.headS * (f_ ? .96 : 1),
@@ -698,7 +721,7 @@ function figure(r, i, seat, s, dt, o){
   const dts = Math.min(.05, Math.max(.001, dt || .016)), mid = avId(id), gd = f_ ? "female" : "male";
   if (!pv && E > .02) softShadow(G.x, G.z, .42 * sc, .34 * E); else if (pv) softShadow(0, 0, .5 * sc, .42);
   avEnsure(mid, gd);
-  if (avReady(mid, gd) && (pv || mode !== "2d")){ Avatar3D.dress(mid, lookSpec(lk)); avFigure(mid, {F, E, amp, s, dt: dts, sc, id, i, Q, G, psi, pel, ph, chew}); }
+  if (avReady(mid, gd) && (pv || mode !== "2d")){ Avatar3D.dress(mid, lookSpec(lk)); avFigure(mid, {F, E, amp, s, dt: dts, sc, id, i, Q, G, psi, pel, ph, chew, cluster: o && o.cluster}); }
   else { const hp = project(headC), pp = project(pel); if (hp.z > .3 && pp.z > .3){ const k = hp.k; items.push({z: pp.z, draw(){ g.fillStyle = lk.shirt; g.beginPath(); g.ellipse(pp.x, pp.y + .1 * k, .16 * k * sc, .42 * k * sc, 0, 0, 6.2832); g.fill(); g.fillStyle = lk.skin; g.beginPath(); g.arc(hp.x, hp.y, .1 * k * sc, 0, 6.2832); g.fill(); }}); } }      // only while the model loads (or without WebGL)
   const walking = F.mode !== "sit", anchorY = (1.4 + .3 * E) * sc + .3;
   return {x: Q.x + (G.x - Q.x) * E, z: Q.z + (G.z - Q.z) * E, top: anchorY, head: headC, headTop: headC[1] + D.head, mid: [pel[0], 1.0 * sc, pel[2]], sc, walking, E};
@@ -708,12 +731,14 @@ function workstation(r, i, p, s, o){
   o = o || {};
   const px = p.x, pz = p.z, st = status[r.id] || (status[r.id] = {n: 0, work: false, last: []}), work = st.work, wide = o.wide || 1.7;
   const chair = o.chair || "#3b4a66";
+  const CL = AV.props ? {done: false, zr: [px, .6, pz + .4], zb: 0, corners: [], props: [{k: "desk", pos: [px, 0, pz], scale: [wide / 1.7, 1, 1]}, {k: "chair", pos: [px, 0, pz], tint: chair}, {k: o.laptop ? "laptop" : "monitor", pos: [px, 0, pz], screen: work ? "#2fd6a4" : "#33425e", glow: work ? .55 : .12}]} : null;
+  if (CL){ for (const dx of [-wide / 2 - .2, wide / 2 + .2]) for (const dz of [-.65, 1.5]) for (const hy of [0, 1.55]) CL.corners.push([px + dx, hy, pz + dz]); }
+  if (!CL){
   // desk (light wood) with side panels and a back panel
   box(px - wide / 2 + .05, 0, pz + .95, .06, .72, .75, "#8d6e4c"); box(px + wide / 2 - .05, 0, pz + .95, .06, .72, .75, "#8d6e4c"); box(px, .25, pz + 1.3, wide - .1, .47, .04, "#a98860");
   box(px, .72, pz + .95, wide, .05, .85, "#d2ad82");
   // keyboard, mouse, mug
   box(px, .77, pz + .66, .5, .025, .16, "#eef1f6"); box(px + .42, .77, pz + .68, .08, .025, .12, "#eef1f6");
-  if ((FOLD[r.id] || 0) > s){ box(px - .38, .77, pz + .72, .26, .018, .34, "#f59e0b"); box(px - .38, .788, pz + .72, .22, .006, .3, "#fffdf5"); } cyl(px - .62, .77, pz + .85, .055, .1, "#ffffff", 8);
   if (o.laptop){ box(px, .77, pz + .9, .5, .02, .34, "#cfd5df"); box(px, .79, pz + 1.08, .5, .32, .02, "#1c2333"); addPoly([[px - .23, .81, pz + 1.065], [px + .23, .81, pz + 1.065], [px + .23, 1.07, pz + 1.065], [px - .23, 1.07, pz + 1.065]], "#8fb0ec", 1, .05); }
   else {
     box(px, .77, pz + 1.12, .3, .02, .2, "#222a38"); box(px, .77, pz + 1.12, .06, .22, .06, "#222a38"); box(px, .98, pz + 1.12, .74, .46, .05, "#1b2230");
@@ -723,9 +748,11 @@ function workstation(r, i, p, s, o){
       addPoly([[px - .3 + ind, y, zf - .002], [px - .3 + ind + wd, y, zf - .002], [px - .3 + ind + wd, y + .028, zf - .002], [px - .3 + ind, y + .028, zf - .002]], ["#7ee787", "#79c0ff", "#f2cc60"][k % 3], 1, 1, .08); } }
     else addPoly([[px - .06, 1.14, zf - .002], [px + .06, 1.14, zf - .002], [px + .06, 1.18, zf - .002], [px - .06, 1.18, zf - .002]], "#94a3b8", 1, 1, .08);
   }
-  // chair (seen from behind), then the person on it
-  cyl(px, .02, pz, .3, .04, "#2f3542", 10); cyl(px, .05, pz, .04, .38, "#3b4252", 6); box(px, .42, pz, .56, .09, .52, chair); box(px, .5, pz - .26, .54, .5, .08, chair);
-  const A = figure(r, i, p, s, DT, {trips: o.trips !== false && r.id !== "user"}); ANCH[r.id] = A;
+  }
+  if ((FOLD[r.id] || 0) > s){ if (CL){ const fx = px - .38, fz = pz + .72; addPoly([[fx - .13, .79, fz - .17], [fx + .13, .79, fz - .17], [fx + .13, .79, fz + .17], [fx - .13, .79, fz + .17]], "#f59e0b", 1.05, 1, 4); addPoly([[fx - .11, .795, fz - .15], [fx + .11, .795, fz - .15], [fx + .11, .795, fz + .15], [fx - .11, .795, fz + .15]], "#fffdf5", 1.1, 1, 4.1); } else { box(px - .38, .77, pz + .72, .26, .018, .34, "#f59e0b"); box(px - .38, .788, pz + .72, .22, .006, .3, "#fffdf5"); } }
+  if (!CL) { // chair (seen from behind), then the person on it
+  cyl(px, .02, pz, .3, .04, "#2f3542", 10); cyl(px, .05, pz, .04, .38, "#3b4252", 6); box(px, .42, pz, .56, .09, .52, chair); box(px, .5, pz - .26, .54, .5, .08, chair); }
+  const A = figure(r, i, p, s, DT, {trips: o.trips !== false && r.id !== "user", cluster: CL}); ANCH[r.id] = A; if (CL) clusterAlone(CL);
   const hv = hoverId === r.id; label(hv ? (r.n[lang] || r.n.en) : firstName(r), A.x, A.top, A.z, r.c, r.id === "lead", work, hv ? modelOf(r.id) : "", hv, r.id !== "user");
   if (work) { const q = project([A.head[0], A.headTop + .08, A.head[2]]); items.push({z: -102, draw(){ g.fillStyle = "#10b981"; for (let k = 0; k < 3; k++){ g.globalAlpha = .3 + .7 * (((s * 3) | 0) % 3 === k); g.beginPath(); g.arc(q.x - 9 + k * 9, q.y - 10, 3, 0, 6.2832); g.fill(); } g.globalAlpha = 1; }}); }
   st.pick = project(A.mid); st.pickR = .62 * st.pick.k * A.sc;

@@ -200,8 +200,9 @@ function pose(id, st) {
            pos: [x,y,z] engine world position of the feet, yaw: engine yaw (radians), scale: engine metres per model metre, light: [x,y,z] }
    Everything is mirrored in x: the page's world is left-handed (x to the right when looking along +z), three.js is right-handed. */
 function render(id, view) {
-  const p = people[id];
+  const p = id ? people[id] : { root: standIn, ready: true, lift: 0 };      // id null: furniture only
   if (!p || !p.ready || !renderer) return null;
+  if (id && !people[id]) return null;
   const { W, H, focal, x0, y0 } = view, pr = view.dpr || 1;
   const w = Math.max(2, Math.ceil(view.w)), h = Math.max(2, Math.ceil(view.h));
   // one drawing buffer that only ever grows; each person is drawn into its top-left corner (viewport) and cut out with drawImage
@@ -222,20 +223,60 @@ function render(id, view) {
   camera.lookAt(-view.target[0], view.target[1], view.target[2]);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
-  p.root.visible = true;
+  placeProps(view.props || []);
+  p.root.visible = !!id;
   p.root.position.set(-view.pos[0], view.pos[1] + (p.lift || 0) * view.scale, view.pos[2]);
   p.root.rotation.set(0, -view.yaw, 0);
   p.root.scale.setScalar(view.scale);
   p.root.updateMatrixWorld(true);
-  updateProps(p); p.root.updateMatrixWorld(true);
+  if (id) updateProps(p); p.root.updateMatrixWorld(true);
   const L = view.light || [-.4, .85, .45];
   sun.position.set(-L[0] * 6 + p.root.position.x, L[1] * 6 + p.root.position.y, L[2] * 6 + p.root.position.z);
   sun.target.position.copy(p.root.position); sun.target.updateMatrixWorld();
   fill.position.set(L[0] * 5 + p.root.position.x, 2 + p.root.position.y, -L[2] * 5 + p.root.position.z);
   fill.target.position.copy(p.root.position); fill.target.updateMatrixWorld();
   try { renderer.render(scene, camera); } catch (e) { p.root.visible = false; return null; }
-  p.root.visible = false;
+  p.root.visible = false; propGroup.visible = false;
   return renderer.domElement;
+}
+
+/* furniture (f-<key>.glb, tools/avatars/furniture.py): drawn in the same pass as the person who sits in it, so a chair, a desk and a body hide each other correctly.
+   view.props = [{k: 'desk', pos: [x,y,z], yaw, scale: [sx,sy,sz] | s, screen: '#rrggbb' (the monitor), glow: 0..1, tint: '#rrggbb' (the cloth)}] */
+const standIn = new THREE.Group(), propGroup = new THREE.Group(), PROPTPL = {}, PROPINST = {};
+function loadProps(keys) {
+  return Promise.all(keys.map(k => PROPTPL[k] ? 0 : loadGltf(CFG.url('f-' + k + '.glb')).then(g => { PROPTPL[k] = g.scene; })));
+}
+function propInst(slot, k) {
+  const key = slot + ':' + k;
+  if (!PROPINST[key]) {
+    const o = SkeletonUtils.clone(PROPTPL[k]);
+    o.traverse(m => { if (m.isMesh) { m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); m.frustumCulled = false; } });
+    propGroup.add(o); PROPINST[key] = o;
+  }
+  return PROPINST[key];
+}
+function placeProps(list) {
+  if (!scene) return;
+  if (!propGroup.parent) { scene.add(propGroup); scene.add(standIn); }
+  propGroup.visible = true;
+  for (const key in PROPINST) PROPINST[key].visible = false;
+  list.forEach((d, i) => {
+    if (!PROPTPL[d.k]) return;
+    const o = propInst(i, d.k);
+    o.visible = true;
+    o.position.set(-d.pos[0], d.pos[1], d.pos[2]); o.rotation.set(0, -(d.yaw || 0), 0);
+    const s = d.scale == null ? [1, 1, 1] : Array.isArray(d.scale) ? d.scale : [d.scale, d.scale, d.scale];
+    o.scale.set(s[0], s[1], s[2]);
+    o.updateMatrixWorld(true);
+    o.traverse(m => {
+      if (!m.isMesh) return;
+      const mm = m.material;
+      if (mm.name === 'screen') { mm.color.set(d.screen || '#0b1d1b'); mm.emissive.set(d.screen || '#000000'); mm.emissiveIntensity = d.glow == null ? .6 : d.glow; }
+      else if (mm.name === 'fabric' && d.tint) mm.color.set(d.tint);
+      else if (mm.name === 'sofa' && d.tint) mm.color.set(d.tint);
+      else if (mm.name === 'cushion' && d.tint) mm.color.set(d.tint).lerp(new THREE.Color(1, 1, 1), .22);
+    });
+  });
 }
 
 function info(id) { const p = people[id]; return p && p.ready ? { height: p.height, foot: p.foot, clips: Object.keys(p.actions), dur: p.dur } : null; }
@@ -455,4 +496,4 @@ function bone(id, name) {      // world position of a bone (for tests and for pr
   if (!o) return null;
   const v = new THREE.Vector3(); o.getWorldPosition(v); return [v.x, v.y, v.z];
 }
-window.Avatar3D = { init, configure, make, load, dispose, dress, pose, render, info, has, failed, bone, hold, THREE_REVISION: THREE.REVISION };
+window.Avatar3D = { init, configure, loadProps, make, load, dispose, dress, pose, render, info, has, failed, bone, hold, THREE_REVISION: THREE.REVISION };

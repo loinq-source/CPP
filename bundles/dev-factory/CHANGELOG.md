@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Office furniture is real 3D now (tools/avatars/furniture.py -> web/static/models/f-*.glb): desk with drawers, monitor, keyboard, mouse and mug, office chair, plants, water cooler, sofa, low table, stools. A seated person is drawn in the same picture as the desk and chair, so they hide each other correctly. The old drawn furniture stays only as a fallback while the models load.
+- Every round armchair and the corner sofa seat two people.
+- Polo shirt rebuilt from the body with a collar; tiered skirt instead of the ruffled one; tops tucked deeper under skirts.
+
 ## 1.0.0
 
 - One 3D people system. The old drawn (2D, painted) characters and the twelve per-member GLB files are gone: there are only two base 3D bodies, Male and Female (choose with the two buttons in the Agent studio). Clothes (tops, jackets, dresses, trousers, skirts, socks, tights, shoes, hats, hair, beards, glasses, scarf, tie, belt) are separate 3D pieces for each body, skinned to the same skeleton with the same morph keys, so they follow every body slider and every move. Each Agent keeps its own look in `.chat/agents.json`; the base models and other Agents never change. Old saved looks keep working (old piece names are mapped to the nearest 3D piece).
