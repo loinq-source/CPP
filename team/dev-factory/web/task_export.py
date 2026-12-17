@@ -172,6 +172,8 @@ def build(agent_id: str, agent_name: str, events: list[dict], messages: list[dic
                 "The Agent's reasoning is not logged: there are no analysis steps unless the Agent wrote them in the chat.",
                 "Messages between colleagues are listed when a chat line or a message tool call involves this Agent; the text of a direct message to a colleague is not logged (content is null).",
                 "Fields that are null or empty were not collected. status, cause of an error, how it was handled and its result are not recorded by the system.",
+                "MCP use is read from tool names (mcp__<server>__<tool>): the server, the tool and how often; what was sent to the MCP server and what came back is not logged. Who holds which MCP is the state when the file is made.",
+                "Coordination is read from message and dispatch tool calls (who sent to whom, when), from the chat and from the dispatcher's records; the text of a direct message to a colleague is not logged.",
                 "files.written are Write calls: the log does not say whether the file was new or overwritten.",
                 "Passwords, tokens and keys found in a text are replaced by [masked].",
                 f"Tasks are kept in the task memory file for {RETENTION_DAYS} days after the Agent's last activity in them, then deleted (see kept_until).",
@@ -253,3 +255,80 @@ def only(doc: dict, ids: set[str]) -> dict:
     doc["tasks"] = [x for x in doc["tasks"] if x["task_id"] in ids]
     doc["export_info"]["total_tasks"] = len(doc["tasks"])
     return doc
+
+
+# ---------------------------------------------------------------- the team's view of a task: who worked on it, which MCP servers they used, how they handed work to each other
+def _mcp_parts(tool: str):
+    m = re.fullmatch(r"mcp__([^_].*?)__(.+)", tool or "")
+    return (m.group(1), m.group(2)) if m and m.group(1) != "chat" else None      # the chat tool is how the team talks, not an outside MCP server
+
+
+def team_tasks(store: dict, names: dict[str, str], dispatch_log: list[dict] | None = None, mcp_log: list[dict] | None = None, grants: list[dict] | None = None) -> list[dict]:
+    """One record per team task (a request of the Boss that at least one Agent worked on), newest first. Everything is taken from what was saved for the Agents
+    (their tasks: steps, tools, files, messages) and from the dispatch and MCP logs; nothing is added or concluded here."""
+    by_tid: dict[str, dict[str, dict]] = {}
+    for aid, slot in (store.get("agents") or {}).items():
+        for tid, tk in (slot.get("tasks") or {}).items():
+            by_tid.setdefault(tid, {})[aid] = tk
+    order = sorted(by_tid, key=lambda k: int(k.split("_")[-1]) if k.split("_")[-1].isdigit() else 0)
+    starts = [int(k.split("_")[-1]) if k.split("_")[-1].isdigit() else 0 for k in order]
+    out = []
+    for i, tid in enumerate(order):
+        members = by_tid[tid]
+        lo, hi = starts[i], (starts[i + 1] if i + 1 < len(starts) else float("inf"))
+        agents_out, mcp, handoffs, msgs, files = [], {}, [], [], {}
+        req = next((m.get("original_request") for m in members.values() if m.get("original_request")), None)
+        for aid, tk in members.items():
+            steps = tk.get("execution_process") or []
+            tools: dict[str, int] = {}
+            for s in steps:
+                tools[s.get("tool") or ""] = tools.get(s.get("tool") or "", 0) + 1
+                mp = _mcp_parts(s.get("tool") or "")
+                if mp:
+                    srv = mcp.setdefault(mp[0], {"server": mp[0], "calls": 0, "tools": {}, "by_agent": {}})
+                    srv["calls"] += 1
+                    srv["tools"][mp[1]] = srv["tools"].get(mp[1], 0) + 1
+                    srv["by_agent"][aid] = srv["by_agent"].get(aid, 0) + 1
+                if s.get("peer") and s.get("tool") in PEER_TOOLS:
+                    handoffs.append({"timestamp": s.get("timestamp"), "from": aid, "to": s.get("peer"), "tool": s.get("tool")})
+            for c in tk.get("communications") or []:
+                if c.get("direction") == "sent" and c.get("content"):
+                    msgs.append({"timestamp": c.get("timestamp"), "from": aid, "to": c.get("with"), "content": c.get("content")})
+            for kind, lst in (tk.get("files") or {}).items():
+                for f in lst:
+                    files.setdefault(f["name"], {}).setdefault(aid, set()).add(kind)
+            stamps = [s["timestamp"] for s in steps if s.get("timestamp")]
+            agents_out.append({"agent_id": aid, "agent_name": names.get(aid, aid), "task_id": tk["task_id"], "actions": len(steps), "tools_used": tools,
+                               "first_action_at": min(stamps) if stamps else None, "last_action_at": max(stamps) if stamps else None})
+        agents_out.sort(key=lambda a: a["first_action_at"] or "")
+        disp = [{"timestamp": _iso_ms(e.get("t")), **{k: v for k, v in e.items() if k != "t"}} for e in (dispatch_log or []) if lo <= (e.get("t") or 0) < hi]
+        access = [{"timestamp": _iso_ms((e.get("t") or 0) * 1000), **{k: v for k, v in e.items() if k != "t"}} for e in (mcp_log or []) if lo <= (e.get("t") or 0) * 1000 < hi]
+        started = min((m["time"]["started_at"] for m in members.values() if (m.get("time") or {}).get("started_at")), default=None)
+        last = max((m["time"]["completed_at"] for m in members.values() if (m.get("time") or {}).get("completed_at")), default=None)
+        sm, lm = _ms_of_iso(started), _ms_of_iso(last)
+        out.append({
+            "team_task_id": tid, "original_request": req, "task_name": (req or "")[:80] or None,
+            "time": {"started_at": started, "completed_at": last, "duration_seconds": int(round(((lm or 0) - (sm or 0)) / 1000.0)) if sm and lm else None},
+            "participants": agents_out,
+            "workflow": {"order_of_work": [{"agent_id": a["agent_id"], "agent_name": a["agent_name"], "first_action_at": a["first_action_at"], "last_action_at": a["last_action_at"]} for a in agents_out],
+                         "note": "Agents in the order they first acted on this task, taken from the tool log."},
+            "mcp": {"servers_used": sorted(mcp.values(), key=lambda s: -s["calls"]),
+                    "access_events": access,
+                    "granted_at_export": [{"agent": g.get("agent"), "server": g.get("server"), "status": g.get("status"), "by": g.get("by"), "since": _iso_ms((g.get("t") or 0) * 1000)}
+                                          for g in (grants or []) if g.get("status") in ("approved", "connected")],
+                    "note": "servers_used: MCP tool calls found in the Agents' tool log (the chat tool is not counted). granted_at_export: who holds which MCP when the file is made, not when the task ran."},
+            "coordination": {"handoffs": sorted(handoffs, key=lambda h: h["timestamp"] or ""), "messages": sorted(msgs, key=lambda m: m["timestamp"] or ""), "dispatch_records": disp,
+                             "note": "handoffs: messages and dispatches between Agents seen in the tool log (their text is not logged); messages: what Agents said in the chat; dispatch_records: the dispatcher's model and capability records inside this task's time window."},
+            "shared_resources": {"files_touched_by_several_agents": [{"name": n, "agents": {a: sorted(k) for a, k in who.items()}} for n, who in sorted(files.items()) if len(who) > 1],
+                                 "note": "files (base names) that more than one Agent read, changed or wrote in this task."},
+            "agent_tasks": [members[a["agent_id"]] for a in agents_out],
+            "kept_until": max((m.get("kept_until") for m in members.values() if m.get("kept_until")), default=None),
+        })
+    out.reverse()
+    return out
+
+
+def team_summary(tt: dict) -> dict:
+    return {"task_id": tt["team_task_id"], "task_name": tt["task_name"], "started_at": tt["time"]["started_at"], "completed_at": tt["time"]["completed_at"], "kept_until": tt["kept_until"],
+            "people": [a["agent_name"] for a in tt["participants"]], "steps": sum(a["actions"] for a in tt["participants"]), "mcp": len(tt["mcp"]["servers_used"]),
+            "handoffs": len(tt["coordination"]["handoffs"])}

@@ -119,6 +119,27 @@ class TaskMemory(unittest.TestCase):
             st = task_export.sync(Path(d), self.NAMES, [], [], self.now())
             self.assertEqual(st["agents"]["backend-engineer"]["tasks"], {})
 
+    def test_team_task_collects_mcp_handoffs_and_shared_files(self):
+        names = {"lead": "Minh", "backend-engineer": "Khoa", "frontend-engineer": "Linh"}
+        msgs = [{"t": T0, "from": "user", "text": "Build it"}, {"t": T0 + 30000, "from": "member", "who": "frontend-engineer", "to": "backend-engineer", "text": "API ready?"}]
+        events = [ev(5, "Agent", agent="", peer="frontend-engineer"), ev(10, "mcp__blender__export", agent="frontend-engineer"), ev(12, "mcp__chat__say", agent="frontend-engineer"),
+                  ev(15, "Read", agent="frontend-engineer", target="a.glb"), ev(40, "Read", agent="backend-engineer", target="a.glb"), ev(45, "SendMessage", agent="backend-engineer", peer="frontend-engineer")]
+        with tempfile.TemporaryDirectory() as d:
+            st = task_export.sync(Path(d), names, events, msgs, self.now())
+        grants = [{"agent": "frontend-engineer", "server": "blender", "status": "connected", "by": "user", "t": int(T0 / 1000)}]
+        (tt,) = task_export.team_tasks(st, names, [{"t": T0 + 3000, "event": "model", "agent": "frontend-engineer", "tier": "sonnet"}], [], grants)
+        self.assertEqual([s["server"] for s in tt["mcp"]["servers_used"]], ["blender"])      # the chat tool is not an outside MCP server
+        self.assertEqual(tt["mcp"]["servers_used"][0]["calls"], 1)
+        self.assertEqual([h["to"] for h in tt["coordination"]["handoffs"]], ["frontend-engineer", "frontend-engineer"])
+        self.assertEqual(tt["coordination"]["messages"][0]["content"], "API ready?")
+        self.assertEqual(tt["coordination"]["dispatch_records"][0]["tier"], "sonnet")
+        self.assertEqual(tt["shared_resources"]["files_touched_by_several_agents"][0]["name"], "a.glb")
+        self.assertEqual([a["agent_id"] for a in tt["participants"]], ["lead", "frontend-engineer", "backend-engineer"])
+        self.assertEqual(len(tt["agent_tasks"]), 3)
+        flat = json.dumps(tt).lower()
+        for banned in ("score", "rating", "ranking", "benchmark", "strength", "weakness", "recommend"):
+            self.assertNotIn(banned, flat)
+
     def test_old_log_lines_do_not_come_back(self):
         with tempfile.TemporaryDirectory() as d:
             msgs = [{"t": T0, "from": "user", "text": "Old"}]

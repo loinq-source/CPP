@@ -31,6 +31,7 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -182,6 +183,24 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
         cd = chat_dir or chat.box()
         return task_export.sync(cd, names, events, chat.history(cd), lock=chat.locked)
 
+    def team_view(store, names) -> list[dict]:
+        cd = chat_dir or chat.box()
+        def jl(name):
+            out = []
+            f = cd / name
+            if f.is_file():
+                for line in f.read_text(encoding="utf-8", errors="replace").splitlines()[-5000:]:
+                    try:
+                        out.append(json.loads(line))
+                    except ValueError:
+                        continue
+            return out
+        try:
+            grants = json.loads((cd / "mcp-grants.json").read_text(encoding="utf-8")).get("grants") or []
+        except (OSError, ValueError):
+            grants = []
+        return task_export.team_tasks(store, names, jl("dispatch.log.jsonl"), jl("mcp-grants.log.jsonl"), grants)
+
     def task_memory_loop():
         while True:
             try:
@@ -308,7 +327,9 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 names = {k: nm(v) for k, v in cast.items()}
                 store = sync_tasks(names)
                 rows = []
-                for k in (cast if aid == "all" else [aid]):
+                if aid == "all":      # the team's tasks: one row per request of the Boss that Agents worked on
+                    return self._json({"team": True, "tasks": [task_export.team_summary(x) for x in team_view(store, names)]})
+                for k in [aid]:
                     mine = []
                     for tk in ((store.get("agents") or {}).get(k) or {}).get("tasks", {}).values():
                         mine.append({"agent_id": k, "agent_name": names[k], "task_id": tk["task_id"], "task_name": tk.get("task_name"), "started_at": tk["time"]["started_at"],
@@ -336,13 +357,16 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                         a_, _, t_ = x.rpartition(":")
                         pick.add(((a_ or aid), t_))
                 keep = (lambda k, d: d) if pick is None else (lambda k, d: task_export.only(d, {t for (a_, t) in pick if a_ == k}))
-                if aid == "all":      # the whole team: one file, one record per Agent, each exactly as the single export
-                    docs = [keep(k, task_export.from_store(store, k, names[k])) for k in cast]
+                if aid == "all":      # the whole team: one record per team task (who took part, MCP used, hand-offs, shared files), each with the Agents' own tasks inside
+                    tts = team_view(store, names)
                     if pick is not None:
-                        docs = [d for d in docs if d["tasks"]]
-                    doc = {"export_info": {"scope": "team", "team_id": roster_state(chat_dir).get("team_id"), "exported_at": docs[0]["export_info"]["exported_at"] if docs else None,
-                                           "total_agents": len(docs), "total_tasks": sum(d["export_info"]["total_tasks"] for d in docs), "format_version": task_export.FORMAT_VERSION,
-                                           "note": "One record per Agent, in the same format as a single-Agent export. Activity only: no scores, ratings or opinions."}, "agents": docs}
+                        want = {t for (a_, t) in pick}
+                        tts = [x for x in tts if x["team_task_id"] in want]
+                    doc = {"export_info": {"scope": "team", "team_id": roster_state(chat_dir).get("team_id"), "exported_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+                                           "total_tasks": len(tts), "format_version": task_export.FORMAT_VERSION,
+                                           "note": "One record per team task. Activity only: no scores, ratings, opinions or advice. What the system does not log is left empty; see data_notes.",
+                                           "data_notes": task_export.build("lead", "", [], [], None)["export_info"]["data_notes"]},
+                           "team_tasks": tts}
                     aid = "team"
                 else:
                     doc = keep(aid, task_export.from_store(store, aid, names[aid]))
