@@ -1496,6 +1496,8 @@ let mcp = null, mcpErr = "", mcpLang = "";
 const roleName = id => { const r = ROLES.find(x => x.id === id); return r ? (r.n[lang] || id) : id; };
 async function loadMcp(){ try { const r = await fetch("/api/mcp", {headers: {"X-Token": tok}}); if (!r.ok){ mcp = null; mcpErr = L.mcp_fail + " (HTTP " + r.status + ")"; } else { mcp = await r.json(); mcpErr = ""; } }
   catch (e){ mcp = null; mcpErr = L.mcp_down; } drawMcp(); }
+setInterval(async () => { if (!$("mcpd").classList.contains("open") || document.activeElement && document.activeElement.tagName === "INPUT") return;      // after Restart team the badge turns to "ready" by itself (redrawn only when something changed)
+  try { const r = await fetch("/api/mcp", {headers: {"X-Token": tok}}); if (!r.ok) return; const j = await r.json(); if (JSON.stringify(j) !== JSON.stringify(mcp)){ mcp = j; mcpErr = ""; drawMcp(); } } catch (e) {} }, 3000);
 async function actMcp(body){ const r = await fetch("/api/mcp", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify(body)});
   if (r.ok){ mcp = await r.json(); mcpErr = ""; } else mcpErr = L.mcp_err; drawMcp(); }
 function drawMcp(){
