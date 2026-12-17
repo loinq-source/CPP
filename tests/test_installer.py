@@ -724,13 +724,10 @@ class TestWindowsSupport(Base):
 
     def test_workspace_and_installer_folder_are_found_without_typing_paths(self):
         from manager import cli
-        seq = iter(["", "0"])
-        with mock.patch("builtins.input", lambda p="": next(seq)):
-            ws = cli.choose_workspace(self.home)               # Enter = recommended default in the user's home
+        with mock.patch("builtins.input", side_effect=AssertionError("the workspace is never asked")):
+            ws = cli.choose_workspace(self.home)               # no question: the default folder in the user's home
         self.assertEqual(Path(ws), self.home / "DevFactory")
         self.assertTrue(Path(ws).is_dir())
-        with mock.patch("builtins.input", lambda p="": "0"):
-            self.assertIsNone(cli.choose_workspace(self.home))
         (self.home / "Downloads" / "pkg" / "bundles" / "dev-factory").mkdir(parents=True)
         (self.home / "Downloads" / "pkg" / "bundle.lock.json").write_text("{}", encoding="utf-8")
         found = cli.find_setup_packages(self.home)
