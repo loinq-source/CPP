@@ -24,7 +24,14 @@ def mat(name, rough=.7, metal=0.0, emit=None):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (*COL.get(name, (.5, .5, .5)), 1)
+    if name == "screen":      # a (white) texture slot, so the exporter keeps the UVs: the page puts the picture of the monitor there
+        img = bpy.data.images.new("screen", 4, 4)
+        img.pixels = [1.0] * 64
+        tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        m.node_tree.links.new(tex.outputs["Color"], b.inputs["Base Color"])
+    if name != "screen":
+        b.inputs["Base Color"].default_value = (*COL.get(name, (.5, .5, .5)), 1)
     b.inputs["Roughness"].default_value = rough
     b.inputs["Metallic"].default_value = metal
     if emit:
@@ -67,6 +74,14 @@ class Piece:
         o = bpy.context.active_object
         o.scale = size
         bpy.ops.object.transform_apply(scale=True)
+        if m == "screen":      # the picture on the monitor: the whole texture on the face that looks at the sitter (seen from -Z, the sitter's right is -X)
+            uv = o.data.uv_layers.active or o.data.uv_layers.new(name="UVMap")
+            for poly in o.data.polygons:
+                for li in poly.loop_indices:
+                    c = o.data.vertices[o.data.loops[li].vertex_index].co
+                    d = c - Vector(loc)      # the vertices are in world space already (transform_apply bakes location and rotation)
+                    up = (math.cos(rot[0]), math.sin(rot[0]))
+                    uv.data[li].uv = ((size[0] / 2 - d.x) / size[0], (d.y * up[0] + d.z * up[1]) / size[1] + .5)
         return self._fin(o, m, bevel)
 
     def cyl(self, r, h, loc, m, seg=24, bevel=0.0, rot=(0, 0, 0)):      # loc is the bottom centre

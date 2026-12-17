@@ -271,7 +271,23 @@ function placeProps(list) {
     o.traverse(m => {
       if (!m.isMesh) return;
       const mm = m.material;
-      if (mm.name === 'screen') { mm.color.set(d.screen || '#0b1d1b'); mm.emissive.set(d.screen || '#000000'); mm.emissiveIntensity = d.glow == null ? .6 : d.glow; }
+      if (mm.name === 'screen') {
+        if (d.code != null && d.code >= 0) {      // a working monitor shows lines of code that scroll
+          if (!mm.userData.cv) { const cv = document.createElement('canvas'); cv.width = 160; cv.height = 90; mm.userData.cv = cv; mm.userData.tex = new THREE.CanvasTexture(cv); mm.userData.tex.colorSpace = THREE.SRGBColorSpace; mm.userData.tex.flipY = false; }
+          if (mm.userData.code !== d.code) {
+            mm.userData.code = d.code;
+            const x = mm.userData.cv.getContext('2d'); x.fillStyle = '#0d1f26'; x.fillRect(0, 0, 160, 90);
+            const pal = ['#7ee787', '#79c0ff', '#f2cc60', '#d2a8ff'];
+            for (let r = 0; r < 9; r++) {
+              let n = Math.sin((r + d.code * 3) * 12.9898) * 43758.5453; n -= Math.floor(n);
+              const ind = ((r + d.code) % 3) * 10, wd = 30 + n * 90 - ind * .5;
+              x.fillStyle = pal[(r + d.code) % 4]; x.fillRect(8 + ind, 6 + r * 9, Math.max(14, wd), 4);
+            }
+            mm.userData.tex.needsUpdate = true;
+          }
+          mm.map = mm.userData.tex; mm.emissiveMap = mm.userData.tex; mm.color.set('#ffffff'); mm.emissive.set('#ffffff'); mm.emissiveIntensity = .7; mm.needsUpdate = true;
+        } else { if (mm.map) { mm.map = null; mm.emissiveMap = null; mm.needsUpdate = true; } mm.color.set(d.screen || '#0b1d1b'); mm.emissive.set(d.screen || '#000000'); mm.emissiveIntensity = d.glow == null ? .6 : d.glow; }
+      }
       else if (mm.name === 'fabric' && d.tint) mm.color.set(d.tint);
       else if (mm.name === 'sofa' && d.tint) mm.color.set(d.tint);
       else if (mm.name === 'cushion' && d.tint) mm.color.set(d.tint).lerp(new THREE.Color(1, 1, 1), .22);
