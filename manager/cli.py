@@ -278,46 +278,11 @@ def pick_folder(title: str, initial: str | None = None) -> str | None:
         return None
 
 
-WS = {
-    "vi": {"title": "Chọn nơi team làm việc (team chỉ chạm vào thư mục này):",
-           "public": "Public (chọn team được cài trong .claude)", "local": "Local (chọn team ngoài .claude, mở cửa sổ chọn thư mục)",
-           "cancel": "Hủy", "new": "   (khuyên dùng, tự tạo nếu chưa có)", "dlg": "Chọn thư mục làm việc của DEV Team (trong thư mục home của bạn)",
-           "none": "Chưa chọn thư mục (cửa sổ bị hủy hoặc không có giao diện).", "bad": "Lựa chọn không hợp lệ."},
-    "en": {"title": "Choose where the team works (it only touches this folder):",
-           "public": "Public (the team installed in .claude)", "local": "Local (a team outside .claude, pick the folder in a window)",
-           "cancel": "Cancel", "new": "   (recommended, created if missing)", "dlg": "Choose the DEV Team workspace folder (inside your home folder)",
-           "none": "No folder chosen (window cancelled or unavailable).", "bad": "Invalid choice."},
-    "ja": {"title": "チームの作業場所を選んでください（このフォルダだけを操作します）:",
-           "public": "Public（.claude にインストールされたチームを選ぶ）", "local": "Local（.claude の外のチームを選ぶ・ウィンドウでフォルダを選択）",
-           "cancel": "キャンセル", "new": "   （推奨・なければ作成）", "dlg": "DEV Team の作業フォルダを選択（ホームフォルダ内）",
-           "none": "フォルダが選ばれませんでした（キャンセル、またはウィンドウを開けません）。", "bad": "無効な選択です。"},
-}
-
-
-def choose_workspace(home: Path) -> str | None:
-    """[1] Public = the default workspace in the user's home (the team installed from .claude); [2] Local = a folder picked in a window."""
-    default = home / "DevFactory"
-    w = WS[_loc(home)]
-    print(w["title"])
-    print(f"  [1] {w['public']}")
-    print(f"  [2] {w['local']}\n  [0] {w['cancel']}")
-    while True:
-        c = input("> ").strip() or "1"
-        if c == "0":
-            return None
-        if c == "1":
-            ws = default
-        elif c == "2":
-            got = pick_folder(w["dlg"])
-            if not got:
-                print(w["none"])
-                continue
-            ws = Path(got)
-        else:
-            print(w["bad"])
-            continue
-        ws.mkdir(parents=True, exist_ok=True)
-        return str(ws)
+def choose_workspace(home: Path) -> str:
+    """The team always works in the default workspace in the user's home (the team installed from .claude): nothing to choose. `--workspace` still overrides it."""
+    ws = home / "DevFactory"
+    ws.mkdir(parents=True, exist_ok=True)
+    return str(ws)
 
 
 def find_setup_packages(home: Path, paths=None) -> list[Path]:

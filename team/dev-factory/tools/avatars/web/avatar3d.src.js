@@ -2,6 +2,7 @@
    placed in the page's own scene by the same camera. Bundled by tools/avatars/web/build.sh into web/static/vendor/avatar3d.js (three.js: MIT). */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const FACE_BLINK = ['eyeBlinkLeft', 'eyeBlinkRight'];
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -32,10 +33,9 @@ function init() {
 function prepMaterial(m, name) {
   m.side = m.side === THREE.DoubleSide ? THREE.DoubleSide : THREE.FrontSide;
   if (m.map) m.map.anisotropy = 4;
-  if (/body/i.test(m.name)) { m.roughness = .62; m.metalness = 0; }
-  if (/eyelash|eyebrow/i.test(m.name)) { m.transparent = true; m.depthWrite = false; m.alphaTest = .02; }
-  if (/hair|bob|short\d|long\d|ponytail|afro|braid/i.test(m.name) && m.alphaTest > 0) { m.transparent = false; }
-  if (/high-poly|^human\.eyes?$|eyeball/i.test(m.name) && !/brow|lash/i.test(m.name)) { m.roughness = .5; m.metalness = 0; }
+  if (/^skin$/i.test(m.name)) { m.roughness = .62; m.metalness = 0; }
+  if (/eyelash|eyebrow|lashes|brows/i.test(m.name)) { m.transparent = true; m.depthWrite = false; m.alphaTest = .02; }
+  if (/^eyes$|high-poly|eyeball/i.test(m.name)) { m.roughness = .5; m.metalness = 0; }
   m.needsUpdate = true;
 }
 
@@ -55,57 +55,97 @@ function dropCornea(geo) {
   geo.setIndex(keep);
 }
 
-function load(id, url) {
+const DOLLS = {};           // gender -> Promise of the parsed base GLB (parsed once, cloned for every person)
+const PIECES = {};          // file -> Promise of a parsed piece of the wardrobe
+let CFG = { url: f => '/models/' + f, manifest: null };
+function configure(c) { CFG = Object.assign(CFG, c); }
+const loadGltf = url => new Promise((ok, no) => new GLTFLoader().load(url, ok, undefined, no));
+function baseGltf(gender) {
+  if (!DOLLS[gender]) {
+    const f = CFG.manifest && CFG.manifest.base && CFG.manifest.base[gender];
+    if (!f) return Promise.reject(new Error('no base model for ' + gender));
+    DOLLS[gender] = loadGltf(CFG.url(f)).then(g => { g.scene.traverse(o => { if (o.isMesh && /^eyes$/.test(o.name)) dropCornea(o.geometry); }); return g; });
+    DOLLS[gender].catch(() => { delete DOLLS[gender]; });
+  }
+  return DOLLS[gender];
+}
+function pieceGltf(file) {
+  if (!PIECES[file]) { PIECES[file] = loadGltf(CFG.url(file)); PIECES[file].catch(() => { delete PIECES[file]; }); }
+  return PIECES[file];
+}
+
+/* one person = one of the two base models (male, female) cloned with its own skeleton, materials and morph influences. The clothes, hair and accessories are
+   separate skinned meshes bound to that skeleton (see dress). */
+function make(id, gender) {
   if (!init()) return Promise.reject(new Error('WebGL unavailable'));
-  if (people[id]) return people[id].promise;
-  const p = { id, ready: false, failed: false };
-  p.promise = new Promise((resolve, reject) => {
-    new GLTFLoader().load(url, gltf => {
-      const root = new THREE.Group();
-      const model = gltf.scene;
-      root.add(model);
-      model.traverse(o => {
-        if (o.isMesh || o.isSkinnedMesh) {
-          o.frustumCulled = false;
-          (Array.isArray(o.material) ? o.material : [o.material]).forEach(prepMaterial);
-          if (/high-poly/i.test((o.material && o.material.name) || '')) dropCornea(o.geometry);
-        }
-      });
-      const box = new THREE.Box3().setFromObject(model);
-      p.height = Math.max(1, box.max.y - box.min.y);
-      p.foot = box.min.y;
-      p.root = root;
-      p.mixer = new THREE.AnimationMixer(model);
-      p.actions = {};
-      p.dur = {};
-      for (const clip of gltf.animations) {
-        const a = p.mixer.clipAction(clip);
-        a.play(); a.paused = true; a.enabled = true; a.setEffectiveWeight(0);
-        p.actions[clip.name] = a; p.dur[clip.name] = clip.duration;
+  const cur = people[id];
+  if (cur && cur.gender === gender) return cur.promise;
+  if (cur) dispose(id);
+  const p = { id, gender, ready: false, failed: false, worn: {}, lookKey: '' };
+  p.promise = baseGltf(gender).then(gltf => {
+    const root = new THREE.Group();
+    const model = SkeletonUtils.clone(gltf.scene);
+    root.add(model);
+    p.model = model;
+    p.parts = {};
+    model.traverse(o => {
+      if (o.isMesh || o.isSkinnedMesh) {
+        o.frustumCulled = false;
+        o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone();
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(prepMaterial);
+        p.parts[o.name] = o;
       }
-      // upper-body and lower-body versions of two clips, so a person can carry a folder in both hands while the legs walk
-      const ARMS = /(clavicle|shoulder|upperarm|lowerarm|wrist|finger|metacarpal|hand)/i;
-      const derive = (src, name, keep) => { const c = gltf.animations.find(x => x.name === src); if (!c) return;
-        const d = new THREE.AnimationClip(name, c.duration, c.tracks.filter(t => keep(ARMS.test(t.name.split('.')[0])))); const a = p.mixer.clipAction(d);
-        a.play(); a.paused = true; a.enabled = true; a.setEffectiveWeight(0); p.actions[name] = a; p.dur[name] = d.duration; };
-      derive('walk', 'walk_legs', arm => !arm);
-      derive('carry', 'carry_arms', arm => arm);
-      p.morph = [];
-      model.traverse(o => { if (o.morphTargetDictionary && o.morphTargetInfluences) p.morph.push(o); });
-      p.w = {};            // smoothed clip weights
-      p.t = {};            // clip clocks
-      p.face = {};         // smoothed face values
-      p.blink = { next: 1 + Math.random() * 3, t: -1 };
-      p.ready = true;
-      root.visible = false;
-      scene.add(root);
-      resolve(p);
-    }, undefined, err => { delete people[id]; reject(err); });
-  });
+    });
+    const body = p.parts.body;
+    p.body = body;
+    body.geometry = body.geometry.clone();
+    p.idx0 = body.geometry.index.array.slice();
+    p.skeleton = body.skeleton;
+    p.boneIndex = {};
+    p.skeleton.bones.forEach((b, i) => { p.boneIndex[b.name] = i; });
+    p.headBone = p.skeleton.bones.find(b => b.name === 'head');
+    const box = new THREE.Box3().setFromObject(model);
+    p.height = Math.max(1, box.max.y - box.min.y);
+    p.foot = box.min.y;
+    p.root = root;
+    p.mixer = new THREE.AnimationMixer(model);
+    p.actions = {};
+    p.dur = {};
+    for (const clip of gltf.animations) {
+      const a = p.mixer.clipAction(clip);
+      a.play(); a.paused = true; a.enabled = true; a.setEffectiveWeight(0);
+      p.actions[clip.name] = a; p.dur[clip.name] = clip.duration;
+    }
+    // upper-body and lower-body versions of two clips, so a person can carry a folder in both hands while the legs walk
+    const ARMS = /(clavicle|shoulder|upperarm|lowerarm|wrist|finger|metacarpal|hand)/i;
+    const derive = (src, name, keep) => { const c = gltf.animations.find(x => x.name === src); if (!c) return;
+      const d = new THREE.AnimationClip(name, c.duration, c.tracks.filter(t => keep(ARMS.test(t.name.split('.')[0])))); const a = p.mixer.clipAction(d);
+      a.play(); a.paused = true; a.enabled = true; a.setEffectiveWeight(0); p.actions[name] = a; p.dur[name] = d.duration; };
+    derive('walk', 'walk_legs', arm => !arm);
+    derive('carry', 'carry_arms', arm => arm);
+    p.morph = [];
+    model.traverse(o => { if (o.morphTargetDictionary && o.morphTargetInfluences) p.morph.push(o); });
+    // how far the feet drop when the legs get longer (the model is lifted by that much so the feet stay on the floor)
+    const bg = body.geometry, pos = bg.attributes.position, li = body.morphTargetDictionary && body.morphTargetDictionary.legs;
+    let m0 = 1e9, m1 = 1e9;
+    if (li !== undefined) { const d = bg.morphAttributes.position[li]; for (let i = 0; i < pos.count; i++) { m0 = Math.min(m0, pos.getY(i)); m1 = Math.min(m1, pos.getY(i) + d.getY(i)); } }
+    p.legLift = m1 < 1e8 ? m0 - m1 : 0;
+    p.w = {}; p.t = {}; p.face = {};
+    p.blink = { next: 1 + Math.random() * 3, t: -1 };
+    p.ready = true;
+    root.visible = false;
+    scene.add(root);
+    return p;
+  }, err => { delete people[id]; throw err; });
   people[id] = p;
   return p.promise;
 }
-
+function dispose(id) {
+  const p = people[id]; if (!p) return;
+  if (p.root) { scene.remove(p.root); p.root.traverse(o => { if (o.isMesh) { o.geometry && !o.geometry.userData.shared && 0; } }); }
+  delete people[id]; delete PROPS[id];
+}
+function load(id, gender) { return make(id, gender); }
 function setMorph(p, name, v) {
   for (const m of p.morph) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = v; }
 }
@@ -136,6 +176,7 @@ function pose(id, st) {
     a.setEffectiveWeight(w);
   }
   p.mixer.update(0);
+  if (p.headBone && p.headS) p.headBone.scale.setScalar(p.headS);
   // face: blink on a random clock, mouth while talking, a soft smile
   const f = st.face || {};
   p.blink.next -= dt;
@@ -182,9 +223,9 @@ function render(id, view) {
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   p.root.visible = true;
-  p.root.position.set(-view.pos[0], view.pos[1], view.pos[2]);
+  p.root.position.set(-view.pos[0], view.pos[1] + (p.lift || 0) * view.scale, view.pos[2]);
   p.root.rotation.set(0, -view.yaw, 0);
-  p.root.scale.set(view.scale * (p.build || 1), view.scale, view.scale * (p.build || 1));
+  p.root.scale.setScalar(view.scale);
   p.root.updateMatrixWorld(true);
   updateProps(p); p.root.updateMatrixWorld(true);
   const L = view.light || [-.4, .85, .45];
@@ -246,27 +287,144 @@ function updateProps(p) {
   g.visible = true;
 }
 
-/* the Agent studio's changes that a ready-made model can take: skin and hair colour (a tint over the photographed textures) and build (wider or
-   slimmer). opts: {skin: '#rrggbb'|null, hair: '#rrggbb'|null, build: 1.0}. The hair style and the clothes stay those of the model. */
-const SKIN_REF = new THREE.Color('#c99a78');
-function look(id, opts) {
-  const p = people[id]; if (!p || !p.ready) return;
-  const key = JSON.stringify(opts || {});
-  if (p.lookKey === key) return;
+/* ---- the wardrobe: pieces are separate skinned meshes bound to the person's own skeleton, tinted with the colour the user picked ---- */
+const lin = hex => new THREE.Color(hex);               // THREE converts the sRGB hex to linear
+const clampC = (c, k) => { c.r = Math.min(k, c.r); c.g = Math.min(k, c.g); c.b = Math.min(k, c.b); return c; };
+
+function weightOf(v, lo, hi) { v = +v; if (!isFinite(v)) return 0; return v >= 1 ? (v - 1) / (hi - 1) : -(1 - v) / (1 - lo); }
+
+/* morph influences from the studio's slider values: {shoulders: 1.05, ..., build: 1.2} (1.0 = the base model) */
+function morphWeights(sl) {
+  const out = {}, S = (CFG.manifest && CFG.manifest.sliders) || {};
+  for (const k in S) { const [key, lo, hi, gain] = S[k]; out[key] = clamp(weightOf(sl[k] == null ? 1 : sl[k], lo, hi) * gain, -1.5, 1.5); }
+  const b = +(sl.build == null ? 1 : sl.build);
+  out['build+'] = b > 1 ? clamp((b - 1) / .4, 0, 1.3) : 0;
+  out['build-'] = b < 1 ? clamp((1 - b) / .25, 0, 1.3) : 0;
+  return out;
+}
+
+function applyMorphs(p, w) {
+  const set = m => { if (!m.morphTargetDictionary) return; for (const k in w) { const i = m.morphTargetDictionary[k]; if (i !== undefined) m.morphTargetInfluences[i] = w[k]; } };
+  p.root.traverse(o => { if (o.isMesh) set(o); });
+  p.lift = Math.max(0, (w.legs || 0)) * p.legLift + Math.min(0, (w.legs || 0)) * p.legLift;
+}
+
+function setHidden(p, set) {
+  const g = p.body.geometry, src = p.idx0, keep = [], vid = g.attributes._vid;
+  if (!vid) return;
+  const h = i => set.has(Math.round(vid.getX(i)));
+  for (let i = 0; i < src.length; i += 3) { if (!(h(src[i]) && h(src[i + 1]) && h(src[i + 2]))) keep.push(src[i], src[i + 1], src[i + 2]); }
+  g.setIndex(keep);
+}
+
+async function fitPiece(p, slot, def) {      // def: {id, file, hide}
+  const gl = await pieceGltf(def.file);
+  const clone = SkeletonUtils.clone(gl.scene);
+  const meshes = [];
+  clone.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
+  const grp = new THREE.Group();
+  for (const m of meshes) {
+    const g = m.geometry.clone();
+    const names = m.skeleton.bones.map(b => b.name), map = names.map(n => p.boneIndex[n] === undefined ? 0 : p.boneIndex[n]), si = g.attributes.skinIndex;
+    for (let i = 0; i < si.array.length; i++) si.array[i] = map[si.array[i]];
+    m.geometry = g;
+    m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone();
+    m.frustumCulled = false;
+    m.removeFromParent();
+    m.position.copy(p.body.position); m.quaternion.copy(p.body.quaternion); m.scale.copy(p.body.scale);
+    p.body.parent.add(m);
+    m.bind(p.skeleton, p.body.bindMatrix);
+    m.updateMatrixWorld(true);
+    (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => { mt.userData.piece = true; mt.needsUpdate = true; });
+    grp.userData.meshes = (grp.userData.meshes || []).concat([m]);
+  }
+  return grp.userData.meshes || [];
+}
+
+function dropPiece(p, slot) {
+  const w = p.worn[slot]; if (!w) return;
+  for (const m of w.meshes) { m.removeFromParent(); m.geometry.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x.dispose()); }
+  delete p.worn[slot];
+}
+
+function eyeColour(p, hex) {
+  const m = p.parts.eyes; if (!m) return;
+  const mt = Array.isArray(m.material) ? m.material[0] : m.material;
+  if (!mt.map || !mt.map.image) return;
+  if (!p.eyeSrc) {
+    const im = mt.map.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
+    p.eyeSrc = x.getImageData(0, 0, c.width, c.height); p.eyeCv = c; p.eyeCx = x;
+    const t = new THREE.CanvasTexture(c); t.flipY = mt.map.flipY; t.colorSpace = mt.map.colorSpace; t.anisotropy = 4; t.channel = mt.map.channel;
+    mt.map = t; mt.needsUpdate = true; p.eyeTex = t;
+  }
+  const c = new THREE.Color(hex), src = p.eyeSrc, dst = new ImageData(new Uint8ClampedArray(src.data), src.width, src.height), d = dst.data;
+  const tr = c.r * 255, tg = c.g * 255, tb = c.b * 255, tl = Math.max(20, (tr * .3 + tg * .59 + tb * .11));
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+    if (sat > .18 && mx > 30) {                       // the coloured iris (the white of the eye and the dark pupil are not saturated)
+      const l = (r * .3 + g * .59 + b * .11) / 110, k = Math.min(1.7, l);
+      d[i] = Math.min(255, tr * k); d[i + 1] = Math.min(255, tg * k); d[i + 2] = Math.min(255, tb * k);
+    }
+  }
+  p.eyeCx.putImageData(dst, 0, 0); p.eyeTex.needsUpdate = true;
+}
+
+/* look: { skin: '#hex', hair: '#hex', eye: '#hex', lip: '#hex', head: 1.0, sliders: {shoulders: 1.05, ..., build: 1.2},
+           pieces: {slot: {id, colour}} } ; slots: top outer dress bottom socks shoe acc hat hair beard glasses. Returns a promise that settles when the pieces are on. */
+async function dress(id, look) {
+  const p = people[id]; if (!p || !p.ready) return false;
+  const key = JSON.stringify(look || {});
+  if (p.lookKey === key) return true;
   p.lookKey = key;
-  const o = opts || {};
-  p.root.traverse(m => {
-    if (!m.isMesh) return;
-    (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => {
-      if (!mt.userData.base) mt.userData.base = mt.color.clone();
-      const n = mt.name || '';
-      let t = null;
-      if (/body/i.test(n) && o.skin) { const c = new THREE.Color(o.skin); t = new THREE.Color(Math.min(1.6, c.r / SKIN_REF.r), Math.min(1.6, c.g / SKIN_REF.g), Math.min(1.6, c.b / SKIN_REF.b)); }
-      else if (/hair|bob|short\d|long\d|ponytail|afro|braid|eyebrow/i.test(n) && o.hair) { const c = new THREE.Color(o.hair); t = new THREE.Color(Math.min(2.2, c.r * 2.2 + .05), Math.min(2.2, c.g * 2.2 + .05), Math.min(2.2, c.b * 2.2 + .05)); }
-      mt.color.copy(mt.userData.base); if (t) mt.color.multiply(t);
-    });
-  });
-  p.build = Math.max(.8, Math.min(1.3, o.build || 1));
+  const L = look || {}, man = CFG.manifest, G = p.gender;
+  let pieces = Object.assign({}, L.pieces || {});
+  if (pieces.dress && pieces.dress.id) { delete pieces.top; delete pieces.bottom; }
+  // body shape
+  p.sl = L.sliders || {};
+  applyMorphs(p, morphWeights(p.sl));
+  if (p.headBone) p.headS = clamp(L.head || 1, .8, 1.25);
+  // skin
+  const skinM = p.parts.body && (Array.isArray(p.parts.body.material) ? p.parts.body.material[0] : p.parts.body.material);
+  if (skinM && L.skin) {
+    const ref = (man && man.skin_ref && man.skin_ref[G]) || [.6, .4, .3], c = new THREE.Color(L.skin);
+    skinM.color.setRGB(Math.min(1.8, c.r / ref[0]), Math.min(1.8, c.g / ref[1]), Math.min(1.8, c.b / ref[2]));
+  }
+  if (L.eye) eyeColour(p, L.eye);
+  // pieces
+  const jobs = [];
+  for (const slot of Object.keys(p.worn)) if (!pieces[slot] || pieces[slot].id !== p.worn[slot].id) dropPiece(p, slot);
+  for (const slot in pieces) {
+    const pc = pieces[slot], item = man && man.items && man.items[pc.id], file = item && item.files && item.files[G];
+    if (!pc.id || !file) continue;
+    if (!p.worn[slot]) {
+      p.worn[slot] = { id: pc.id, meshes: [], loading: true };
+      jobs.push(fitPiece(p, slot, { id: pc.id, file }).then(ms => { if (!people[id] || people[id] !== p || !p.worn[slot] || p.worn[slot].id !== pc.id) { ms.forEach(m => m.removeFromParent()); return; } p.worn[slot].meshes = ms; p.worn[slot].loading = false; applyMorphs(p, morphWeights(p.sl)); tintPieces(p, L); }, () => { delete p.worn[slot]; }));
+    }
+  }
+  await Promise.all(jobs);
+  if (p.lookKey !== key) return false;            // a newer look arrived meanwhile
+  const hide = new Set();
+  for (const slot in p.worn) { const it = man.items[p.worn[slot].id]; const h = it && it.hide && it.hide[G]; if (h) h.forEach(v => hide.add(v)); }
+  setHidden(p, hide);
+  if (p.parts.underwear) p.parts.underwear.visible = !(p.worn.bottom || p.worn.dress || p.worn.outer);     // the briefs would poke through trousers and skirts
+  tintPieces(p, L);
+  applyMorphs(p, morphWeights(p.sl));
+  return true;
+}
+
+function tintPieces(p, L) {
+  const pieces = L.pieces || {};
+  for (const slot in p.worn) {
+    const w = p.worn[slot], pc = pieces[slot];
+    const hex = slot === 'hair' || slot === 'beard' ? L.hair : pc && pc.colour;
+    if (!hex) continue;
+    const c = new THREE.Color(hex);
+    if (slot !== 'hair' && slot !== 'beard') { c.r = Math.min(1, c.r * 1.12); c.g = Math.min(1, c.g * 1.12); c.b = Math.min(1, c.b * 1.12); }
+    for (const m of w.meshes) (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => mt.color.copy(c));
+  }
+  // brows and lashes follow the hair colour (darkened)
+  if (L.hair) for (const n of ['brows', 'lashes']) { const m = p.parts[n]; if (m) { const c = new THREE.Color(L.hair).multiplyScalar(.7); (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => mt.color.copy(c)); } }
 }
 
 function bone(id, name) {      // world position of a bone (for tests and for props held in a hand)
@@ -276,4 +434,4 @@ function bone(id, name) {      // world position of a bone (for tests and for pr
   if (!o) return null;
   const v = new THREE.Vector3(); o.getWorldPosition(v); return [v.x, v.y, v.z];
 }
-window.Avatar3D = { init, load, pose, render, info, has, failed, bone, hold, look, THREE_REVISION: THREE.REVISION };
+window.Avatar3D = { init, configure, make, load, dispose, dress, pose, render, info, has, failed, bone, hold, THREE_REVISION: THREE.REVISION };

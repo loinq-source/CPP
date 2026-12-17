@@ -241,13 +241,13 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                     return self._deny()
                 folder, _, name = path[1:].partition("/")
                 f = (STATIC / folder / name)
-                ok = re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", name or "") and f.is_file() and f.resolve().parent == (STATIC / folder).resolve() and name.rsplit(".", 1)[-1] in ("js", "glb", "txt")
+                ok = re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", name or "") and f.is_file() and f.resolve().parent == (STATIC / folder).resolve() and name.rsplit(".", 1)[-1] in ("js", "glb", "txt", "json")
                 if not ok:
                     return self._deny(404, "not found")
                 body = f.read_bytes()
                 ext = name.rsplit(".", 1)[-1]
                 self.send_response(200)
-                self.send_header("Content-Type", {"js": "text/javascript; charset=utf-8", "glb": "model/gltf-binary", "txt": "text/plain; charset=utf-8"}[ext])
+                self.send_header("Content-Type", {"js": "text/javascript; charset=utf-8", "glb": "model/gltf-binary", "txt": "text/plain; charset=utf-8", "json": "application/json"}[ext])
                 self.send_header("Cache-Control", "private, max-age=600")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()

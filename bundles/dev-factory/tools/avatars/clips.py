@@ -88,6 +88,10 @@ def apply(R: Rigger, P: Pose):
 
 
 # ---- standing locomotion ----------------------------------------------------------------------------------------------------------------
+STRIDE = 1.02          # metres of floor per walk cycle for a 1.78 m person (the page uses the same number: WALK_STRIDE)
+GAIT = .5             # how far the feet stay from the midline compared with the rest pose (the rest pose stands with the legs apart)
+
+
 def rest_foot(R, sd):
     return R.rest[f"foot.{'L' if sd == 1 else 'R'}"][0].copy()
 
@@ -98,7 +102,7 @@ def walk_pose(R, ph, speed=1.0):
     H = R.H
     P = Pose()
     run = max(0.0, speed - 1.0)
-    cyc = (1.27 / 1.78) * H * (1 + .62 * run)      # distance per cycle (model units): the page moves a person 1.27*sc per cycle and draws it 1.78*sc tall
+    cyc = (STRIDE / 1.78) * H * (1 + .62 * run)      # distance per cycle (model units): the page moves a person STRIDE*sc per cycle and draws it 1.78*sc tall
     ss = .6 - .17 * run                            # stance fraction
     A = cyc * ss / 2
     lift_h = (.075 + .06 * run) * H
@@ -114,22 +118,28 @@ def walk_pose(R, ph, speed=1.0):
             lift = math.sin(math.pi * u) * lift_h
         fw[sd] = fwd
         f = rest_foot(R, sd)
+        f.x *= GAIT
         P.foot[sd] = f + Vector((0, -fwd, lift))
         # heel strike (toe up) while the foot is in front, push-off (toe down) at the back, then a swing that starts where the stance ends
         P.foot_pitch[sd] = (-10 * (p / ss) ** 3) if p < ss else (-10 + 28 * math.sin(math.pi * min(1.0, (p - ss) / (1 - ss))))
-    bob = (.022 + .02 * run) * H
-    # the pelvis must be low enough for the straight-ish legs to reach every foot target (otherwise the IK clamps and the stance foot slides)
-    need = 0.0
+    bob = (.0 + .02 * run) * H
+    # the pelvis sits between the two feet (so neither leg is stretched while the other is folded) and at the height where the stance leg is straight
+    # (a little bent, never buckled): highest in mid-stance, lowest when both feet are on the floor
+    cy = -(fw[1] + fw[-1]) / 2 * .8
+    P.root = Vector((0, cy, 0))
+    need = -1e9
     for sd in (1, -1):
-        hip = R.rest[f"upperleg01.{'L' if sd == 1 else 'R'}"][0]
+        hip = R.rest[f"upperleg01.{'L' if sd == 1 else 'R'}"][0] + Vector((0, cy, 0))
         tgt = P.foot[sd]
-        reach = .975 * (R.thigh + R.shin)
+        reach = .992 * (R.thigh + R.shin)
         dx, dy = tgt.x - hip.x, tgt.y - hip.y
-        need = max(need, math.sqrt(dx * dx + dy * dy + (hip.z - tgt.z) ** 2) - reach)
-    P.root = Vector((.018 * H * math.sin(2 * math.pi * ph + math.pi / 2) * -1, 0, -bob * (.5 + .5 * math.cos(4 * math.pi * (ph - .12))) - .005 * H - max(0.0, need)))
-    P.lean = 3 + 9 * run
-    P.twist = 7 * (fw[1] / A) * (1 + run)
-    P.side = 2.2 * math.sin(2 * math.pi * ph + 1.0)
+        dz2 = reach * reach - dx * dx - dy * dy
+        top = tgt.z + math.sqrt(max(dz2, 0.0))           # the highest the hip can be while this leg reaches its foot
+        need = max(need, hip.z - top)
+    P.root = Vector((.008 * H * math.sin(2 * math.pi * ph), cy, -max(need, -.03 * H)))
+    P.lean = 1.5 + 9 * run
+    P.twist = 5 * (fw[1] / A) * (1 + run)
+    P.side = 1.2 * math.sin(2 * math.pi * ph + 1.0)
     for sd in (1, -1):
         P.arm_swing[sd] = -sd * 0 + (-(fw[sd] / A) * (24 + 22 * run))
         P.arm_open[sd] = 10 - 3 * run
