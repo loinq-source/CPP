@@ -66,6 +66,7 @@ ITEMS = [
     # -- tops
     dict(id="shirt", slot="top", src=("shell", "shirt-long"), names=N("Dress shirt (long sleeve)", "Áo sơ mi dài tay", "ワイシャツ（長袖）"), colours=C_SHIRT),
     dict(id="shirtshort", slot="top", src=("shell", "shirt-short"), names=N("Dress shirt (short sleeve)", "Áo sơ mi ngắn tay", "ワイシャツ（半袖）"), colours=C_SHIRT),
+    dict(id="blouse", slot="top", src=("shell", "shirt-3q"), names=N("Blouse (3/4 sleeve)", "Áo kiểu tay lỡ", "ブラウス（七分袖）"), colours=C_SHIRT),
     dict(id="polo", slot="top", src="namuhekam_male_polo_shirt", names=N("Polo shirt", "Áo polo", "ポロシャツ"), colours=C_TOP),
     # -- jackets (worn over the top)
     dict(id="jacket", slot="outer", src=("shell", "jacket"), names=N("Jacket", "Áo khoác", "ジャケット"), colours=C_OUT),
@@ -73,11 +74,17 @@ ITEMS = [
     # -- dresses and full outfits (they replace the top and the bottom)
     dict(id="suit2", slot="dress", src="male_casualsuit03", names=N("Casual outfit 2", "Bộ đồ thường 2", "カジュアル2"), colours=C_OUT),
     dict(id="suit4", slot="dress", src="male_casualsuit05", names=N("Casual outfit 4", "Bộ đồ thường 4", "カジュアル4"), colours=C_OUT),
+    dict(id="suitf1", slot="dress", src="toigo_female_suit", names=N("Suit with skirt", "Bộ vest nữ 1", "スーツ（レディース1）"), colours=C_OUT),
+    dict(id="suitf2", slot="dress", src="toigo_female_suit_2", names=N("Suit 2", "Bộ vest nữ 2", "スーツ（レディース2）"), colours=C_OUT),
+    dict(id="suitm3", slot="dress", src="toigo_male_suit_3", names=N("Suit 3", "Bộ vest nam 3", "スーツ（メンズ3）"), colours=C_OUT),
+    dict(id="suitm4", slot="dress", src="toigo_male_suit_tie_and_jacket", names=N("Suit with tie", "Bộ vest cà vạt", "ネクタイ付きスーツ"), colours=C_OUT),
+    dict(id="suitbow", slot="dress", src="toigo_suit_with_jacket_and_bowtie", names=N("Suit with bow tie", "Bộ vest nơ", "蝶ネクタイのスーツ"), colours=C_OUT),
     dict(id="blazer", slot="dress", src=dict(male="toigo_male_double-breasted_suit", female="toigo_female_double-breasted_suit"), names=N("Double-breasted suit", "Vest hai hàng khuy", "ダブルスーツ"), colours=C_OUT),
     dict(id="elegant", slot="dress", src=dict(male="male_elegantsuit01", female="female_elegantsuit01"), names=N("Elegant suit", "Bộ vest lịch sự", "エレガントスーツ"), colours=C_OUT),
     dict(id="dinner", slot="dress", src="toigo_suit_with_dinner_jacket", names=N("Dinner suit", "Bộ vest dạ tiệc", "ディナースーツ"), colours=C_OUT),
     # -- bottoms
     dict(id="pants", slot="bottom", src="toigo_wool_pants", names=N("Trousers", "Quần dài", "長ズボン"), colours=C_DARK),
+    dict(id="slacks", slot="bottom", src=("shell", "slacks"), names=N("Slim trousers", "Quần tây ôm", "スリムパンツ"), colours=C_DARK),
     dict(id="skirt", slot="bottom", src="toigo_skirt_with_lace_ruffle", names=N("Ruffle skirt", "Chân váy xếp ly", "フリルスカート"), colours=C_DARK),
     dict(id="longskirt", slot="bottom", src="toigo_long_full_skirt", names=N("Long skirt", "Chân váy dài", "ロングスカート"), colours=C_DARK),
     # -- socks (made from the legs, so they follow them)
@@ -88,6 +95,9 @@ ITEMS = [
     dict(id="loafer", slot="shoe", src="shoes01", names=N("Leather shoes", "Giày da", "革靴"), colours=C_SHOE),
     dict(id="lowtop", slot="shoe", src="shoes06", names=N("Low-top shoes", "Giày vải", "ローカットシューズ"), colours=C_SHOE),
     dict(id="ankleboot", slot="shoe", src=dict(male="toigo_ankle_boots_male", female="toigo_ankle_boots_female"), names=N("Ankle boots", "Bốt cổ chân", "アンクルブーツ"), colours=C_SHOE),
+    dict(id="oxford", slot="shoe", src="shoes02", names=N("Oxford shoes", "Giày tây", "オックスフォード"), colours=C_SHOE),
+    dict(id="flats2", slot="shoe", src="toigo_flats", names=N("Flats", "Giày bệt", "フラットシューズ"), colours=C_SHOE),
+    dict(id="bowflat", slot="shoe", src="toigo_ballet_flats_with_bows", names=N("Flats with bow", "Giày bệt nơ", "リボン付きフラット"), colours=C_SHOE),
     dict(id="flat", slot="shoe", src="toigo_ballet_flats", names=N("Ballet flats", "Giày búp bê", "バレエシューズ"), colours=C_SHOE),
     # -- accessories (made from the body) and headwear
     dict(id="scarf", slot="acc", src=("shell", "scarf"), names=N("Scarf", "Khăn quàng", "スカーフ"), colours=C_ACC),
@@ -127,7 +137,7 @@ LEGACY = {
                    midi="skirt", tiered="skirt", harem="pants", longskirt="longskirt", long="pants"),
     "socks": dict(ankle="ankle", crew="crew", knee="crew", tights="tights"),
     "shoe": dict(sneaker="loafer", hightop="lowtop", loafer="loafer", oxford="loafer", boot="ankleboot", ankleboot="ankleboot", heel="ankleboot", flat="flat", sandal="flat", flip="flat", slipper="flat",
-                 trainer="lowtop", runner="lowtop", tallboot="ankleboot", overknee="ankleboot"),
+                 trainer="lowtop", runner="lowtop", tallboot="ankleboot", overknee="ankleboot", stiletto="ankleboot"),
     "acc": dict(scarf="scarf", tie="tie", belt="belt"),
     "hair_style": dict(short="short1", buzz="buzz", side="short2", pixie="short3", bob="bob2", long="long", wavy="long", pony="pony", twin="pony", bun="pony", braid="braid", curly="afro", afro="afro",
                        mohawk="buzz", bald="none", crew="short4", quiff="short1", undercut="short2", slick="short4", manbun="pony", longm="bob", lob="bob", bangs="long", highpony="pony", halfup="long",

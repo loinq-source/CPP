@@ -20,8 +20,8 @@ def main():
                 d = json.load(open(f))
                 for k in ("files", "hide"):
                     merged[k].update(d.get(k, {}))
-                for k in ("skin_ref", "base", "height"):
-                    if k in d:
+                for k in ("skin_ref", "base", "height", "base_hide"):
+                    if k in d and (k != "base_hide" or suffix == "-base"):      # only the full base build knows the whole bra
                         merged[k] = d[k]
         parts[g] = merged
     items = {}
@@ -30,13 +30,15 @@ def main():
         if not files:
             continue
         e = {"slot": it["slot"], "names": it["names"], "files": files}
+        if isinstance(it["src"], tuple):
+            e["shell"] = 1
         if it.get("colours"):
             e["colours"] = it["colours"]
         hide = {g: parts[g]["hide"][it["id"]] for g in parts if it["id"] in parts[g]["hide"]}
         if hide:
             e["hide"] = hide
         items[it["id"]] = e
-    m = {"version": 1, "base": {g: parts[g].get("base") for g in parts}, "skin_ref": {g: parts[g].get("skin_ref") for g in parts}, "height": {g: parts[g].get("height") for g in parts},
+    m = {"version": 1, "base": {g: parts[g].get("base") for g in parts}, "skin_ref": {g: parts[g].get("skin_ref") for g in parts}, "height": {g: parts[g].get("height") for g in parts}, "base_hide": {g: parts[g].get("base_hide", []) for g in parts},
          "sliders": {k: list(v) for k, v in W.SLIDERS.items()}, "slots": W.SLOT_NAMES, "order": [it["id"] for it in W.ITEMS if it["id"] in items], "items": items, "legacy": W.LEGACY}
     json.dump(m, open(os.path.join(OUT, "wardrobe.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     print("wardrobe.json:", len(items), "pieces")

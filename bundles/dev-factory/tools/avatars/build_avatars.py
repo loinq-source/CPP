@@ -117,7 +117,8 @@ def build(gender):
             near = lambda v: tree.find(base.matrix_world @ base.data.vertices[v].co)[2] < .03
             hide = sorted({int(remap[v]) for v in b.delete if v < len(remap) and remap[v] >= 0 and near(v)})
             if not hide and item["slot"] in ("top", "outer", "bottom", "dress", "socks", "shoe"):      # no list in the .mhclo: hide the skin the cloth lies on
-                near2 = lambda v: tree.find(base.matrix_world @ base.data.vertices[v].co)[2] < .012
+                lim = .03 if item["slot"] in ("top", "outer", "dress") else .012
+                near2 = lambda v: tree.find(base.matrix_world @ base.data.vertices[v].co)[2] < lim
                 hide = sorted({int(remap[v]) for v in range(len(remap)) if remap[v] >= 0 and near2(v)})
             if hide:
                 state["hide"][item["id"]] = hide

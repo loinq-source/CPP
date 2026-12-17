@@ -95,6 +95,31 @@ def region(ctx, name, vert_ok, offset, material, extra=None):
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bm.normal_update()
     layers = list(bm.verts.layers.shape.values())
+    # the chest of a shirt is smooth: smooth the bust (no nipples, no rib bumps) before the cloth is pushed off the skin
+    band = [v for v in bm.verts if ctx.neck - .36 < v.co.z < ctx.neck - .045 and abs(v.co.x) < .17 and v.co.y < ctx.y.mean()]
+    if band and bm.verts and name != "underwear":
+        orig = {v.index: v.co.copy() for v in band}
+        for _ in range(220):
+            new = {}
+            for v in band:
+                nb = [e.other_vert(v).co for e in v.link_edges]
+                if nb:
+                    new[v.index] = v.co.lerp(sum(nb, Vector()) / len(nb), .5)
+            for v in band:
+                if v.index in new:
+                    v.co = new[v.index]
+        # then press the chest towards a straight line (height -> depth), strongest in the middle of the band: a clean shirt front without a bust dome
+        zs = np.array([v.co.z for v in band]); ys = np.array([v.co.y for v in band])
+        p1, p0 = np.polyfit(zs, ys, 1)
+        lo, hi = ctx.neck - .36, ctx.neck - .045
+        for v in band:
+            w = max(0.0, min(1.0, (.17 - abs(v.co.x)) / .04, (v.co.z - lo) / .04, (hi - v.co.z) / .04)) * .85
+            v.co.y = v.co.y + (p0 + p1 * v.co.z - v.co.y) * w
+        for v in band:
+            d = v.co - orig[v.index]
+            for l in layers:
+                v[l] += d
+        bm.normal_update()
     for v in bm.verts:
         d = v.normal * (offset(v) if callable(offset) else offset)
         v.co += d
@@ -116,6 +141,13 @@ def box_verts(bm, layers, dl, p0, p1, bone="head"):
 def export(obj, arm, out, item_id, gender, state, alpha=False, slot=None):
     fn = f"w-{item_id}-{gender[0]}.glb"
     path = os.path.join(out, fn)
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    try:
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()     # the body's own normals (nipples, ribs) must not shade the cloth
+    except RuntimeError:
+        pass
     for p in obj.data.polygons:
         p.use_smooth = True
     obj.hide_set(False); obj.hide_viewport = False; obj.hide_render = False
@@ -138,15 +170,9 @@ def make_base_shells(base, arm, gender, out, state, only, wanted):
     # ---- underwear: part of the base model (always worn)
     gray = mat("underwear", (.82, .84, .88))
     brief = region(c, "underwear", ((c.z > c.hip - .085) & (c.z < c.hip + .08) & arm_free) , .0035, gray)
-    if gender == "female":
-        bra = region(c, "bra", (torso & (c.z > c.chest - .02) & (c.z < c.chest + .08)), .0035, gray)
-        for o in (brief, bra):
-            o.select_set(False)
-        bpy.ops.object.select_all(action="DESELECT")
-        brief.select_set(True); bra.select_set(True)
-        bpy.context.view_layer.objects.active = brief
-        bpy.ops.object.join()
-        brief.name = brief.data.name = "underwear"
+    if gender == "female":      # the bra is its own part: it stays on under every top, the briefs only under nothing
+        bra = region(c, "bra", (torso & (c.z > c.neck - .28) & (c.z < c.neck - .115)), .0035, gray)
+        state["base_hide"] = list(bra["covers"])      # the skin under the bra is never drawn (no nipples can show through a thin top)
     # ---- the other pieces (exported one by one, not part of the base file)
     if only not in (None, "shells"):
         return
@@ -174,9 +200,20 @@ def _outervest(c, iid):      # a waistcoat: straight armholes, straight hem
     return region(c, iid, ok, .032, mat(iid)), False
 
 
+def arm_t(c):
+    """position of every vertex along the arm: (t_upper, t_lower), 0 at the start bone, 1 at the end bone; the arm is mirrored so one side's bones serve both"""
+    u, l, w = c.b["upperarm01.L"], c.b["lowerarm01.L"], c.b["wrist.L"]
+    P = np.stack([np.abs(c.x), c.y, c.z], axis=1)
+    du = np.array((l - u)[:]); dl = np.array((w - l)[:])
+    tu = (P - np.array(u[:])) @ du / (du @ du)
+    tl = (P - np.array(l[:])) @ dl / (dl @ dl)
+    return tu, tl
+
+
 def _jacket(c, iid):
     torso = (c.w["arm"] < .5) & (c.w["head"] < .5) & (c.z > c.hip - .03) & (c.z < c.neck - .02)
-    sleeves = (c.w["arm"] >= .5) & (c.z > c.b["wrist.L"].z + .07) & (np.abs(c.x) < c.b["wrist.L"].x + .02)      # a cuff above the wrist: never over the hand
+    tu, tl = arm_t(c)
+    sleeves = (c.w["arm"] >= .5) & ((tu <= 1) | (tl < .8))      # a cuff above the wrist, a clean ring, never over the hand
     return region(c, iid, torso | sleeves, .03, mat(iid)), False
 
 
@@ -190,13 +227,13 @@ def _leggings(c, iid):
 def _sock(top_fn):
     def f(c, iid):
         top = top_fn(c)
-        ok = (c.w["leg"] >= .35) & (c.z < top)
+        ok = (c.w["leg"] >= .35) & (c.z < top) & (c.z > c.ankle + .03)
         return region(c, iid, ok, .009, mat(iid)), False
     return f
 
 
 def _tights(c, iid):
-    ok = (c.w["arm"] < .5) & (c.w["head"] < .5) & (c.z > -1) & (c.z < c.hip + .06) & ((c.w["leg"] >= .35) | (c.z > c.hip - .09))
+    ok = (c.w["arm"] < .5) & (c.w["head"] < .5) & (c.z > c.ankle + .03) & (c.z < c.hip + .06) & ((c.w["leg"] >= .35) | (c.z > c.hip - .09))
     return region(c, iid, ok, .003, mat(iid)), False
 
 
@@ -316,22 +353,32 @@ def _glasses(kind):
     return f
 
 
-def _shirt(long_sleeve):
+def _slacks(c, iid):      # straight trousers cut from the legs: a little looser than leggings, down to the ankle
+    ok = (c.w["leg"] >= .5) & (c.z > c.ankle + .02) | ((c.w["arm"] < .5) & (c.w["head"] < .5) & (c.z > c.hip - .08) & (c.z < c.hip + .075) & (c.w["leg"] < .5))
+    ok &= (c.z < c.hip + .075) & (c.w["arm"] < .5) & (c.z > c.ankle + .02)
+    return region(c, iid, ok, .014, mat(iid)), False
+
+
+def _shirt(long_sleeve, three_q=False):
     def f(c, iid):
         wr = c.b["wrist.L"]
         torso = (c.w["arm"] < .5) & (c.w["head"] < .6) & (c.z > c.hip - .01) & (c.z < c.neck + .03)
-        if long_sleeve:
-            sl = (c.w["arm"] >= .5) & (c.z > wr.z + .02) & (np.abs(c.x) < wr.x + .02)
+        tu, tl = arm_t(c)
+        if three_q:
+            sl = (c.w["arm"] >= .5) & ((tu <= 1) | (tl < .45))
+        elif long_sleeve:
+            sl = (c.w["arm"] >= .5) & ((tu <= 1) | (tl < .9))
         else:
-            sl = (c.w["arm"] >= .5) & (np.abs(c.x) < c.b["lowerarm01.L"].x - .05)
+            sl = (c.w["arm"] >= .5) & (tu < .62)
         nk = c.neck
-        off = lambda v: .017 if v.co.z > nk - .005 else .009      # a stiff collar band stands off the neck
+        ch = c.chest
+        off = lambda v: .017 if v.co.z > nk - .005 else (.016 if (nk - .36 < v.co.z < nk - .045 and abs(v.co.x) < .17) else .009)      # a stiff collar band stands off the neck; the chest hangs loose
         return region(c, iid, torso | sl, off, mat(iid)), False
     return f
 
 
 SHELLS = {
-    "shirt-long": _shirt(True), "shirt-short": _shirt(False),
+    "shirt-long": _shirt(True), "shirt-3q": _shirt(True, True), "slacks": _slacks, "shirt-short": _shirt(False),
     "vest": _vest, "outervest": _outervest, "jacket": _jacket, "leggings": _leggings,
     "sock-ankle": _sock(lambda c: c.ankle + .06), "sock-crew": _sock(lambda c: c.ankle + .2), "sock-knee": _sock(lambda c: c.knee + .02),
     "tights": _tights, "scarf": _scarf, "tie": _tie, "belt": _belt, "buzz": _buzz,

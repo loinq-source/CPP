@@ -327,6 +327,7 @@ async function fitPiece(p, slot, def) {      // def: {id, file, hide}
     const g = m.geometry.clone();
     const names = m.skeleton.bones.map(b => b.name), map = names.map(n => p.boneIndex[n] === undefined ? 0 : p.boneIndex[n]), si = g.attributes.skinIndex;
     for (let i = 0; i < si.array.length; i++) si.array[i] = map[si.array[i]];
+    if (def.smooth) g.computeVertexNormals();      // cloth cut from the body: its normals come from the cloth, not from the skin it was copied from
     m.geometry = g;
     m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone();
     m.frustumCulled = false;
@@ -399,15 +400,17 @@ async function dress(id, look) {
     if (!pc.id || !file) continue;
     if (!p.worn[slot]) {
       p.worn[slot] = { id: pc.id, meshes: [], loading: true };
-      jobs.push(fitPiece(p, slot, { id: pc.id, file }).then(ms => { if (!people[id] || people[id] !== p || !p.worn[slot] || p.worn[slot].id !== pc.id) { ms.forEach(m => m.removeFromParent()); return; } p.worn[slot].meshes = ms; p.worn[slot].loading = false; applyMorphs(p, morphWeights(p.sl)); tintPieces(p, L); }, () => { delete p.worn[slot]; }));
+      jobs.push(fitPiece(p, slot, { id: pc.id, file, smooth: !!(item && item.shell) }).then(ms => { if (!people[id] || people[id] !== p || !p.worn[slot] || p.worn[slot].id !== pc.id) { ms.forEach(m => m.removeFromParent()); return; } p.worn[slot].meshes = ms; p.worn[slot].loading = false; applyMorphs(p, morphWeights(p.sl)); tintPieces(p, L); }, () => { delete p.worn[slot]; }));
     }
   }
   await Promise.all(jobs);
   if (p.lookKey !== key) return false;            // a newer look arrived meanwhile
-  const hide = new Set();
+  const hide = new Set((man.base_hide && man.base_hide[G]) || []);
   for (const slot in p.worn) { const it = man.items[p.worn[slot].id]; const h = it && it.hide && it.hide[G]; if (h) h.forEach(v => hide.add(v)); }
   setHidden(p, hide);
-  if (p.parts.underwear) p.parts.underwear.visible = !(p.worn.bottom || p.worn.dress || p.worn.outer);     // the briefs would poke through trousers and skirts
+  if (p.parts.underwear) p.parts.underwear.visible = !(p.worn.bottom || p.worn.dress);     // the briefs would poke through trousers and skirts; the bra stays under every top
+  const so = p.worn.socks, bo = p.worn.bottom;      // socks under long trousers would only poke through them
+  if (so) { const under = (so.id === 'ankle' || so.id === 'crew') && bo && (bo.id === 'pants' || bo.id === 'slacks'); for (const m of so.meshes) m.visible = !under; }
   tintPieces(p, L);
   applyMorphs(p, morphWeights(p.sl));
   return true;
