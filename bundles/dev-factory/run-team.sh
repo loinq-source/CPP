@@ -305,6 +305,7 @@ fi
 rc=0
 while :; do
   write_mcp_config
+  cp .chat/mcp.json .chat/mcp.loaded.json 2>/dev/null || true      # what this start of Claude Code loads: the page shows a server as ready only when it is in here
   claude --permission-mode default --settings .claude/team.settings.json \
     --strict-mcp-config --mcp-config .chat/mcp.json \
     --append-system-prompt "You are the lead of the DEV Factory team described in CLAUDE.md. Always speak ${SPEAK}; write files in English." \

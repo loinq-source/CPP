@@ -166,7 +166,7 @@ def memory_summary() -> dict:
 
 def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | None = None):
     chat_dir = chat_dir or chat.box()
-    started = set(config.mcp_servers(chat_dir))     # what this session's Claude Code loaded at its start (a new connection needs a restart)
+    started0 = set(config.mcp_servers(chat_dir))     # what Claude Code loaded when this page started: the fallback when run-team.sh wrote no mcp.loaded.json
 
     def sync_tasks(names=None) -> dict:
         """Read the tool log and the chat, merge into <chat dir>/task-memory.json (tasks live 30 days after their last activity)."""
@@ -212,7 +212,7 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
     threading.Thread(target=task_memory_loop, daemon=True).start()
 
     def mcp_state() -> dict:
-        return {"servers": mcp_broker.ui_state(chat_dir, started, config.load(chat_dir)["mcp_off"], config.ROOT)}
+        return {"servers": mcp_broker.ui_state(chat_dir, config.loaded_servers(chat_dir, started0), config.load(chat_dir)["mcp_off"], config.ROOT)}
 
     def mcp_apply(req: dict) -> dict:
         action, server = req.get("action"), req.get("server")

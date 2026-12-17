@@ -60,6 +60,16 @@ def mcp_servers(chat_dir: Path) -> list[str]:
     return names or ["chat"]
 
 
+def loaded_servers(chat_dir: Path, fallback=None) -> set[str]:
+    """Servers the Lead's Claude Code session LOADED at its latest start: run-team.sh copies mcp.json to mcp.loaded.json each time it starts Claude Code (also after
+    the page's Restart team). The page's server keeps running across those restarts, so this is read again at every request."""
+    try:
+        d = json.loads((chat_dir / "mcp.loaded.json").read_text(encoding="utf-8"))
+        return {k for k in (d.get("mcpServers") or {}) if isinstance(k, str)} | {"chat"}
+    except (OSError, ValueError, AttributeError):
+        return set(fallback or ())
+
+
 def load(chat_dir: Path) -> dict:
     try:
         d = json.loads((chat_dir / "config.json").read_text(encoding="utf-8"))

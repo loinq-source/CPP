@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- MCP "ready" on the page now follows the Lead's latest start: run-team.sh copies the MCP config to .chat/mcp.loaded.json at every start of Claude Code and the page reads it at each request. Before, the page remembered what was loaded when it started, so after Restart team a connected server still showed as waiting for a restart.
 - run-team.sh writes the Lead's MCP config again before every start of Claude Code (also after the page's Restart team), so a server connected on the page is loaded by the new session.
 - Restart team: the confirmation is a dialog in the page (the browser's confirm() is silently blocked in embedded browsers, so the button did nothing there) and the answer, with the reason when it fails, stays on screen instead of vanishing with the closed menu.
 - A task always has a request of the Boss behind it: activity with no request is not saved, and stored tasks without one are removed at the next refresh.
