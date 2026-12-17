@@ -81,11 +81,10 @@ ITEMS = [
     dict(id="suitbow", slot="dress", src="toigo_suit_with_jacket_and_bowtie", names=N("Suit with bow tie", "Bộ vest nơ", "蝶ネクタイのスーツ"), colours=C_OUT),
     dict(id="blazer", slot="dress", src=dict(male="toigo_male_double-breasted_suit", female="toigo_female_double-breasted_suit"), names=N("Double-breasted suit", "Vest hai hàng khuy", "ダブルスーツ"), colours=C_OUT),
     dict(id="elegant", slot="dress", src=dict(male="male_elegantsuit01", female="female_elegantsuit01"), names=N("Elegant suit", "Bộ vest lịch sự", "エレガントスーツ"), colours=C_OUT),
-    dict(id="dinner", slot="dress", src="toigo_suit_with_dinner_jacket", names=N("Dinner suit", "Bộ vest dạ tiệc", "ディナースーツ"), colours=C_OUT),
     # -- bottoms
     dict(id="pants", slot="bottom", src="toigo_wool_pants", names=N("Trousers", "Quần dài", "長ズボン"), colours=C_DARK),
     dict(id="slacks", slot="bottom", src=("shell", "slacks"), names=N("Slim trousers", "Quần tây ôm", "スリムパンツ"), colours=C_DARK),
-    dict(id="skirt", slot="bottom", src="toigo_skirt_with_lace_ruffle", names=N("Ruffle skirt", "Chân váy xếp ly", "フリルスカート"), colours=C_DARK),
+    dict(id="skirt", slot="bottom", src="toigo_tiered_skirt", names=N("Tiered skirt", "Chân váy xếp tầng", "ティアードスカート"), colours=C_DARK),
     dict(id="longskirt", slot="bottom", src="toigo_long_full_skirt", names=N("Long skirt", "Chân váy dài", "ロングスカート"), colours=C_DARK),
     # -- socks (made from the legs, so they follow them)
     dict(id="ankle", slot="socks", src=("shell", "sock-ankle"), names=N("Ankle socks", "Tất cổ ngắn", "アンクルソックス"), colours=C_SOCK),
@@ -132,7 +131,7 @@ LEGACY = {
                 turtle="shirt", hoodie="shirt", sweat="shirt", suit="shirt", bodice="shirt", vest="shirt"),
     "outer": dict(cardigan="jacket", vest="shortvest", denim="jacket", blazer="jacket", bomber="jacket", coat="jacket", jacket="jacket", shortvest="shortvest"),
     "dress": dict(sundress="none", bodycon="none", aline="none", maxi="none", pinafore="none", shift="none", halter="none", midi="none", fluted="none", fullskirt="none", cutout="none", strapless="none",
-                  kimono="none", flapper="none", suit1="suit2", suit3="suit4", worksuit="none", fcasual="none", fcasual2="none", sport="none"),
+                  kimono="none", flapper="none", suit1="suit2", dinner="suit2", suit3="suit4", worksuit="none", fcasual="none", fcasual2="none", sport="none"),
     "bottom": dict(jeans="pants", slim="pants", chinos="pants", cargo="pants", wide="pants", jogger="pants", leggings="pants", shorts="pants", bermuda="pants", capri="pants", mini="skirt", miniskirt="skirt",
                    midi="skirt", tiered="skirt", harem="pants", longskirt="longskirt", long="pants"),
     "socks": dict(ankle="ankle", crew="crew", knee="crew", tights="tights"),

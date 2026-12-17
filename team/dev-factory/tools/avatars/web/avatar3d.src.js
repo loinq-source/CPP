@@ -426,7 +426,7 @@ function trimTop(p, man) {      // a top ends inside the trousers or the skirt: 
     if (!g.userData.idx0) g.userData.idx0 = g.index.array.slice();
     const src = g.userData.idx0;
     if (!wy) { if (g.index.array.length !== src.length) g.setIndex(new THREE.BufferAttribute(src.slice(), 1)); continue; }
-    const pos = g.attributes.position, cut = wy - .035, keep = [];
+    const pos = g.attributes.position, cut = wy - .07, keep = [];
     for (let i = 0; i < src.length; i += 3) {
       if (Math.max(pos.getY(src[i]), pos.getY(src[i + 1]), pos.getY(src[i + 2])) >= cut) keep.push(src[i], src[i + 1], src[i + 2]);
     }
