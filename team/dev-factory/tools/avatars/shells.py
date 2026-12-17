@@ -169,12 +169,13 @@ def _vest(c, iid):
     return region(c, iid, c.w["leg"] < .5, 0, None) if False else (region(c, iid, (c.w["arm"] < .5) & (c.w["leg"] < .5) & (c.w["head"] < .5) & (c.z > c.hip - .02) & (c.z < c.neck - .01), .008, mat(iid)), False)
 
 
-def _outervest(c, iid):
-    return region(c, iid, (c.w["arm"] < .5) & (c.w["leg"] < .5) & (c.w["head"] < .5) & (c.z > c.hip - .04) & (c.z < c.neck - .025), .032, mat(iid)), False
+def _outervest(c, iid):      # a waistcoat: straight armholes, straight hem
+    ok = (c.w["arm"] < .5) & (c.w["head"] < .5) & (c.z > c.hip - .03) & (c.z < c.neck - .025) & ((np.abs(c.x) < c.b["upperarm01.L"].x - .035) | (c.z < c.chest + .02))
+    return region(c, iid, ok, .032, mat(iid)), False
 
 
 def _jacket(c, iid):
-    torso = (c.w["arm"] < .5) & (c.w["leg"] < .5) & (c.w["head"] < .5) & (c.z > c.hip - .04) & (c.z < c.neck - .02)
+    torso = (c.w["arm"] < .5) & (c.w["head"] < .5) & (c.z > c.hip - .03) & (c.z < c.neck - .02)
     sleeves = (c.w["arm"] >= .5) & (c.z > c.b["wrist.L"].z + .07) & (np.abs(c.x) < c.b["wrist.L"].x + .02)      # a cuff above the wrist: never over the hand
     return region(c, iid, torso | sleeves, .03, mat(iid)), False
 
