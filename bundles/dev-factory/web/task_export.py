@@ -76,6 +76,11 @@ def is_work(task: dict) -> bool:
     return any(not TALK_TOOLS.match(str(s.get("tool") or "")) for s in task.get("execution_process") or [] if s.get("type") == "action")
 
 
+def has_request(task: dict) -> bool:
+    """A task belongs to a request of the Boss. Activity with no request behind it (before the first message of the Boss, or left over) is not a task."""
+    return bool(str(task.get("original_request") or "").strip())
+
+
 def event_agent(e: dict) -> str:
     """Whose tool call it is: the teammate's role id, or the Lead (the main session has no agent type)."""
     return (str(e.get("agent_type") or "").strip()) or "lead"
@@ -160,7 +165,7 @@ def build(agent_id: str, agent_name: str, events: list[dict], messages: list[dic
             "kept_until": keep_until,
         })
     cutoff = now.timestamp() * 1000 - RETENTION_DAYS * 86400 * 1000
-    tasks = [x for x in tasks if is_work(x) and (_ms_of_iso(x["time"]["completed_at"]) or 0) >= cutoff]
+    tasks = [x for x in tasks if is_work(x) and has_request(x) and (_ms_of_iso(x["time"]["completed_at"]) or 0) >= cutoff]
     return {
         "export_info": {
             "agent_id": agent_id, "agent_name": agent_name, "exported_at": now.astimezone().isoformat(timespec="seconds"),
@@ -219,7 +224,7 @@ def sync(chat_dir: Path, cast: dict[str, str], events: list[dict], messages: lis
                 if old is None or _size(tk) >= _size(old):
                     slot["tasks"][tk["task_id"]] = tk
         for aid in list(agents):
-            agents[aid]["tasks"] = {k: v for k, v in agents[aid]["tasks"].items() if is_work(v) and (_ms_of_iso((v.get("time") or {}).get("completed_at")) or 0) >= cutoff}
+            agents[aid]["tasks"] = {k: v for k, v in agents[aid]["tasks"].items() if is_work(v) and has_request(v) and (_ms_of_iso((v.get("time") or {}).get("completed_at")) or 0) >= cutoff}
             if aid not in cast and not agents[aid]["tasks"]:
                 del agents[aid]
         store.update({"format_version": FORMAT_VERSION, "retention_days": RETENTION_DAYS, "updated_at": now.astimezone().isoformat(timespec="seconds")})

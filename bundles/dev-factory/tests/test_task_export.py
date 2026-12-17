@@ -62,10 +62,11 @@ class TaskExport(unittest.TestCase):
         for k in keys:
             self.assertFalse(any(b in k for b in BANNED), k)
 
-    def test_activity_before_any_request(self):
+    def test_activity_without_a_request_is_not_a_task(self):
         d = self.build([ev(5, "Read", target="a.py")], [])
-        self.assertEqual(d["tasks"][0]["original_request"], None)
-        self.assertTrue(d["tasks"][0]["task_id"].startswith("task_"))
+        self.assertEqual(d["tasks"], [])
+        d = self.build([ev(5, "Read", target="a.py"), ev(70, "Read", target="b.py")], [{"t": T0 + 60000, "from": "user", "text": "Go"}])
+        self.assertEqual([x["original_request"] for x in d["tasks"]], ["Go"])      # the work before the first request is left out
 
 
 class TaskMemory(unittest.TestCase):
@@ -139,6 +140,13 @@ class TaskMemory(unittest.TestCase):
         flat = json.dumps(tt).lower()
         for banned in ("score", "rating", "ranking", "benchmark", "strength", "weakness", "recommend"):
             self.assertNotIn(banned, flat)
+
+    def test_stored_tasks_without_a_request_are_removed(self):
+        with tempfile.TemporaryDirectory() as d:
+            tk = {"task_id": "task_1", "original_request": None, "time": {"completed_at": self.now().isoformat()}, "execution_process": [{"type": "action", "tool": "Read"}], "communications": []}
+            (Path(d) / "task-memory.json").write_text(json.dumps({"agents": {"backend-engineer": {"agent_name": "Khoa", "tasks": {"task_1": tk}}}}), encoding="utf-8")
+            st = task_export.sync(Path(d), self.NAMES, [], [], self.now())
+            self.assertEqual(st["agents"]["backend-engineer"]["tasks"], {})
 
     def test_old_log_lines_do_not_come_back(self):
         with tempfile.TemporaryDirectory() as d:

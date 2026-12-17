@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- A task always has a request of the Boss behind it: activity with no request is not saved, and stored tasks without one are removed at the next refresh.
 - Team export is now per team task (one request of the Boss): who took part and in what order, the MCP servers and tools used, hand-offs and messages between Agents, the dispatcher's records, files several Agents touched, and each Agent's own task inside. All taken from the logs; nothing is rated or concluded.
 - Small talk is not a task: a window of the chat is saved as a task only when the Agent used a work tool in it (not just the chat tool or messages to colleagues). Stored tasks that are talk only are removed.
 - Task memory: every Agent's tasks are saved in one file, `<chat dir>/task-memory.json` (the workspace, never the team release), refreshed every minute and on each export. A task is deleted 30 days after the Agent's last activity in it; the chat or the tool log being cleared does not remove it earlier. The Agent card and the menu export from this file (activity only, no scores or opinions).
