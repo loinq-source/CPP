@@ -91,6 +91,10 @@ def materialize_team(rdir: Path, ws: Path, ent_files: dict) -> Path:
         target = tmp / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, target)
+        try:
+            shutil.copymode(src, target)      # run-team.sh and the scripts keep their executable bit
+        except OSError:
+            pass
     tmp.rename(dst)
     return dst
 
