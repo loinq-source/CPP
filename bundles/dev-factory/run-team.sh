@@ -300,13 +300,19 @@ else
 fi
 
 # Interactive Claude Code only (native agent teams do not work with -p / the SDK). No bypass flags, ever.
+# Permission mode of the Lead's session: auto (Claude Code decides the routine questions itself; the deny rules, the guard hooks and the questions it still asks stay in force).
+# AGENT_TEAM_PERMISSION_MODE=default asks about everything in the terminal and on the page. Only these modes are accepted; a bypass mode never is.
+case "${AGENT_TEAM_PERMISSION_MODE:-auto}" in
+  auto|default|acceptEdits|plan) PERM_MODE="${AGENT_TEAM_PERMISSION_MODE:-auto}" ;;
+  *) PERM_MODE=auto ;;
+esac
 # The terminal opens Claude Code and it starts the lead by itself: the first prompt is the /run-team skill.
 [ "${#args[@]}" -gt 0 ] || args=("/run-team")
 rc=0
 while :; do
   write_mcp_config
   cp .chat/mcp.json .chat/mcp.loaded.json 2>/dev/null || true      # what this start of Claude Code loads: the page shows a server as ready only when it is in here
-  claude --permission-mode default --settings .claude/team.settings.json \
+  claude --permission-mode "$PERM_MODE" --settings .claude/team.settings.json \
     --strict-mcp-config --mcp-config .chat/mcp.json \
     --append-system-prompt "You are the lead of the DEV Factory team described in CLAUDE.md. Always speak ${SPEAK}; write files in English." \
     "${args[@]}" || rc=$?

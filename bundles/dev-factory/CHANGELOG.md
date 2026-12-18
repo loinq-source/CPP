@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- run-team.sh starts the Lead's Claude Code in permission mode `auto` (was `default`). Deny rules and guard hooks still apply; the questions Claude Code still asks also appear on the chat page. `AGENT_TEAM_PERMISSION_MODE=default|acceptEdits|plan` changes it; a bypass mode is never accepted.
 - Permission requests (the "allow this?" questions of Claude Code) also appear in the team chat as cards with Allow and Deny, with the agent, the tool and a short masked summary (never file contents). New hook `.claude/hooks/permission_bridge.py` (event PermissionRequest, timeout 120 s) and `web/permissions.py`. It waits for the click only while the page is open and for about 110 s; otherwise the terminal dialog appears as before. It never lifts a block: deny rules and the guard hooks run first and cannot be overridden by it.
 - Fixed: the local voices fell back to the browser's voices. The team export code named a variable `tts`, which hid the voice module inside the GET handler, so /api/voice crashed and the page thought no engine was installed. The page also asks for the installed engines again every 15 s. A new test calls every read endpoint.
 - MCP "ready" on the page now follows the Lead's latest start: run-team.sh copies the MCP config to .chat/mcp.loaded.json at every start of Claude Code and the page reads it at each request. Before, the page remembered what was loaded when it started, so after Restart team a connected server still showed as waiting for a restart.

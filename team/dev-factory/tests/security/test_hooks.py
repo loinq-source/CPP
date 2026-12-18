@@ -268,7 +268,7 @@ class TestTemplate(unittest.TestCase):
     def test_template_references_existing_scripts(self):
         t = json.loads(SETTINGS.read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in t["hooks"].values() for m in ev for h in m["hooks"]]
-        self.assertEqual(len(cmds), 10)
+        self.assertEqual(len(cmds), 11)      # the ten guards and logs plus permission_bridge.py (PermissionRequest)
         for c in cmds:
             if "web/chat.py" in c:
                 self.assertTrue((HOOKS.parents[1] / "web" / "chat.py").is_file())
@@ -336,7 +336,7 @@ class TestQualityGateAndEntrypoint(unittest.TestCase):
             self.assertEqual(args[-1], "/run-team")                   # the terminal starts the lead by itself
             self.assertIn(".claude/team.settings.json", args)
             self.assertIn("--mcp-config", args)
-            self.assertIn("default", args)                            # --permission-mode default, no bypass
+            self.assertEqual(args[args.index("--permission-mode") + 1], "auto")      # auto mode, never a bypass mode
             self.assertFalse(any("dangerously" in a or "bypass" in a for a in args))
 
 
