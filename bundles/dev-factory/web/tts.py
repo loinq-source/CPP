@@ -64,28 +64,69 @@ def available() -> dict[str, bool]:
     return out
 
 
+# Said aloud: the gist, not the message. Greetings, the filler at the start of a line, file paths, ids and asides are dropped; a long message becomes its first
+# sentence plus the sentence that asks for something or reports the result, in about 170 characters. The chat itself always shows the whole text.
+GIST_MAX = 170
+OPENERS = [re.compile(x, re.IGNORECASE) for x in (
+    r"^\s*(?:(?:dạ|vâng|ok|okay|à|ừ|ờ)[\s,!.]+)*(?:(?:thưa\s+)?(?:sếp\s+tổng|sếp|anh|chị|em|mọi\s+người|cả\s+nhà)\s+(?:ơi|nhé|ạ)[\s,!.]*)?",
+    r"^\s*(?:(?:hi|hello|hey|okay|ok|sure|right)[\s,!.]+)+(?:boss|everyone|team|all)?[\s,!.]*",
+    r"^\s*(?:(?:はい|了解です?|社長|みなさん)[、,。!！\s]*)+")]
+
+
+def _opener(s: str) -> str:
+    for rx in OPENERS:
+        s = rx.sub("", s, count=1)
+    return s.strip(" ,;:")
+
+
+KEY = re.compile(
+    r"\b(?:PASSED|FAILED|BLOCKED|NEED_CONFIRM|NOT_RUN)\b|xong|hoàn\s*tất|hoàn\s*thành|lỗi|sai|thiếu|cần|duyệt|xác\s*nhận|quyết\s*định|chọn|vì\s+(?:vậy|sao)|kết\s*quả|"
+    r"\b(?:done|finished|ready|error|failed|fix(?:ed)?|need|needs|please|approve|confirm|decide|result|because)\b|完了|終わ|エラー|失敗|必要|確認|承認|お願い|結果", re.IGNORECASE)
+
+
+def _sentences(t: str) -> list[str]:
+    return [x.strip(" -•\t") for x in re.split(r"(?<=[.!?])\s+|(?<=[。！？])\s*|\n+", t) if len(x.strip(" -•\t")) > 1]
+
+
 def summary(text: str) -> str:
-    """The key points to say aloud: no code blocks, links or markdown, at most five sentences and about 400 characters."""
+    """The key points to say aloud (see above): at most two sentences and about 170 characters."""
     t = re.sub(r"```[\s\S]*?```", " ", text)
     t = re.sub(r"https?://\S+", " ", t)
     t = re.sub(r"`[^`]*`", " ", t)
     t = re.sub(r"(?m)^\s*\|.*$", " ", t)
+    t = re.sub(r"\([^()]{0,160}\)|（[^（）]{0,160}）", " ", t)                               # asides
+    t = re.sub(r"(?:~?/)?(?:[\w.-]+/)+[\w.-]*|\b[\w-]+\.(?:md|json|py|js|glb|txt|png|jpg|sh|html|css|yml|yaml)\b", "\x00", t)      # file paths and names (marked: a line that only points to a file is dropped)
+    t = re.sub(r"\b[A-Fa-f0-9]{8,}\b|\b\d{6,}\b", " ", t)                                    # ids and long numbers
     t = re.sub(r"[*#_>~|]", " ", t)
     t = re.sub(r"(?m)^\s*[-•]\s+", "", t)
-    parts = [x.strip() for x in re.split(r"(?<=[.!?。！？])\s+|\n+", t) if len(x.strip()) > 1]
-    out: list[str] = []
-    for x in parts:
-        if out and len(" ".join(out)) + len(x) > 380:
-            break
-        out.append(x)
-        if len(out) >= 5:
-            break
-    return (" ".join(out) or t.strip())[:MAX_CHARS]
+    t = re.sub(r"(?<=\s)/(?=\s)", " ", t)
+    t = re.sub(r"(?:trong|ở|tại|vào|in|at|into|に|へ)\s*\x00?\s*(?=[,.;!?。、]|(?:và|rồi|thì|nhưng|and|but)\b)", "", t)
+    t = re.sub(r"[ \t]+", " ", t)
+    sents = []
+    for s in _sentences(t):
+        pointer = "\x00" in s and len(s.replace("\x00", "").strip()) < 60      # "Details are in <file>": nothing to say aloud
+        s = s.replace("\x00", " ").strip()
+        s = _opener(s) if not sents else s
+        if len(re.sub(r"\W", "", s)) > 2 and not pointer:
+            sents.append(re.sub(r"\s+", " ", s))
+    if not sents:
+        return re.sub(r"\s+", " ", t.replace("\x00", " ")).strip()[:GIST_MAX]
+    out = [sents[0]]
+    if len(sents) > 1 and len(" ".join(out)) < GIST_MAX - 25:
+        rest = sents[1:]
+        pick = next((s for s in reversed(rest) if s.endswith(("?", "？")) or KEY.search(s)), None) or (rest[0] if len(sents[0]) < 60 else None)
+        if pick and pick not in out:
+            out.append(pick)
+    g = " ".join(out)
+    if len(g) > GIST_MAX:      # cut at a word, never in the middle of one
+        g = g[:GIST_MAX].rsplit(" ", 1)[0] if " " in g[:GIST_MAX] else g[:GIST_MAX]
+        g = g.rstrip(" ,;:") + ("." if not g.rstrip().endswith((".", "!", "?", "。")) else "")
+    return g[:MAX_CHARS]
 
 
 def split_parts(text: str) -> list[str]:
     """The summary cut into sentences (a very short one is joined to the next), so the first sound can start as soon as the first sentence is made."""
-    parts = [x.strip() for x in re.split(r"(?<=[.!?。！？])\s+", text) if x.strip()]
+    parts = [x.strip() for x in re.split(r"(?<=[.!?])\s+|(?<=[。！？])\s*", text) if x.strip()]
     out: list[str] = []
     for x in parts:
         if out and len(out[-1]) < 10:

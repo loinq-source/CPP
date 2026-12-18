@@ -181,6 +181,24 @@ class TestLocalVoice(unittest.TestCase):
         self.assertNotIn("http", s)
         self.assertLessEqual(len(s), tts.MAX_CHARS)
 
+    def test_the_voice_says_the_gist_not_the_whole_message(self):
+        long_vi = ("Dạ Sếp tổng ơi, em đã rà xong toàn bộ 12 file trong results/meta-team/ và thấy ba lỗi nhỏ ở phần skill. Em đã sửa hai lỗi, còn lại một lỗi cần Sếp quyết định chọn phương án A hay B ạ. "
+                   "Chi tiết em ghi ở results/review.md. Em cũng đã cập nhật bộ nhớ và chạy lại toàn bộ kiểm thử một lần nữa để chắc chắn mọi thứ vẫn ổn định.")
+        s = tts.summary(long_vi)
+        self.assertLessEqual(len(s), tts.GIST_MAX)
+        self.assertNotIn("results/", s)
+        self.assertNotIn("review.md", s)
+        self.assertTrue(s.lower().startswith("em đã rà xong"))            # the greeting is dropped
+        self.assertIn("quyết định", s)                                      # the sentence that asks the Boss something is kept
+        self.assertNotIn("bộ nhớ", s)                                        # the long tail is not read
+        en = tts.summary("Hi Boss, I finished the research. I looked at 14 sources (see results/notes.md), and the pricing differs a lot. The summary is ready. Do you want me to continue with the second market?")
+        self.assertEqual(en, "I finished the research. Do you want me to continue with the second market?")
+        self.assertEqual(tts.summary("Dạ vâng ạ."), "Dạ vâng ạ.")                                  # a short acknowledgement is said as it is
+        self.assertEqual(tts.summary("PASSED: 38 tests passed, no failures."), "PASSED: 38 tests passed, no failures.")
+        ja = tts.summary("はい、社長。調査が完了しました。詳細は results/report.md に書きました。次に進んでよろしいですか？")
+        self.assertNotIn("report.md", ja)
+        self.assertTrue(ja.startswith("調査が完了しました"))
+
     def test_no_sound_for_unknown_messages_or_empty_text(self):
         self.assertEqual(tts.synth("  ", "lead", "male", "vi"), b"")
 

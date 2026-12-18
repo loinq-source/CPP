@@ -1011,10 +1011,24 @@ const SYN = window.speechSynthesis, VL = {vi: "vi-VN", en: "en-US", ja: "ja-JP"}
 let voiceOn = false, spoken = -1; const openMsgs = new Set();
 // Voice always starts off: switch it on with the button when you want to listen (the choice is not kept between visits).
 function drawVoice(){ const b = $("vc"); b.disabled = !SYN; b.setAttribute("aria-pressed", String(voiceOn)); b.title = SYN ? L.voice_t : L.voice_none; b.textContent = voiceOn ? L.voice_on + (vLock ? " 🔇 " + ({vi: "(bấm vào trang để nghe)", en: "(click the page to hear)", ja: "(ページをクリックで再生)"})[lang] : "") : L.voice_off; }
-function keyPoints(text){ let t = text.replace(/```[\s\S]*?```/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/`[^`]*`/g, " ").replace(/^\s*\|.*$/gm, " ").replace(/[*#_>~|]/g, " ").replace(/^\s*[-•]\s+/gm, "");
-  const parts = t.split(/(?<=[.!?。！？])\s+|\n+/).map(x => x.trim()).filter(x => x.length > 1), out = [];
-  for (const x of parts){ if (out.join(" ").length + x.length > 220 && out.length) break; out.push(x); if (out.length >= 3) break; }
-  return (out.join(" ") || t.trim()).slice(0, 260); }
+/* Said aloud: the gist, not the message (same rules as web/tts.py summary): greetings and filler at the start, file paths, ids and asides are dropped; a long message becomes its
+   first sentence plus the one that asks for something or reports the result, in about 170 characters. The chat always shows the whole text. */
+const GIST_MAX = 170, OPENERS = [/^\s*(?:(?:dạ|vâng|ok|okay|à|ừ|ờ)[\s,!.]+)*(?:(?:thưa\s+)?(?:sếp\s+tổng|sếp|anh|chị|em|mọi\s+người|cả\s+nhà)\s+(?:ơi|nhé|ạ)[\s,!.]*)?/i, /^\s*(?:(?:hi|hello|hey|okay|ok|sure|right)[\s,!.]+)+(?:boss|everyone|team|all)?[\s,!.]*/i, /^\s*(?:(?:はい|了解です?|社長|みなさん)[、,。!！\s]*)+/],
+  KEYRX = /\b(?:PASSED|FAILED|BLOCKED|NEED_CONFIRM|NOT_RUN)\b|xong|hoàn\s*tất|hoàn\s*thành|lỗi|sai|thiếu|cần|duyệt|xác\s*nhận|quyết\s*định|chọn|kết\s*quả|\b(?:done|finished|ready|error|failed|fix(?:ed)?|needs?|please|approve|confirm|decide|result|because)\b|完了|終わ|エラー|失敗|必要|確認|承認|お願い|結果/i;
+function keyPoints(text){
+  let t = text.replace(/```[\s\S]*?```/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/`[^`]*`/g, " ").replace(/^\s*\|.*$/gm, " ").replace(/\([^()]{0,160}\)|（[^（）]{0,160}）/g, " ")
+    .replace(/(?:~?\/)?(?:[\w.-]+\/)+[\w.-]*|\b[\w-]+\.(?:md|json|py|js|glb|txt|png|jpg|sh|html|css|yml|yaml)\b/g, "\u0000").replace(/\b[A-Fa-f0-9]{8,}\b|\b\d{6,}\b/g, " ")
+    .replace(/[*#_>~|]/g, " ").replace(/^\s*[-•]\s+/gm, "").replace(/(?<=\s)\/(?=\s)/g, " ").replace(/(?:trong|ở|tại|vào|in|at|into|に|へ)\s*\u0000?\s*(?=[,.;!?。、]|(?:và|rồi|thì|nhưng|and|but)\s)/g, "").replace(/[ \t]+/g, " ");
+  const sents = [];
+  for (const raw of t.split(/(?<=[.!?])\s+|(?<=[。！？])\s*|\n+/).map(x => x.replace(/^[\s\-•]+|[\s\-•]+$/g, "")).filter(x => x.length > 1)){
+    const pointer = raw.includes("\u0000") && raw.replace(/\u0000/g, "").trim().length < 60; let s = raw.replace(/\u0000/g, " ").trim();
+    if (!sents.length){ for (const rx of OPENERS) s = s.replace(rx, ""); s = s.replace(/^[\s,;:]+|[\s,;:]+$/g, ""); }
+    if (s.replace(/[^\p{L}\p{N}]/gu, "").length > 2 && !pointer) sents.push(s.replace(/\s+/g, " ")); }
+  if (!sents.length) return t.replace(/\u0000/g, " ").replace(/\s+/g, " ").trim().slice(0, GIST_MAX);
+  const out = [sents[0]];
+  if (sents.length > 1 && out.join(" ").length < GIST_MAX - 25){ const rest = sents.slice(1), pick = [...rest].reverse().find(s => /[?？]$/.test(s) || KEYRX.test(s)) || (sents[0].length < 60 ? rest[0] : null); if (pick && !out.includes(pick)) out.push(pick); }
+  let g = out.join(" "); if (g.length > GIST_MAX){ g = g.slice(0, GIST_MAX); const i = g.lastIndexOf(" "); if (i > 0) g = g.slice(0, i); g = g.replace(/[\s,;:]+$/, "") + (/[.!?。]$/.test(g) ? "" : "."); }
+  return g.slice(0, 260); }
 /* Every teammate has a voice of their own: a speech voice of the right gender for the language (picked by name from what the browser offers), shared out so that two people of the same gender get different voices when the browser has several; with fewer voices, pitch and pace differ per person (age lowers the pitch a little). */
 const VF = /female|woman|samantha|victoria|karen|moira|tessa|fiona|kyoko|o-?ren|linh|mei-?jia|zira|hazel|susan|aria|jenny|sara|libby|hoaimy|hoai|nanami|haruka|ayumi|sayaka|allison|ava\b|serena|kate|joanna|ellen|amelie|veena|google.*(nữ|女)|yuna|ting-?ting|sin-?ji|nữ|女性/i, VM = /\bmale\b|daniel|alex\b|fred|tom\b|oliver|arthur|george|david|mark|james|otoya|ichiro|keita|naoki|nam-?minh|microsoft an\b|\ban\b|rishi|aaron|guy\b|nam\b|男性/i, VQ = /natural|neural|premium|enhanced|online|google|siri/i;
 function voiceGender(v){ const n = v.name || ""; return /\bmale\b/i.test(n) && !/female/i.test(n) ? "male" : VF.test(n) ? "female" : VM.test(n) ? "male" : ""; }
