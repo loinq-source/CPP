@@ -70,6 +70,20 @@ class TestWeb(unittest.TestCase):
         self.assertEqual(self.req("POST", "/api/permission", {**h, "Origin": f"http://127.0.0.1:{self.port}"}, json.dumps({"id": rid, "decision": "deny"}))[0], 409)
         self.assertEqual(json.loads(self.req("GET", "/api/permissions", h)[1])["requests"], [])
 
+    def test_the_delegations_need_an_explicit_confirm_and_are_saved(self):
+        import permissions
+        o = {"X-Token": self.tok, "Content-Type": "application/json", "Origin": f"http://127.0.0.1:{self.port}"}
+        post = lambda body: self.req("POST", "/api/permission-policy", o, json.dumps(body))
+        self.assertEqual(post({"lead_full": True, "approver": "user"})[0], 400)                          # turning one on without a confirm
+        self.assertEqual(post({"lead_full": False, "approver": "lead"})[0], 400)
+        self.assertEqual(permissions.policy(self.chat_dir), {"lead_full": False, "approver": "user"})
+        st, body = post({"lead_full": True, "approver": "lead", "confirm": True})
+        self.assertEqual((st, json.loads(body)), (200, {"lead_full": True, "approver": "lead"}))
+        self.assertEqual(json.loads(self.req("GET", "/api/permissions", {"X-Token": self.tok})[1])["policy"], {"lead_full": True, "approver": "lead"})
+        self.assertEqual(post({"lead_full": True, "approver": "lead"})[0], 200)                          # keeping what is on needs no new confirm
+        self.assertEqual(post({"lead_full": False, "approver": "user"})[0], 200)                         # turning off never needs one
+        self.assertEqual(self.req("POST", "/api/permission-policy", {"X-Token": self.tok}, "{}")[0], 403)   # only from the page itself
+
     def test_binds_loopback_only(self):
         self.assertEqual(self.srv.server_address[0], "127.0.0.1")
 

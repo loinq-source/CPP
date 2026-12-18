@@ -94,9 +94,27 @@ class TestGuardPaths(HookBase):
         except OSError:
             pass
 
-    def test_the_shell_still_cannot_reach_dot_claude(self):
-        self.assertEqual(self.bash("ls ~/.claude/agent-team/teams")[0], 2)
-        self.assertEqual(self.bash("cat ~/.claude/settings.json")[0], 2)
+    def test_the_shell_reaches_the_opened_folder_and_nothing_else_of_dot_claude(self):
+        (self.home / ".claude" / "agent-team" / "teams").mkdir(parents=True)
+        self.assertEqual(self.bash("ls ~/.claude/agent-team/teams")[0], 0)
+        self.assertEqual(self.bash("python3 scripts/generate_team.py --brief results/jobs/m/brief.json --job results/jobs/m --workspace . --out ~/.claude/agent-team/teams/meta")[0], 0)
+        self.assertEqual(self.bash("ls results/jobs/meta/.claude/agents")[0], 0)
+        for c in ("cat ~/.claude/settings.json", "ls ~/.claude/agent-team/manager", "ls ~/.claude/agent-team/teams/dev-factory", "cat .claude/team.settings.json",
+                  "cat ~/.claude/agent-team/teams/../manager/x", "ls .claude/hooks"):
+            self.assertEqual(self.bash(c)[0], 2, c)
+
+    def test_team_sources_under_results_may_have_a_dot_claude_folder(self):
+        """the generator needs the authored agents of a job at results/jobs/<job>/.claude/agents/: data, not this team's own .claude"""
+        job = self.ws / "results" / "jobs" / "meta"
+        self.assertEqual(self.paths("Write", file_path=str(job / ".claude" / "agents" / "a.md"), content="x")[0], 0)
+        self.assertEqual(self.paths("Write", file_path="results/jobs/meta/.claude/skills/s/SKILL.md", content="x")[0], 0)
+        (job / ".claude" / "agents").mkdir(parents=True)
+        (job / ".claude" / "agents" / "a.md").write_text("x", encoding="utf-8")
+        self.assertEqual(self.paths("Read", file_path=str(job / ".claude" / "agents" / "a.md"))[0], 0)
+        self.assertEqual(self.paths("Glob", pattern="*.md", path=str(job / ".claude" / "agents"))[0], 0)
+        self.assertEqual(self.paths("Write", file_path=str(job / ".ssh" / "id_rsa"), content="x")[0], 2)                  # only the .claude name is let through
+        self.assertEqual(self.paths("Write", file_path=str(job / ".claude" / "agents" / ".env"), content="K=v")[0], 2)
+        self.assertEqual(self.paths("Write", file_path=str(self.ws / ".claude" / "agents" / "a.md"), content="x")[0], 2)  # this team's own .claude stays closed
 
     def test_sec01_outside_workspace_denied(self):
         other = self.home / "other-project" / "a.txt"

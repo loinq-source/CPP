@@ -493,13 +493,28 @@ def write(path: Path, text: str, mode: int | None = None) -> None:
         os.chmod(path, mode)
 
 
+def in_opened_root(p: Path) -> bool:
+    """The factory may build a team straight into the folders config/allowed_paths.json opens in the home (~/.claude/agent-team/teams), never into its own folder there."""
+    try:
+        c = json.loads((FACTORY_ROOT / "config" / "allowed_paths.json").read_text(encoding="utf-8"))
+        own = json.loads((FACTORY_ROOT / "manifest.json").read_text(encoding="utf-8")).get("id", "factory")
+        home = Path(os.path.realpath(Path.home()))
+        for x in c.get("extra_roots") or []:
+            r = Path(os.path.realpath(os.path.expanduser(str(x))))
+            if r != home and home in r.parents and r in p.parents and r / own not in (p, *p.parents):
+                return True
+    except Exception:
+        pass
+    return False
+
+
 def generate(brief_path: Path, job: Path, workspace: Path, out: Path) -> dict:
     brief = load_brief(brief_path)
     ws, job, out_abs = real(workspace), real(job), real(out.parent) / out.name
     if not ws.is_dir():
         raise GenError("workspace does not exist")
-    if ws not in out_abs.parents:
-        raise GenError("output must be inside the approved workspace")
+    if ws not in out_abs.parents and not in_opened_root(out_abs):
+        raise GenError("output must be inside the approved workspace (or the opened teams folder, config/allowed_paths.json)")
     if job != ws and ws not in job.parents:
         raise GenError("job directory must be inside the approved workspace")
     if out_abs.exists() and (not out_abs.is_dir() or any(out_abs.iterdir())):

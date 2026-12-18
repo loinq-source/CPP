@@ -30,6 +30,9 @@ import threading
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import permissions  # noqa: E402
+
 MAX_TEXT = 4000
 MAX_FILES = 5                      # per message
 MAX_FILE = 8 * 1024 * 1024         # bytes per file
@@ -519,6 +522,19 @@ def take_peek(b: Path | None = None) -> bool:
         return len([m for m in _log(b) if m["from"] == "user"]) > _cursor(b)
 
 
+def permission_note(b: Path | None = None, only_new: bool = True) -> str | None:
+    """Questions of the teammates that the Boss gave to the Lead to decide (policy approver=lead): handed over once each."""
+    b = b or box()
+    rows = permissions.lead_waiting(b, unnotified_only=only_new)
+    if not rows:
+        return None
+    permissions.mark_notified(b, [r["id"] for r in rows])
+    lines = "\n".join(f"- {r['id']}: {r['agent']} asks to use {r['tool']}: {r['summary']}" for r in rows)
+    return ("The Boss gave YOU the permission questions of the teammates. Waiting now (they are blocked until you decide; the Boss can still override on the page):\n" + lines +
+            "\nFor each one: call the `permission` tool with action=review (it shows the facts and a checklist and hands a risky one to the Boss), THINK about it, then action=decide "
+            "with decision allow or deny, the token, and a reason of at least 6 words saying what you checked. Never approve to save time; when unsure, deny or ask the Boss.")
+
+
 def hook() -> None:
     try:
         event = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
@@ -529,17 +545,22 @@ def hook() -> None:
     if event["hook_event_name"] == "Stop" and isinstance(event.get("last_assistant_message"), str):
         post(event["last_assistant_message"], "lead")
     texts = take()
+    pn = permission_note()
     if not texts:
         if event["hook_event_name"] == "Stop":
-            rem = inflight_reminder()
+            rem = pn or inflight_reminder()
             if rem:
                 print(json.dumps({"decision": "block", "reason": rem}))
+        elif pn:
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": pn}}))
         return
     note = "The user wrote in the team chat (web page). Please respond:\n" + "\n".join(texts) + ADDRESSED
     if event["hook_event_name"] == "PostToolUse":      # work was under way: the interruption rules of the run-team skill apply
         note += ("\n\n(You were in the middle of a task. Follow section 3b of the run-team skill. Do NOT drop the earlier work: first record it with the `inflight` tool "
                  "(action=add, title, the next step), then take this order and say in one line whether it is urgent. Normal: the team carries on with the earlier task and this one follows "
                  "(or goes to a free teammate). Urgent: this one first, then resume the earlier one from its checkpoint.)")
+    if pn:
+        note += "\n\n" + pn
     open_items = inflight_note()
     if open_items:
         note += "\n\nUnfinished tasks already on the list (resume them, do not leave them behind):\n" + open_items
@@ -586,6 +607,34 @@ INFLIGHT_TOOL = {"name": "inflight",
                  "annotations": {"readOnlyHint": False, "openWorldHint": False}}
 
 
+PERMISSION_TOOL = {"name": "permission",
+                   "description": "The Lead's tool for the permission questions of the teammates that the Boss gave to the Lead. action=list: what is waiting. action=review (id): the facts, a checklist and a token; a risky "
+                                  "request is handed to the Boss instead. action=decide (id, decision=allow|deny, token, reason): accepted only after a review, a short pause and a reason of at least 6 words "
+                                  "saying what you checked. Think before you allow; deny or ask the Boss when unsure. The Lead only.",
+                   "inputSchema": {"type": "object", "required": ["action"], "properties": {
+                       "action": {"type": "string", "enum": ["list", "review", "decide"]},
+                       "id": {"type": "string"}, "decision": {"type": "string", "enum": ["allow", "deny"]},
+                       "token": {"type": "string", "description": "From the review"}, "reason": {"type": "string", "description": "What you checked and why (6 words or more)"}}},
+                   "annotations": {"readOnlyHint": False, "openWorldHint": False}}
+
+
+def permission_call(a: dict, b: Path | None = None) -> str:
+    b = b or box()
+    act = str(a.get("action"))
+    if act == "list":
+        rows = permissions.lead_waiting(b)
+        return "waiting for you:\n" + "\n".join(f"- {r['id']}: {r['agent']} asks to use {r['tool']}: {r['summary']}" for r in rows) if rows else "nothing is waiting for you"
+    if act == "review":
+        return permissions.review(b, str(a.get("id") or ""))
+    if act == "decide":
+        res = permissions.decide(b, str(a.get("id") or ""), str(a.get("decision") or ""), str(a.get("reason") or ""), str(a.get("token") or ""))
+        if res.startswith("recorded"):
+            r = permissions._read(permissions.folder(b) / f"{a.get('id')}.json") or {}
+            post(f"{'Cho phép' if a.get('decision') == 'allow' else 'Từ chối'} {r.get('tool')} của {r.get('agent')}: {' '.join(str(a.get('reason')).split())[:140]}", "lead", b)
+        return res
+    return "unknown action"
+
+
 def serve() -> None:
     out, cancelled = threading.Lock(), set()
 
@@ -598,10 +647,13 @@ def serve() -> None:
         if say:
             post(say, "lead")
         beat = time.time()
-        rem = inflight_reminder()
+        rem = permission_note() or inflight_reminder()
         if rem and not take_peek():
             return send({"id": rid, "result": {"content": [{"type": "text", "text": rem}]}})
         while rid not in cancelled:
+            pn = permission_note()
+            if pn:
+                return send({"id": rid, "result": {"content": [{"type": "text", "text": pn}]}})
             texts = take()
             if texts:
                 body = "The user wrote in the team chat:\n" + "\n".join(texts) + ADDRESSED
@@ -624,7 +676,7 @@ def serve() -> None:
         elif method == "ping":
             send({"id": rid, "result": {}})
         elif method == "tools/list":
-            send({"id": rid, "result": {"tools": [TOOL, SAY, INFLIGHT_TOOL]}})
+            send({"id": rid, "result": {"tools": [TOOL, SAY, INFLIGHT_TOOL, PERMISSION_TOOL]}})
         elif method == "tools/call" and params.get("name") == "wait_for_message":
             say = (params.get("arguments") or {}).get("message")
             threading.Thread(target=wait, daemon=True, args=(
@@ -633,6 +685,9 @@ def serve() -> None:
             a = params.get("arguments") or {}
             res = inflight(str(a.get("action")), None, str(a.get("id") or ""), str(a.get("title") or ""), str(a.get("next") or ""))
             send({"id": rid, "result": {"content": [{"type": "text", "text": res}], "isError": res.startswith("not saved") or res.startswith("no such")}})
+        elif method == "tools/call" and params.get("name") == "permission":
+            res = permission_call(params.get("arguments") or {})
+            send({"id": rid, "result": {"content": [{"type": "text", "text": res}], "isError": res.startswith("not decided") or res.startswith("no such") or res == "unknown action"}})
         elif method == "tools/call" and params.get("name") == "say":
             a = params.get("arguments") or {}
             fl = save_paths(a["files"]) if a.get("files") else []

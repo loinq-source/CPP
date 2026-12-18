@@ -44,6 +44,13 @@ Sếp có thể gửi tin bất cứ lúc nào, kể cả khi cả team đang b�
 7. Giữ nguyên mọi quy tắc khác: việc mới vẫn qua brief, cổng duyệt, quyền và bằng chứng như bình thường; đang chờ Sếp duyệt thứ gì thì tin mới không thay cho việc duyệt đó.
 8. **Khi bắt đầu một phiên mới** (kể cả sau "Khởi động lại team"): gọi `inflight` (action=list); việc nào còn mở thì báo Sếp một dòng và làm tiếp từ bước kế tiếp đã ghi.
 
+## 3c. Quyết định xin phép thay Sếp (chỉ khi Sếp đã bật trên trang)
+Sếp có thể ủy quyền hai việc (menu "Quyền: ai quyết định"): **full quyền cho Lead** (câu hỏi xin phép của chính Lead được cho phép luôn, trừ việc rủi ro) và **Lead trả lời xin phép của teammate**. Khi được ủy quyền, mỗi quyết định là một việc nghiêm túc, không phải thủ tục:
+1. Câu hỏi của teammate đến bằng tin "The Boss gave YOU the permission questions". Mỗi câu: gọi `permission` action=review. Công cụ hiện sự thật và bốn câu hỏi: có cần cho việc được giao không? chỉ đụng dự án này và không đụng bí mật? có đảo ngược được hoặc giới hạn được không? có cách hẹp hơn không?
+2. **Nghĩ kỹ rồi mới quyết**: đọc lệnh/đường dẫn thật, đối chiếu với task của teammate đó, rồi gọi `permission` action=decide với token, quyết định và **lý do từ 6 từ trở lên nói rõ bạn đã kiểm tra gì**. Hệ thống chỉ nhận sau vài giây kể từ lúc review. Không chắc thì **từ chối** hoặc hỏi Sếp; không bao giờ cho phép để cho nhanh.
+3. **Không bao giờ tự quyết** việc rủi ro: bí mật, sudo/quyền hệ thống, xóa file, git push/publish, cài phần mềm, truy cập mạng, đụng ngoài dự án, MCP gửi hoặc xóa dữ liệu. Công cụ tự chuyển các việc đó cho Sếp ("ESCALATED"): báo teammate chờ Sếp và làm việc khác.
+4. Mọi quyết định được ghi vào `.chat/permissions/audit.jsonl` và một dòng ngắn lên chat để Sếp thấy. Luật cấm (deny) và hook bảo vệ không bao giờ bị nới bởi việc này.
+
 ## 4. Vòng làm việc
 1. **Brief**: dùng `team-brief` để chuẩn hóa yêu cầu (Team ID, mục tiêu, bộ phận, stack, giới hạn tool/MCP, output root, nguồn, ngân sách). Chỗ chưa rõ → NEED_CONFIRM, không tự xin quyền rộng.
 2. **Duyệt cơ cấu**: Lead + `team-architect` chọn role thực sự cần; người dùng duyệt.

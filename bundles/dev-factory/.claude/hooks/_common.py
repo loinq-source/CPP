@@ -124,7 +124,10 @@ def path_problem(raw: str, ws: Path) -> str | None:
     if not inside(p, ws):
         return "path is outside the approved workspace"
     parts = {x.lower() for x in p.parts}
-    if parts & SENSITIVE_DIRS:
+    bad = parts & SENSITIVE_DIRS
+    if bad and inside(p, Path(os.path.realpath(ws / "results"))):      # the sources of the teams being built (results/jobs/<job>/.claude/agents, ...) are data, not this team's own .claude
+        bad -= {".claude"}
+    if bad:
         return "credential or ~/.claude directory"
     if SECRET_NAME_RE.search(p.name):
         return "secret-like file name"

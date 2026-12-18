@@ -386,7 +386,7 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                     return self._deny()
                 cd = chat_dir or chat.box()
                 permissions.touch_seen(cd)
-                self._json({"requests": permissions.pending(cd)})
+                self._json({"requests": permissions.pending(cd), "policy": permissions.policy(cd)})
             elif path == "/api/voice":
                 if not self._authorized():
                     return self._deny()
@@ -464,7 +464,7 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
             route = urlparse(self.path).path
             cap = MAX_CHAT_BODY if route == "/api/chat" else MAX_SKILL_BODY if route == "/api/skill" else MAX_BODY
             raw = self.rfile.read(min(n, cap + 1)) if n else b""
-            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart", "/api/permission", "/api/skill", "/api/agent", "/api/translate", "/api/speak"):
+            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart", "/api/permission", "/api/permission-policy", "/api/skill", "/api/agent", "/api/translate", "/api/speak"):
                 return self._deny(405, "read-only")
             if not self._authorized(need_origin=True):
                 return self._deny()
@@ -526,6 +526,18 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                     req = json.loads(raw)
                     return self._json({"tr": chat.translate(req.get("items") or [], req.get("lang"), chat_dir)})
                 except (ValueError, TypeError, AttributeError, KeyError, OSError):
+                    return self._deny(400, "bad request")
+            if route == "/api/permission-policy":
+                # the Boss's delegation: full permission for the Lead, and/or the Lead answering the teammates' questions. Turning either ON needs an explicit confirm from the page.
+                try:
+                    req = json.loads(raw)
+                    cd = chat_dir or chat.box()
+                    cur = permissions.policy(cd)
+                    lead_full, approver = req.get("lead_full") is True, "lead" if req.get("approver") == "lead" else "user"
+                    if (lead_full and not cur["lead_full"] or approver == "lead" and cur["approver"] != "lead") and req.get("confirm") is not True:
+                        return self._deny(400, "confirm is required to turn a delegation on")
+                    return self._json(permissions.set_policy(cd, lead_full, approver))
+                except (ValueError, AttributeError, TypeError, OSError):
                     return self._deny(400, "bad request")
             if route == "/api/permission":
                 try:

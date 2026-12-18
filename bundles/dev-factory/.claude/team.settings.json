@@ -32,7 +32,8 @@
       "Edit(~/.claude/agent-team/teams/**)",
       "Write(~/.claude/agent-team/teams/**)",
       "Edit(./.claude/skills/**)",
-      "Write(./.claude/skills/**)"
+      "Write(./.claude/skills/**)",
+      "mcp__chat__permission"
     ],
     "ask": [
       "WebSearch",

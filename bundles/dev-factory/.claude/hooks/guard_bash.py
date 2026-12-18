@@ -9,7 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import SECRET_NAME_RE, agent_name, deny, guard_problem, inside, read_event, resolve, workspace  # noqa: E402
+from _common import SECRET_NAME_RE, agent_name, deny, guard_problem, in_allowed_place, inside, read_event, resolve, workspace  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 RULES = [
@@ -37,6 +37,21 @@ PATH_TOKEN = re.compile(r"""(?:(?<=[\s='"(])|^)((?:~|[A-Za-z]:[\\/]|/|\.\.[\\/])
 ALLOWED_ABS = {"/dev/null", "/dev/stdout", "/dev/stderr"}
 
 
+def scrub_open_paths(cmd: str, ws: Path) -> str:
+    """The command without the words that name a `.claude` folder the team may use: the sources of a team under results/, an opened folder (config/allowed_paths.json).
+    Only these words are removed before the ~/.claude rule is applied; anything else that mentions .claude is still refused."""
+    def keep(m):
+        tok = m.group(0).strip("'\"")
+        try:
+            p = resolve(tok, ws)
+            if in_allowed_place(p, ws) or inside(p, Path(os.path.realpath(ws / "results"))):
+                return " "
+        except Exception:
+            pass
+        return m.group(0)
+    return re.sub(r"[^\s;|&()<>=]*\.claude[^\s;|&()<>=]*", keep, cmd)
+
+
 def main():
     try:
         ev = read_event()
@@ -44,15 +59,16 @@ def main():
         cmd = (ev.get("tool_input") or {}).get("command", "")
         if not isinstance(cmd, str) or not cmd.strip():
             sys.exit(0)
+        scrub = scrub_open_paths(cmd, ws)
         for rx, msg in RULES:
-            if rx.search(cmd):
+            if rx.search(scrub if "credential stores" in msg else cmd):
                 deny(msg)
         for m in PATH_TOKEN.finditer(cmd):
             tok = m.group(1)
             if tok in ALLOWED_ABS:
                 continue
             p = resolve(tok, ws)
-            if not inside(p, ws):
+            if not inside(p, ws) and not in_allowed_place(p, ws):
                 deny(f"path outside the approved workspace: {tok[:80]}")
             if SECRET_NAME_RE.search(p.name):
                 deny("access to secret-like files is not allowed")

@@ -27,9 +27,16 @@ def main() -> None:
         sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "web"))
         import permissions
         b = Path(chat_dir)
-        if not permissions.page_is_open(b):
+        agent = (ev.get("agent_type") or "").strip()
+        tool, tool_input = ev.get("tool_name") or "tool", ev.get("tool_input")
+        pol = permissions.policy(b)
+        if not agent and pol["lead_full"] and permissions.lead_own(b, tool, tool_input) == "allow":
+            sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "allow"}}}))      # the Boss gave the Lead full permission
             return
-        rid = permissions.create(b, ev.get("tool_name") or "tool", ev.get("tool_input"), (ev.get("agent_type") or "").strip() or "lead", str(ev.get("session_id") or ""))
+        route = "lead" if agent and pol["approver"] == "lead" else "user"
+        if route == "user" and not permissions.page_is_open(b):
+            return
+        rid = permissions.create(b, tool, tool_input, agent or "lead", str(ev.get("session_id") or ""), route)
         decision = permissions.wait(b, rid, WAIT_SECONDS)
         if decision == "allow":
             out = {"behavior": "allow"}
