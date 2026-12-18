@@ -26,7 +26,8 @@
       "Bash(python3 scripts/team_dispatch.py *)",
       "Bash(python scripts/team_dispatch.py *)",
       "Bash(python3 scripts/staff_profiles.py *)",
-      "Bash(python scripts/staff_profiles.py *)"
+      "Bash(python scripts/staff_profiles.py *)",
+      "mcp__chat__inflight"
     ],
     "ask": [
       "WebSearch",

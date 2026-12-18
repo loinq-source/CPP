@@ -25,7 +25,7 @@ Read first: `context/security.md`, `context/deletion.md`, `context/reporting.md`
 - Spread the work evenly: give each free teammate an independent piece right away, cut long jobs into short parallel tasks, and never let one teammate sit idle and then hold everyone up with one long task. Details: `run-team` skill 4a and 4a-2.
 
 ## Interruptions
-The user can write at any moment and the chat is never locked. When a new order arrives while work is under way: everyone stops at a safe point and takes it, each member saves a short checkpoint in their report (done, next step), the Lead acknowledges in one line and says if it is urgent. Normal: carry on with the task in progress, the new one follows. Urgent: the new one first, then resume the earlier one from its checkpoint. Details: section 3b of the `run-team` skill.
+The user can write at any moment and the chat is never locked. When a new order arrives while work is under way, the work in progress is never dropped: the Lead first records it in the list of unfinished tasks (`inflight` tool), acknowledges the order in one line and says if it is urgent. Normal: the team carries on with the task in progress and the new one follows (or goes to a free teammate). Urgent: only the teammates needed stop at a safe point and save a short checkpoint (done, next step), the new order goes first, then the earlier one is resumed from its checkpoint. The Lead checks the list before standing by and the system reminds it while a task is still open. Details: section 3b of the `run-team` skill.
 
 ## Rules that never bend
 1. Work only inside this project folder (the approved workspace). It must be inside the user's HOME, never HOME itself, never `~/.claude`.

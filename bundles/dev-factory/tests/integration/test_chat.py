@@ -92,7 +92,7 @@ class TestChat(unittest.TestCase):
             p.stdin.flush()
             return json.loads(p.stdout.readline())
         names = [t["name"] for t in rpc({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]]
-        self.assertEqual(names, ["wait_for_message", "say"])
+        self.assertEqual(names, ["wait_for_message", "say", "inflight"])
         r = rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "say", "arguments": {"member": "qa-validator", "text": "mình test xong rồi"}}})
         self.assertFalse(r["result"]["isError"])
         r = rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "say", "arguments": {"member": "ghost", "text": "boo"}}})
@@ -286,3 +286,59 @@ class TestRunScriptOnWindows(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class TestInflightLedger(unittest.TestCase):
+    """A new order must never make the Lead forget the work in progress."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = Path(tempfile.mkdtemp(prefix="inflight-"))
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_open_tasks_are_remembered_reminded_a_few_times_and_closed(self):
+        b = self.tmp
+        self.assertEqual(chat.inflight("list", b), "unfinished tasks: none")
+        self.assertIn("saved 'fix-the-api'", chat.inflight("add", b, title="Fix the API", next_="run the tests"))
+        self.assertIn("fix-the-api: Fix the API (next step: run the tests)", chat.inflight_note(b))
+        self.assertIn("UNFINISHED", chat.inflight_reminder(b))
+        self.assertIsNone(chat.inflight_reminder(b))                               # not again within a minute
+        for _ in range(5):                                                         # at most three reminders in all
+            items = chat._inflight_load(b)
+            items[0]["last_reminded"] = 0
+            chat._inflight_save(b, items)
+            chat.inflight_reminder(b)
+        self.assertEqual(chat._inflight_load(b)[0]["reminded"], 3)
+        self.assertIn("no such unfinished task", chat.inflight("done", b, id_="nothing"))
+        self.assertIn("closed 'fix-the-api'", chat.inflight("done", b, id_="fix-the-api"))
+        self.assertIsNone(chat.inflight_reminder(b))
+        self.assertEqual(chat.inflight_note(b), "")
+
+    def test_a_fresh_run_starts_with_an_empty_list(self):
+        chat.inflight("add", self.tmp, title="Old work")
+        chat.reset(self.tmp)
+        self.assertEqual(chat.inflight("list", self.tmp), "unfinished tasks: none")
+
+    def test_the_hook_hands_the_list_over_with_a_new_order(self):
+        import io
+        import contextlib
+        os.environ["AGENT_TEAM_CHAT_DIR"] = str(self.tmp)
+        try:
+            chat.inflight("add", self.tmp, title="Write the report")
+            chat.post("Do the other thing first", "user", self.tmp)
+            out = io.StringIO()
+            real = sys.stdin
+            sys.stdin = io.TextIOWrapper(io.BytesIO(json.dumps({"hook_event_name": "PostToolUse"}).encode()))
+            try:
+                with contextlib.redirect_stdout(out):
+                    chat.hook()
+            finally:
+                sys.stdin = real
+            ctx = json.loads(out.getvalue())["hookSpecificOutput"]["additionalContext"]
+            self.assertIn("Write the report", ctx)
+            self.assertIn("Do NOT drop the earlier work", ctx)
+        finally:
+            os.environ.pop("AGENT_TEAM_CHAT_DIR", None)

@@ -438,9 +438,85 @@ def set_lang(lang: str, b: Path | None = None) -> bool:
 def reset(b: Path | None = None) -> None:
     b = b or box()
     with locked(b):
-        for n in ("chat.jsonl", "read.txt"):
+        for n in ("chat.jsonl", "read.txt", "inflight.json"):
             (b / n).unlink(missing_ok=True)
         shutil.rmtree(b / "files", ignore_errors=True)
+
+
+# ---------------------------------------------------------------- the ledger of unfinished tasks: a new order never makes the Lead forget the work in progress
+INFLIGHT = "inflight.json"
+REMIND_MAX, REMIND_EVERY = 3, 45        # at most 3 reminders per item, at least 45 s apart
+
+
+def _inflight_load(b: Path) -> list[dict]:
+    try:
+        d = json.loads((b / INFLIGHT).read_text(encoding="utf-8"))
+        return [x for x in d.get("items", []) if isinstance(x, dict) and x.get("status") == "open"]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def _inflight_save(b: Path, items: list[dict]) -> None:
+    tmp = b / (INFLIGHT + ".tmp")
+    tmp.write_text(json.dumps({"items": items}, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, b / INFLIGHT)
+
+
+def inflight(action: str, b: Path | None = None, id_: str = "", title: str = "", next_: str = "") -> str:
+    """add | done | cancel | list. An 'open' item is work the Lead started and has not finished: it must be resumed or closed, never forgotten."""
+    b = b or box()
+    with locked(b):
+        items = _inflight_load(b)
+        if action == "add":
+            title = (title or "").strip()[:200]
+            if not title:
+                return "not saved: give a title"
+            key = re.sub(r"[^a-z0-9]+", "-", (id_ or title).lower()).strip("-")[:40] or "task"
+            old = next((x for x in items if x["id"] == key), None)
+            if old:
+                old.update(title=title, next=(next_ or old.get("next", ""))[:300])
+            else:
+                items.append({"id": key, "title": title, "next": (next_ or "")[:300], "since": int(time.time()), "status": "open", "reminded": 0, "last_reminded": 0})
+            _inflight_save(b, items)
+            return f"saved '{key}': {len(items)} unfinished task(s). Resume it after the new order (or finish it first if the new order is normal); close it with action=done when it is finished, action=cancel only if the Boss drops it."
+        if action in ("done", "cancel"):
+            keep = [x for x in items if x["id"] != id_]
+            if len(keep) == len(items):
+                return "no such unfinished task: " + (", ".join(x["id"] for x in items) or "the list is empty")
+            _inflight_save(b, keep)
+            return f"closed '{id_}' ({action}). Still unfinished: " + (", ".join(x["id"] for x in keep) or "nothing")
+        return "unfinished tasks: " + ("; ".join(f"{x['id']}: {x['title']}" + (f" (next: {x['next']})" if x.get("next") else "") for x in items) or "none")
+
+
+def inflight_note(b: Path | None = None) -> str:
+    b = b or box()
+    items = _inflight_load(b)
+    return "\n".join(f"- {x['id']}: {x['title']}" + (f" (next step: {x['next']})" if x.get("next") else "") for x in items)
+
+
+def inflight_reminder(b: Path | None = None) -> str | None:
+    """Text for the Lead when it is about to stand by or stop while earlier work is still open (a limited number of times per item), else None."""
+    b = b or box()
+    with locked(b):
+        items = _inflight_load(b)
+        now = time.time()
+        due = [x for x in items if x.get("reminded", 0) < REMIND_MAX and now - x.get("last_reminded", 0) >= REMIND_EVERY]
+        if not due:
+            return None
+        for x in due:
+            x["reminded"] = x.get("reminded", 0) + 1
+            x["last_reminded"] = int(now)
+        _inflight_save(b, items)
+        return ("You still have UNFINISHED tasks that an earlier order interrupted. Do not forget them: tell the teammates to carry on from their saved checkpoint "
+                "and keep going until each is finished and checked against its criteria. Close one with the `inflight` tool (action=done) when it is really finished, "
+                "action=cancel only if the Boss dropped it.\n" + inflight_note(b))
+
+
+def take_peek(b: Path | None = None) -> bool:
+    """True when the user has written something that has not been handed over yet (nothing is marked as read)."""
+    b = b or box()
+    with locked(b):
+        return len([m for m in _log(b) if m["from"] == "user"]) > _cursor(b)
 
 
 def hook() -> None:
@@ -454,11 +530,19 @@ def hook() -> None:
         post(event["last_assistant_message"], "lead")
     texts = take()
     if not texts:
+        if event["hook_event_name"] == "Stop":
+            rem = inflight_reminder()
+            if rem:
+                print(json.dumps({"decision": "block", "reason": rem}))
         return
     note = "The user wrote in the team chat (web page). Please respond:\n" + "\n".join(texts) + ADDRESSED
     if event["hook_event_name"] == "PostToolUse":      # work was under way: the interruption rules of the run-team skill apply
-        note += ("\n\n(You were in the middle of a task. Follow section 3b of the run-team skill: stop, checkpoint where you are, "
-                 "take this order, say in one line whether it is urgent, then continue the earlier task, or do this one first and resume the earlier one after.)")
+        note += ("\n\n(You were in the middle of a task. Follow section 3b of the run-team skill. Do NOT drop the earlier work: first record it with the `inflight` tool "
+                 "(action=add, title, the next step), then take this order and say in one line whether it is urgent. Normal: the team carries on with the earlier task and this one follows "
+                 "(or goes to a free teammate). Urgent: this one first, then resume the earlier one from its checkpoint.)")
+    open_items = inflight_note()
+    if open_items:
+        note += "\n\nUnfinished tasks already on the list (resume them, do not leave them behind):\n" + open_items
     if event["hook_event_name"] == "Stop":
         print(json.dumps({"decision": "block", "reason": note}))
     else:
@@ -490,6 +574,18 @@ TOOL = {"name": "wait_for_message",
         "annotations": {"readOnlyHint": True, "openWorldHint": False}}
 
 
+INFLIGHT_TOOL = {"name": "inflight",
+                 "description": "The Lead's list of UNFINISHED tasks. When the Boss sends a new order while work is under way, record the earlier work first (action=add, title, next = its next step) "
+                                "so it is resumed after the new order and never forgotten. Close it with action=done when it is really finished (checked against its criteria), action=cancel only when the Boss drops it. "
+                                "action=list shows what is open. The Lead only.",
+                 "inputSchema": {"type": "object", "required": ["action"], "properties": {
+                     "action": {"type": "string", "enum": ["add", "done", "cancel", "list"]},
+                     "id": {"type": "string", "description": "Short id of the task (given by add from the title when omitted)"},
+                     "title": {"type": "string", "description": "What the task is (add)"},
+                     "next": {"type": "string", "description": "The next step when work resumes (add)"}}},
+                 "annotations": {"readOnlyHint": False, "openWorldHint": False}}
+
+
 def serve() -> None:
     out, cancelled = threading.Lock(), set()
 
@@ -502,6 +598,9 @@ def serve() -> None:
         if say:
             post(say, "lead")
         beat = time.time()
+        rem = inflight_reminder()
+        if rem and not take_peek():
+            return send({"id": rid, "result": {"content": [{"type": "text", "text": rem}]}})
         while rid not in cancelled:
             texts = take()
             if texts:
@@ -525,11 +624,15 @@ def serve() -> None:
         elif method == "ping":
             send({"id": rid, "result": {}})
         elif method == "tools/list":
-            send({"id": rid, "result": {"tools": [TOOL, SAY]}})
+            send({"id": rid, "result": {"tools": [TOOL, SAY, INFLIGHT_TOOL]}})
         elif method == "tools/call" and params.get("name") == "wait_for_message":
             say = (params.get("arguments") or {}).get("message")
             threading.Thread(target=wait, daemon=True, args=(
                 rid, (params.get("_meta") or {}).get("progressToken"), say if isinstance(say, str) else "")).start()
+        elif method == "tools/call" and params.get("name") == "inflight":
+            a = params.get("arguments") or {}
+            res = inflight(str(a.get("action")), None, str(a.get("id") or ""), str(a.get("title") or ""), str(a.get("next") or ""))
+            send({"id": rid, "result": {"content": [{"type": "text", "text": res}], "isError": res.startswith("not saved") or res.startswith("no such")}})
         elif method == "tools/call" and params.get("name") == "say":
             a = params.get("arguments") or {}
             fl = save_paths(a["files"]) if a.get("files") else []
