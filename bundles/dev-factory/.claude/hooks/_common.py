@@ -106,7 +106,12 @@ def allowed_places(ws: Path) -> list:
 
 
 def in_allowed_place(p: Path, ws: Path) -> bool:
-    return any(inside(p, r) for r in allowed_places(ws))
+    """Inside an opened folder, but never inside this team's own folder in an extra root (<root>/<team id>): the team does not rewrite its running copy."""
+    own = team_id()
+    for r in allowed_places(ws):
+        if inside(p, r) and not inside(p, r / own):
+            return True
+    return False
 
 
 def path_problem(raw: str, ws: Path) -> str | None:

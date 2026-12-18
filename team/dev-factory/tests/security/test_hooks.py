@@ -71,11 +71,11 @@ class TestGuardPaths(HookBase):
             pass
 
     def test_the_team_folder_in_the_user_home_is_open_and_the_rest_of_dot_claude_is_not(self):
-        team = self.home / ".claude" / "agent-team" / "team"
+        team = self.home / ".claude" / "agent-team" / "teams"
         (self.home / ".claude" / "agent-team" / "manager").mkdir(parents=True)
         (self.home / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
         self.assertEqual(self.paths("Write", file_path=str(team / "meta" / "CLAUDE.md"), content="x")[0], 0)      # a new team is built straight into it
-        self.assertEqual(self.paths("Write", file_path="~/.claude/agent-team/team/meta/run-team.sh", content="x")[0], 0)
+        self.assertEqual(self.paths("Write", file_path="~/.claude/agent-team/teams/meta/run-team.sh", content="x")[0], 0)
         team.mkdir(parents=True, exist_ok=True)
         (team / "a.md").write_text("x", encoding="utf-8")
         self.assertEqual(self.paths("Read", file_path=str(team / "a.md"))[0], 0)
@@ -83,7 +83,7 @@ class TestGuardPaths(HookBase):
         self.assertEqual(self.paths("Glob", pattern="*.md", path=str(team))[0], 0)
         self.assertEqual(self.paths("Grep", pattern="x", path=str(team))[0], 0)
         for bad in (self.home / ".claude" / "settings.json", self.home / ".claude" / "agent-team" / "manager" / "x", self.home / ".claude" / "agent-team" / "teams" / "dev-factory" / "x",
-                    self.home / ".claude" / "agent-team" / "team-evil" / "x", self.home / ".claude" / "agent-team" / "team" / ".." / "manager" / "x", self.home / ".ssh" / "id_rsa"):
+                    self.home / ".claude" / "agent-team" / "teams-evil" / "x", self.home / ".claude" / "agent-team" / "teams" / ".." / "manager" / "x", self.home / ".ssh" / "id_rsa"):
             self.assertEqual(self.paths("Read", file_path=str(bad))[0], 2, str(bad))
             self.assertEqual(self.paths("Write", file_path=str(bad), content="x")[0], 2, str(bad))
         self.assertEqual(self.paths("Write", file_path=str(team / ".env"), content="K=v")[0], 2)           # secret-like names stay blocked everywhere
@@ -95,7 +95,7 @@ class TestGuardPaths(HookBase):
             pass
 
     def test_the_shell_still_cannot_reach_dot_claude(self):
-        self.assertEqual(self.bash("ls ~/.claude/agent-team/team")[0], 2)
+        self.assertEqual(self.bash("ls ~/.claude/agent-team/teams")[0], 2)
         self.assertEqual(self.bash("cat ~/.claude/settings.json")[0], 2)
 
     def test_sec01_outside_workspace_denied(self):

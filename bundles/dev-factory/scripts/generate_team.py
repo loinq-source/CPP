@@ -460,13 +460,13 @@ ALLOW_NEEDS = {"generate_team": None, "staff_profiles": "staff", "mcp_broker": "
 
 
 # The factory opens a few places for itself (config/allowed_paths.json + the matching permission rules). A generated team never gets them: its settings go back to the whole-folder rules.
-FACTORY_ONLY_ALLOW = ("Read(~/.claude/agent-team/team/**)", "Edit(~/.claude/agent-team/team/**)", "Write(~/.claude/agent-team/team/**)", "Edit(./.claude/skills/**)", "Write(./.claude/skills/**)")
+FACTORY_ONLY_ALLOW = ("Read(~/.claude/agent-team/teams/**)", "Edit(~/.claude/agent-team/teams/**)", "Write(~/.claude/agent-team/teams/**)", "Edit(./.claude/skills/**)", "Write(./.claude/skills/**)")
 
 
 def strict_settings(st: dict) -> dict:
     perms = st["permissions"]
     perms["allow"] = [a for a in perms["allow"] if a not in FACTORY_ONLY_ALLOW]
-    perms["deny"] = [d for d in perms["deny"] if not (d.startswith(("Edit(./.claude/", "Write(./.claude/", "Read(~/.claude/")))]
+    perms["deny"] = [d for d in perms["deny"] if not d.startswith(("Edit(./.claude/", "Write(./.claude/", "Read(~/.claude/", "Edit(~/.claude/", "Write(~/.claude/"))]
     perms["deny"] = ["Edit(./.claude/**)", "Write(./.claude/**)", "Read(~/.claude/**)"] + perms["deny"]
     return st
 
