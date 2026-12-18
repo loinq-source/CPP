@@ -44,6 +44,10 @@ class TaskExport(unittest.TestCase):
         d = self.build([ev(2, "mcp__chat__say"), ev(3, "SendMessage", peer="lead"), ev(70, "Read", target="api.py"), ev(75, "mcp__chat__say")], msgs)
         self.assertEqual([x["original_request"] for x in d["tasks"]], ["Fix the API"])
 
+    def test_a_start_mark_is_not_a_step(self):
+        d = self.build([ev(5, "Read", target="a.py", phase="start", tool_use_id="x"), ev(6, "Read", target="a.py", tool_use_id="x")], [{"t": T0, "from": "user", "text": "Go"}])
+        self.assertEqual(len(d["tasks"][0]["execution_process"]), 1)
+
     def test_other_agents_are_left_out(self):
         d = self.build([ev(5, "Read", agent="research-agent", target="x.md")], [{"t": T0, "from": "user", "text": "Go"}])
         self.assertEqual(d["tasks"], [])

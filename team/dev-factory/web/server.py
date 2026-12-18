@@ -60,6 +60,9 @@ import team_dispatch  # noqa: E402
 import updates  # noqa: E402
 
 
+RUNNING_MAX = 180      # seconds: a tool call without an end older than this is not counted as running (a refused call never ends)
+
+
 def _cmdline(pid: int) -> str:
     try:
         return subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True, timeout=5).stdout.strip()
@@ -310,7 +313,19 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                             events.append(json.loads(line))
                         except ValueError:
                             continue
-                body = json.dumps({"source": "tool-audit.jsonl", "events": events}).encode()
+                # a tool call that began and has not ended yet = that agent is working right now (a long command, a long dispatch), even with no new event for minutes
+                ended = {e.get("tool_use_id") for e in events if e.get("phase") != "start" and e.get("tool_use_id")}
+                cut = time.time() - RUNNING_MAX
+                running = []
+                for e in events:
+                    if e.get("phase") == "start" and e.get("tool_use_id") not in ended:
+                        try:
+                            if datetime.fromisoformat(e["at"]).timestamp() >= cut:
+                                running.append({"agent_type": e.get("agent_type"), "tool": e.get("tool"), "at": e["at"]})
+                        except (KeyError, ValueError):
+                            pass
+                events = [e for e in events if e.get("phase") != "start"]
+                body = json.dumps({"source": "tool-audit.jsonl", "events": events, "running": running}).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Cache-Control", "no-store")

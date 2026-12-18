@@ -91,7 +91,7 @@ def build(agent_id: str, agent_name: str, events: list[dict], messages: list[dic
     now = now or datetime.now(timezone.utc)
     recs = []      # (ms, kind, payload) of this Agent only
     for e in events:
-        if event_agent(e) != agent_id:
+        if event_agent(e) != agent_id or e.get("phase") == "start":
             continue
         ms = _ms_of_iso(e.get("at"))
         if ms is not None:

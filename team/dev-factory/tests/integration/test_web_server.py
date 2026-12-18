@@ -84,6 +84,21 @@ class TestWeb(unittest.TestCase):
         self.assertEqual(post({"lead_full": False, "approver": "user"})[0], 200)                         # turning off never needs one
         self.assertEqual(self.req("POST", "/api/permission-policy", {"X-Token": self.tok}, "{}")[0], 403)   # only from the page itself
 
+    def test_events_tell_who_is_running_a_tool_right_now(self):
+        from datetime import datetime, timezone, timedelta
+        now = datetime.now(timezone.utc)
+        iso = lambda s: (now - timedelta(seconds=s)).isoformat(timespec="seconds")
+        rows = [{"at": iso(100), "tool": "Bash", "agent_type": "qa-validator", "phase": "start", "tool_use_id": "a"},          # still running
+                {"at": iso(90), "tool": "Read", "agent_type": "research-agent", "phase": "start", "tool_use_id": "b"},          # ended
+                {"at": iso(80), "tool": "Read", "agent_type": "research-agent", "tool_use_id": "b"},
+                {"at": iso(900), "tool": "Bash", "agent_type": "backend-engineer", "phase": "start", "tool_use_id": "c"},       # too old: a refused call never ends
+                {"at": iso(5), "tool": "Agent", "phase": "start", "tool_use_id": "d"}]                                          # the Lead (no agent type)
+        (self.tmp / "tool-audit.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        j = json.loads(self.req("GET", "/api/events", {"X-Token": self.tok})[1])
+        self.assertEqual(sorted((x["agent_type"] or "lead") for x in j["running"]), ["lead", "qa-validator"])
+        self.assertTrue(all(e.get("phase") != "start" for e in j["events"]))
+        self.assertEqual(len(j["events"]), 1)
+
     def test_binds_loopback_only(self):
         self.assertEqual(self.srv.server_address[0], "127.0.0.1")
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PostToolUse audit hook. Writes one JSON line per tool call to $AGENT_TEAM_LOG_DIR/tool-audit.jsonl.
+"""PostToolUse (and PreToolUse: phase "start") audit hook. Writes one JSON line per tool call to $AGENT_TEAM_LOG_DIR/tool-audit.jsonl.
 Never records file contents, command arguments, or tool output; only tool name, actor, and a redacted target.
 For agent-to-agent messages (SendMessage) and dispatches (Agent/Task) it also records "peer": the recipient's NAME only (a plain identifier; never the message), so the web page can draw who works with whom.
 Non-blocking by design (logging is not enforcement)."""
@@ -33,11 +33,18 @@ def main():
             peer = ti.get("subagent_type")
         if not (isinstance(peer, str) and re.fullmatch(r"[A-Za-z0-9_. -]{1,64}", peer)):
             peer = None
+        start = ev.get("hook_event_name") == "PreToolUse"
+        if start and str(ev.get("tool_name") or "").endswith("wait_for_message"):
+            return          # standing by for the Boss is not work: no "running" mark for it
         rec = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "tool": ev.get("tool_name"),
                "agent_id": ev.get("agent_id"), "agent_type": ev.get("agent_type"),
                "session_id": ev.get("session_id"), "target": target}
         if peer:
             rec["peer"] = peer
+        if start:
+            rec["phase"] = "start"          # a tool call began: the page shows the agent as working until the matching end (same tool_use_id) arrives
+        if isinstance(ev.get("tool_use_id"), str) and re.fullmatch(r"[A-Za-z0-9_-]{1,80}", ev["tool_use_id"]):
+            rec["tool_use_id"] = ev["tool_use_id"]
         p = Path(d)
         p.mkdir(parents=True, exist_ok=True)
         with open(p / "tool-audit.jsonl", "a", encoding="utf-8") as f:

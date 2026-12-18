@@ -167,6 +167,15 @@
             "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_model.py\""
           }
         ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/audit_log.py\""
+          }
+        ]
       }
     ],
     "PostToolUse": [

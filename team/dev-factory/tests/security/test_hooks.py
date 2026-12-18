@@ -290,6 +290,15 @@ class TestAudit(HookBase):
         self.assertEqual((recs[0]["target"], recs[0]["agent_type"]), ("python", "qa-validator"))
         self.assertEqual(recs[1]["target"], "z.txt")
 
+    def test_a_running_tool_call_is_marked_but_standing_by_is_not(self):
+        logs = self.tmp / "logs"
+        env = {**self.env, "AGENT_TEAM_LOG_DIR": str(logs)}
+        self.run_hook("audit_log.py", {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_use_id": "toolu_01A", "agent_type": "qa-validator", "tool_input": {"command": "sleep 300"}}, env=env)
+        self.run_hook("audit_log.py", {"hook_event_name": "PreToolUse", "tool_name": "mcp__chat__wait_for_message", "tool_use_id": "toolu_01B", "tool_input": {}}, env=env)
+        self.run_hook("audit_log.py", {"hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_use_id": "toolu_01A", "agent_type": "qa-validator", "tool_input": {"command": "sleep 300"}}, env=env)
+        recs = [json.loads(l) for l in (logs / "tool-audit.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(r["tool"], r.get("phase"), r.get("tool_use_id")) for r in recs], [("Bash", "start", "toolu_01A"), ("Bash", None, "toolu_01A")])      # the standby has no start mark
+
     def test_peer_is_only_the_recipient_name(self):
         logs = self.tmp / "logs"
         env = {**self.env, "AGENT_TEAM_LOG_DIR": str(logs)}
@@ -374,7 +383,7 @@ class TestTemplate(unittest.TestCase):
     def test_template_references_existing_scripts(self):
         t = json.loads(SETTINGS.read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in t["hooks"].values() for m in ev for h in m["hooks"]]
-        self.assertEqual(len(cmds), 13)      # the ten guards and logs, permission_bridge.py (PermissionRequest) and the two token savers guard_read_size.py and guard_model.py
+        self.assertEqual(len(cmds), 14)      # the ten guards and logs, permission_bridge.py (PermissionRequest) the two token savers guard_read_size.py and guard_model.py and the audit log again on PreToolUse (a running tool call)
         for c in cmds:
             if "web/chat.py" in c:
                 self.assertTrue((HOOKS.parents[1] / "web" / "chat.py").is_file())
