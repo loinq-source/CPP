@@ -50,7 +50,7 @@ def build(source: Path, out: Path, lock: Path, commit: str | None, branch: str =
                     raise SystemExit(f"secret-like file in source: {rel}")
                 dst = tmp / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(p, dst)
+                shutil.copyfile(p, dst); shutil.copymode(p, dst)      # keep the executable bit of run-team.sh and the scripts
         vj = tmp / "version.json"
         v = json.loads(vj.read_text(encoding="utf-8")) if vj.exists() else {}
         v.update({"id": manifest["id"], "version": manifest["version"], "commit": commit})
