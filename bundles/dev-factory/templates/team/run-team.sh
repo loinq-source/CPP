@@ -311,6 +311,18 @@ case "${AGENT_TEAM_PERMISSION_MODE:-auto}" in
 esac
 # The terminal opens Claude Code and it starts the lead by itself: the first prompt is the /run-team skill.
 [ "${#args[@]}" -gt 0 ] || args=("/run-team")
+# A resumed Lead sits idle at the terminal prompt: it takes the page's messages only when it does something (a tool call or the end of a turn), so a message typed on the page
+# would wait for ever. Give it a first prompt that makes it report, resume the unfinished tasks and stand by on the page (mcp__chat__wait_for_message).
+if [ "$RESUME" = "1" ]; then
+  _prev=""; _id=0
+  for _a in "${args[@]}"; do
+    case "$_prev" in --resume|-r|--from-pr) case "$_a" in -*) ;; *) _id=1 ;; esac ;; esac
+    _prev="$_a"
+  done
+  if [ "$_id" = "1" ] || printf '%s ' "${args[@]}" | grep -qE -- '(--continue|-c)( |$)'; then
+    args+=("The team page was opened again and this session was resumed. Do not start over. In one line tell the Boss in the chat that you are back, call the inflight tool (action=list) and carry on with every unfinished task from its next step, then stand by for the Boss with wait_for_message. Read any message the Boss wrote while you were away.")
+  fi
+fi
 rc=0
 while :; do
   write_mcp_config
