@@ -10,6 +10,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -98,6 +99,28 @@ class TestWeb(unittest.TestCase):
         self.assertEqual(sorted((x["agent_type"] or "lead") for x in j["running"]), ["lead", "qa-validator"])
         self.assertTrue(all(e.get("phase") != "start" for e in j["events"]))
         self.assertEqual(len(j["events"]), 1)
+
+    def test_update_now_stops_the_team_only_when_everything_is_in_place(self):
+        o = {"X-Token": self.tok, "Content-Type": "application/json", "Origin": f"http://127.0.0.1:{self.port}"}
+        post = lambda: self.req("POST", "/api/update-now", o, "{}")
+        have = {"team": {"installed": "1", "available": "2"}, "installer": None}
+        with mock.patch.object(server.updates, "state", return_value={"team": None, "installer": None}):
+            self.assertEqual(post()[0], 409)                                                       # nothing to update
+        with mock.patch.object(server.updates, "state", return_value=have):
+            st, body = post()
+            self.assertEqual(st, 409)
+            self.assertIn(b"older run-team.sh", body)                                              # this run cannot hand over to the updater
+            self.chat_dir.mkdir(parents=True, exist_ok=True)
+            (self.chat_dir / "caps").write_text("update\n", encoding="utf-8")
+            with mock.patch.object(server.self_update, "feasible", return_value=(False, "not started by the Manager")):
+                self.assertEqual(post()[0], 409)
+            with mock.patch.object(server.self_update, "feasible", return_value=(True, "")), mock.patch.object(server, "restart_lead", return_value=(409, {"error": "no running Claude Code session found"})):
+                self.assertEqual(post()[0], 409)
+                self.assertFalse((self.chat_dir / "update.request").exists())                      # a failed stop leaves no request behind
+            with mock.patch.object(server.self_update, "feasible", return_value=(True, "")), mock.patch.object(server, "restart_lead", return_value=(200, {"ok": True})):
+                self.assertEqual(post()[0], 200)
+                self.assertTrue((self.chat_dir / "update.request").is_file())
+        self.assertEqual(self.req("POST", "/api/update-now", {"X-Token": self.tok}, "{}")[0], 403)   # only from the page itself
 
     def test_binds_loopback_only(self):
         self.assertEqual(self.srv.server_address[0], "127.0.0.1")

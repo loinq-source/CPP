@@ -259,6 +259,10 @@ if [ -z "${AGENT_TEAM_MANAGER_TOKEN:-}" ] && [ "${AGENT_TEAM_CONSENTED:-}" != "1
 fi
 
 mkdir -p .chat results results/memory/inbox
+printf 'update\n' > .chat/caps      # what this run-team.sh can do for the page (the page offers "Update now" only when it says update)
+# After "Update now" the team is opened again with the session that was working: carry on with it (nothing was given on the command line).
+if [ "${#args[@]}" -eq 0 ] && [ -s .chat/resume.next ]; then args=(--resume "$(cat .chat/resume.next)"); RESUME=1; fi
+rm -f .chat/resume.next .chat/update.request
 "$PY" scripts/team_memory.py index >/dev/null 2>&1 || true   # team memory: MEMORY.md must exist before the Lead starts
 cp ".claude/languages/${LANG_CODE}.md" .chat/language.md
 printf '%s' "$LANG_CODE" > .chat/lang.txt      # the web page can switch the language later (chat.py set_lang)
@@ -336,6 +340,11 @@ while :; do
     --strict-mcp-config --mcp-config .chat/mcp.json \
     --append-system-prompt "You are the lead of the @@TEAM_NAME@@ team described in CLAUDE.md. Always speak ${SPEAK}; write files in English." \
     "${args[@]}" || rc=$?
+  # The page's "Update now": the Lead was stopped on purpose. Update, then open the team again with the same session (the Manager takes over from here).
+  if [ -f .chat/update.request ]; then
+    kill "$WEB_PID" 2>/dev/null || true
+    exec "$PY" web/self_update.py run --here "$HERE"
+  fi
   # The page's "Restart team" button leaves a flag and stops this Claude session: start a fresh one (same page, same chat).
   [ -f .chat/restart ] || break
   rm -f .chat/restart

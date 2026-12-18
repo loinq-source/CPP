@@ -542,6 +542,14 @@ def hook() -> None:
         return
     if event.get("agent_id") or event.get("hook_event_name") not in ("Stop", "PostToolUse"):
         return  # teammates and other events are not the lead
+    sid = event.get("session_id")
+    if isinstance(sid, str) and re.fullmatch(r"[A-Za-z0-9-]{8,64}", sid):      # the session to resume after an update or a restart
+        try:
+            f = box() / "lead-session.txt"
+            if not f.is_file() or f.read_text(encoding="utf-8").strip() != sid:
+                f.write_text(sid, encoding="utf-8")
+        except OSError:
+            pass
     if event["hook_event_name"] == "Stop" and isinstance(event.get("last_assistant_message"), str):
         post(event["last_assistant_message"], "lead")
     texts = take()
