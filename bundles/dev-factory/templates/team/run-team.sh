@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # ./run-team.sh [--vi|--en|--ja]   open the @@TEAM_NAME@@ team (the lead stands by for your order)
+# ./run-team.sh --resume <session id>   open the page and continue an earlier Lead session (also: --continue); the chat and the unfinished tasks are kept
 # ./run-team.sh check              show what is still missing
 # ./run-team.sh voice-vi           install the Vietnamese voices once (asks to confirm, then downloads ~1.2 GB)
 # ./run-team.sh voice-ja           check your local VOICEVOX engine for the Japanese voices (downloads nothing)
@@ -18,11 +19,13 @@ LANG_CODE="vi"
 LANG_SET=0
 ACCEPT=0
 CMD="start"
+RESUME=0
 args=()
 for a in "$@"; do
   case "$a" in
     --vi|--en|--ja) LANG_CODE="${a#--}"; LANG_SET=1 ;;
     --accept-unverified-isolation) ACCEPT=1 ;;
+    --resume|-r|--continue|-c|--from-pr) RESUME=1; args+=("$a") ;;      # continue an earlier session: the page opens as usual and nothing of the chat is cleared
     check) CMD="check" ;;
     voice-vi) CMD="voice-vi" ;;
     voice-ja) CMD="voice-ja" ;;
@@ -274,7 +277,7 @@ export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"   # Git Bash on Windows would 
 mkdir -p "$AGENT_TEAM_LOG_DIR"
 
 # Team chat + live page on localhost (loopback only, per-run token). The lead waits for what you type there.
-"$PY" web/chat.py reset
+if [ "$RESUME" = "1" ]; then :; else "$PY" web/chat.py reset; fi      # a fresh start empties the chat; a resumed one keeps it (and the list of unfinished tasks)
 printf '%s' "$$" > .chat/shell.pid      # the page's restart button finds the Claude session through this shell
 rm -f .chat/restart
 # The MCP config of the Lead's session: the chat server plus every MCP server the Lead approved and the user connected (role-scoped by guard_mcp.py).
