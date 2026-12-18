@@ -155,8 +155,12 @@ def validate_settings(root: Path, rep: Report) -> None:
               "env must enable CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1", rel)
     perms = s.get("permissions") or {}
     deny = perms.get("deny") or []
+    factory = (load_json(root / "manifest.json", rep, "MANIFEST") or {}).get("kind") == "factory"
     for needle in ("Bash(sudo *)", "Bash(git push *)", "Edit(./.claude/**)", "Read(./.env)"):
-        rep.check(needle in deny, "SETTINGS_DENY", f"permissions.deny must contain {needle}", rel)
+        # the factory opens .claude/skills (config/allowed_paths.json) and so denies the other parts of .claude one by one; a generated team keeps the whole-folder rule
+        narrowed = factory and needle == "Edit(./.claude/**)" and all(x in deny for x in ("Edit(./.claude/hooks/**)", "Edit(./.claude/agents/**)", "Edit(./.claude/team.settings.json)"))
+        rep.check(needle in deny or narrowed, "SETTINGS_DENY", f"permissions.deny must contain {needle}", rel)
+    rep.check(factory or not (root / "config" / "allowed_paths.json").exists(), "SETTINGS_OPEN_PATHS", "only the factory may open extra paths (config/allowed_paths.json)", rel)
     allow = " ".join(perms.get("allow") or [])
     rep.check("Bash(*)" not in (perms.get("allow") or []) and "bypassPermissions" not in json.dumps(s),
               "SETTINGS_BYPASS", "no blanket Bash allow and no bypassPermissions", rel)

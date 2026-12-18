@@ -85,11 +85,37 @@ def own_skill_file(raw: str, ws: Path) -> bool:
         return False
 
 
+def allowed_places(ws: Path) -> list:
+    """The folders config/allowed_paths.json opens on top of the workspace (resolved, links followed): extra roots in the user's home and folders of the
+    workspace's own .claude (skills). No file = none (the strict default: generated teams do not have it)."""
+    try:
+        c = json.loads((Path(__file__).resolve().parents[2] / "config" / "allowed_paths.json").read_text(encoding="utf-8"))
+        out = []
+        home = Path(os.path.realpath(Path.home()))
+        for x in c.get("extra_roots") or []:
+            if isinstance(x, str) and x.strip():
+                r = Path(os.path.realpath(os.path.expanduser(x)))
+                if r != home and home in r.parents and r.parent != home:      # inside the home, never the home itself or a top folder of it
+                    out.append(r)
+        for x in c.get("workspace_open") or []:
+            if isinstance(x, str) and x.strip() and ".." not in Path(x).parts and not Path(x).is_absolute():
+                out.append(Path(os.path.realpath(ws / x)))
+        return out
+    except Exception:
+        return []
+
+
+def in_allowed_place(p: Path, ws: Path) -> bool:
+    return any(inside(p, r) for r in allowed_places(ws))
+
+
 def path_problem(raw: str, ws: Path) -> str | None:
     """Return a human reason if the path must be denied, else None."""
     if not raw:
         return None
     p = resolve(raw, ws)
+    if in_allowed_place(p, ws):          # an opened folder (config/allowed_paths.json): only the secret-like names stay blocked
+        return "secret-like file name" if SECRET_NAME_RE.search(p.name) else None
     if not inside(p, ws):
         return "path is outside the approved workspace"
     parts = {x.lower() for x in p.parts}

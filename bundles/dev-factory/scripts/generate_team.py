@@ -52,7 +52,7 @@ STATIC_COPY = [
 # Factory-only: never copied into a generated team (matched on any path component or the relative path).
 STATIC_DENY_NAMES = {"__pycache__", ".chat", "results", ".git", ".DS_Store", "generate_team.py"}
 STATIC_DENY_PREFIX = ("bundle.lock",)
-STATIC_DENY_PATHS = {"workflows", "templates", "tests", ".claude/skills/team-brief", ".claude/skills/team-architecture",
+STATIC_DENY_PATHS = {"workflows", "templates", "tests", "config/allowed_paths.json", ".claude/skills/team-brief", ".claude/skills/team-architecture",
                      ".claude/skills/team-orchestration", ".claude/skills/team-packaging", ".claude/skills/team-ui-development",
                      ".claude/skills/role-research", ".claude/skills/agent-authoring", ".claude/skills/role-skill-design",
                      ".claude/skills/skill-authoring", ".claude/skills/runtime-integration", ".claude/skills/staff-design",
@@ -459,6 +459,18 @@ def build_mcp_catalog(brief: dict, warns: list | None = None) -> dict:
 ALLOW_NEEDS = {"generate_team": None, "staff_profiles": "staff", "mcp_broker": "mcp"}
 
 
+# The factory opens a few places for itself (config/allowed_paths.json + the matching permission rules). A generated team never gets them: its settings go back to the whole-folder rules.
+FACTORY_ONLY_ALLOW = ("Read(~/.claude/agent-team/team/**)", "Edit(~/.claude/agent-team/team/**)", "Write(~/.claude/agent-team/team/**)", "Edit(./.claude/skills/**)", "Write(./.claude/skills/**)")
+
+
+def strict_settings(st: dict) -> dict:
+    perms = st["permissions"]
+    perms["allow"] = [a for a in perms["allow"] if a not in FACTORY_ONLY_ALLOW]
+    perms["deny"] = [d for d in perms["deny"] if not (d.startswith(("Edit(./.claude/", "Write(./.claude/", "Read(~/.claude/")))]
+    perms["deny"] = ["Edit(./.claude/**)", "Write(./.claude/**)", "Read(~/.claude/**)"] + perms["deny"]
+    return st
+
+
 def derive_allow(allow: list[str], cast: dict) -> list[str]:
     duties = {e.get("duty") for e in cast["cast"]}
     out = []
@@ -562,6 +574,7 @@ def generate(brief_path: Path, job: Path, workspace: Path, out: Path) -> dict:
         write(build / ".claude" / "skills" / "run-team" / "SKILL.md", tmpl("team-lead.md.tmpl", **ctx))
         st = json.loads((build / ".claude" / "team.settings.json").read_text(encoding="utf-8"))
         st["permissions"]["allow"] = derive_allow(st["permissions"]["allow"], cast)
+        st = strict_settings(st)
         write(build / ".claude" / "team.settings.json", json.dumps(st, ensure_ascii=False, indent=2) + "\n")
         write(build / "README.md", tmpl("README.md.tmpl", **ctx))
         write(build / ".gitignore", tmpl("gitignore.tmpl", **ctx))
