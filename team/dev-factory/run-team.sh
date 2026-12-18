@@ -273,6 +273,8 @@ export AGENT_TEAM_LOG_DIR="$HERE_N/.chat/logs"
 export AGENT_TEAM_CHAT_DIR="$HERE_N/.chat"
 export AGENT_TEAM_LANG="$LANG_CODE"
 export CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
+# Tokens: every turn re-reads the whole conversation, so a long session gets dearer and dearer. Claude Code compacts it automatically; ask it to do so earlier than its default.
+export CLAUDE_AUTOCOMPACT_PCT_OVERRIDE="${CLAUDE_AUTOCOMPACT_PCT_OVERRIDE:-50}"
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"   # Git Bash on Windows would turn the "/run-team" prompt into "C:/Program Files/Git/run-team"
 mkdir -p "$AGENT_TEAM_LOG_DIR"
 
@@ -314,6 +316,9 @@ esac
 # A resumed Lead sits idle at the terminal prompt: it takes the page's messages only when it does something (a tool call or the end of a turn), so a message typed on the page
 # would wait for ever. Give it a first prompt that makes it report, resume the unfinished tasks and stand by on the page (mcp__chat__wait_for_message).
 if [ "$RESUME" = "1" ]; then
+  say "Resuming a session: it starts with everything said so far, so every message costs more tokens. For a long session, type /compact first, or start a fresh one (./run-team.sh) and let the Lead read results/." \
+      "Đang nối lại phiên cũ: phiên mang theo toàn bộ nội dung đã nói nên mỗi tin nhắn tốn nhiều token hơn. Phiên dài thì gõ /compact trước, hoặc mở phiên mới (./run-team.sh) và để Lead đọc lại results/." \
+      "前のセッションを再開します。これまでの内容をすべて読み込むため、メッセージごとのトークンが増えます。長いセッションは先に /compact を入力するか、新しいセッション（./run-team.sh）を始めて Lead に results/ を読ませてください。"
   _prev=""; _id=0
   for _a in "${args[@]}"; do
     case "$_prev" in --resume|-r|--from-pr) case "$_a" in -*) ;; *) _id=1 ;; esac ;; esac

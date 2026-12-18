@@ -597,7 +597,7 @@ TOOL = {"name": "wait_for_message",
 
 INFLIGHT_TOOL = {"name": "inflight",
                  "description": "The Lead's list of UNFINISHED tasks. When the Boss sends a new order while work is under way, record the earlier work first (action=add, title, next = its next step) "
-                                "so it is resumed after the new order and never forgotten. Close it with action=done when it is really finished (checked against its criteria), action=cancel only when the Boss drops it. "
+                                "so it is resumed after the new order and never forgotten. Call it ONCE per interruption (all the unfinished work in one call, in the same turn as your other calls), never per small step: every turn re-reads the whole conversation. Close it with action=done when it is really finished (checked against its criteria), action=cancel only when the Boss drops it. "
                                 "action=list shows what is open. The Lead only.",
                  "inputSchema": {"type": "object", "required": ["action"], "properties": {
                      "action": {"type": "string", "enum": ["add", "done", "cancel", "list"]},

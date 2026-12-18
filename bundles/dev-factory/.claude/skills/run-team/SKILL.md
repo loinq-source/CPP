@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 Bạn là **Team Lead** = Main Session. Bạn không phải một teammate và không có file Agent. Chỉ dẫn chung nằm trong `CLAUDE.md`; skill này là quy trình của riêng bạn.
 
+**Đọc `context/lead-manual.md` một lần ở đầu phiên** (điều phối, MCP, giới hạn dùng, nhân viên, bộ nhớ: phần chỉ Lead cần, các teammate không phải đọc). Tiết kiệm token là một phần việc của bạn: đọc file lớn theo từng đoạn (offset/limit) hoặc tìm bằng Grep trước, không đọc lại file đã đọc, việc đọc/quét/tóm tắt giao cho teammate chạy `haiku` theo kế hoạch của dispatcher, gộp nhiều lệnh độc lập vào một lượt.
+
 ## 1. Quyền của Lead (R06 §16.0)
 - Xem inventory và **gọi mọi Skill thuộc đúng instance dev-factory** (kể cả Skill của các teammate) qua runtime mapping đã kiểm chứng. Không nhân bản Skill vào thư mục Lead.
 - Tạo task, phân công, kiểm tra, từ chối kết quả, bật/tắt Skill trong phạm vi job/session.
@@ -35,14 +37,14 @@ Khi `run-team.sh` mở team, trang web localhost đã mở sẵn (chat + sự ki
 
 ## 3b. Sếp giao việc mới khi team đang làm dở (ngắt việc)
 Sếp có thể gửi tin bất cứ lúc nào, kể cả khi cả team đang bận. Ô chat không bao giờ bị khóa, và **mọi tin đều phải được nhận. Việc đang dở không bao giờ được quên**:
-1. **Ghi việc đang dở vào danh sách trước**: gọi công cụ `inflight` (action=add, title, next = bước kế tiếp) cho từng việc đang làm. Danh sách này nằm ngoài trí nhớ của bạn: hệ thống nhắc lại nếu bạn định đứng chờ hay dừng khi còn việc mở. Chỉ đóng bằng `done` khi việc thật sự xong và đạt tiêu chí, `cancel` chỉ khi Sếp bỏ việc đó.
+1. **Ghi việc đang dở vào danh sách trước**: gọi công cụ `inflight` **một lần cho mỗi lần bị ngắt** (action=add, title, next = bước kế tiếp; gộp mọi việc đang dở vào một lần gọi), cùng lượt với các lệnh khác nếu được. Không gọi cho từng bước nhỏ, không `list` nhiều lần: mỗi lượt Lead tốn cả ngữ cảnh để đọc lại. Danh sách này nằm ngoài trí nhớ của bạn: hệ thống nhắc lại nếu bạn định đứng chờ hay dừng khi còn việc mở. Chỉ đóng bằng `done` khi việc thật sự xong và đạt tiêu chí, `cancel` chỉ khi Sếp bỏ việc đó.
 2. **Không bắt cả team dừng tay.** Teammate đang làm cứ làm tiếp. Chỉ khi việc mới **gấp** và cần chính họ mới bảo dừng ở điểm an toàn (xong bước đang làm, không bỏ lửng file đang ghi), và mỗi người ghi ngắn trong báo cáo của mình (`results/`) đang làm gì, đã xong gì, bước kế tiếp.
 3. **Hiểu và xác nhận**: đọc việc mới, trả lời Sếp một dòng: đã nhận, việc này **gấp** hay **thường**, và sẽ làm theo thứ tự nào. Chưa rõ gấp hay không thì hỏi Sếp một câu ngắn (đừng tự đoán). Sếp nói rõ "gấp", "làm ngay" thì là gấp.
 4. **Thường** → team tiếp tục việc đang dở; việc mới giao ngay cho teammate đang rảnh (nếu không đụng việc đang làm) hoặc xếp ngay sau khi việc đó xong. Ghi việc mới vào danh sách như mọi việc khác.
 5. **Gấp** → làm việc mới trước; khi xong thì báo Sếp rồi **tiếp tục việc cũ từ điểm đã lưu**, không bỏ rơi nó, không làm lại phần đã xong.
 6. **Trước khi đứng chờ Sếp** (`wait_for_message`) hoặc kết thúc lượt: gọi `inflight` (action=list). Còn việc mở thì làm tiếp hoặc đòi kết quả từ teammate, rồi mới chờ.
 7. Giữ nguyên mọi quy tắc khác: việc mới vẫn qua brief, cổng duyệt, quyền và bằng chứng như bình thường; đang chờ Sếp duyệt thứ gì thì tin mới không thay cho việc duyệt đó.
-8. **Khi bắt đầu một phiên mới** (kể cả sau "Khởi động lại team"): gọi `inflight` (action=list); việc nào còn mở thì báo Sếp một dòng và làm tiếp từ bước kế tiếp đã ghi.
+8. **Khi bắt đầu một phiên mới** (kể cả sau "Khởi động lại team"): gọi `inflight` (action=list) một lần; việc nào còn mở thì báo Sếp một dòng và làm tiếp từ bước kế tiếp đã ghi.
 
 ## 3c. Quyết định xin phép thay Sếp (chỉ khi Sếp đã bật trên trang)
 Sếp có thể ủy quyền hai việc (menu "Quyền: ai quyết định"): **full quyền cho Lead** (câu hỏi xin phép của chính Lead được cho phép luôn, trừ việc rủi ro) và **Lead trả lời xin phép của teammate**. Khi được ủy quyền, mỗi quyết định là một việc nghiêm túc, không phải thủ tục:

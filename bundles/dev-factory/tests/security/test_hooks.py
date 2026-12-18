@@ -171,6 +171,63 @@ class TestGuardPaths(HookBase):
         self.assertNotIn("FAKE-SECRET-VALUE-123", err)
 
 
+class TestTokenSavers(HookBase):
+    def read(self, path, **kw):
+        return self.run_hook("guard_read_size.py", {"tool_name": "Read", "tool_input": {"file_path": str(path), **kw}, "session_id": "s1"},
+                             env={**self.env, "AGENT_TEAM_CHAT_DIR": str(self.ws / ".chat")})
+
+    def test_a_big_file_is_not_read_whole_but_parts_and_small_files_are(self):
+        big, small = self.ws / "big.md", self.ws / "small.md"
+        big.write_text("line\n" * 5000, encoding="utf-8")
+        small.write_text("x" * 2000, encoding="utf-8")
+        self.assertEqual(self.read(big)[0], 2)
+        self.assertIn("offset and limit", self.read(big)[1])
+        self.assertEqual(self.read(big, limit=100)[0], 0)
+        self.assertEqual(self.read(big, offset=300, limit=100)[0], 0)
+        self.assertEqual(self.read(small)[0], 0)
+        self.assertEqual(self.read(small)[0], 0)                      # too small to matter: may be read again
+        (self.ws / "a.png").write_bytes(b"\x89PNG" + b"0" * 50000)
+        self.assertEqual(self.read(self.ws / "a.png")[0], 0)
+        sk = self.ws / ".claude" / "skills" / "x" / "SKILL.md"
+        sk.parent.mkdir(parents=True)
+        sk.write_text("s" * 20000, encoding="utf-8")
+        self.assertEqual(self.read(sk)[0], 0)                          # the Lead reads its own process whole
+        self.assertEqual(self.read(self.ws / "missing.md")[0], 0)
+
+    def test_the_same_unchanged_file_is_not_read_whole_twice_in_a_session(self):
+        f = self.ws / "mid.md"
+        f.write_text("m" * 8000, encoding="utf-8")
+        self.assertEqual(self.read(f)[0], 0)
+        rc, err = self.read(f)
+        self.assertEqual(rc, 2)
+        self.assertIn("already read", err)
+        self.assertEqual(self.read(f, limit=50)[0], 0)
+        f.write_text("m" * 8001, encoding="utf-8")                      # changed: a new read is fine
+        self.assertEqual(self.read(f)[0], 0)
+
+    def test_the_hook_never_blocks_on_its_own_error(self):
+        self.assertEqual(self.run_hook("guard_read_size.py", None, raw="{bad")[0], 0)
+        self.assertEqual(self.run_hook("guard_model.py", None, raw="{bad")[0], 0)
+
+    def agent(self, model, agent="research-agent", rec=None):
+        chat = self.ws / ".chat"
+        chat.mkdir(exist_ok=True)
+        (chat / "dispatch.json").write_text(json.dumps({"models": rec if rec is not None else {"research-agent": {"tier": "haiku", "kind": "read", "task": "scan"}}}), encoding="utf-8")
+        ti = {"subagent_type": agent, "prompt": "x"}
+        if model:
+            ti["model"] = model
+        return self.run_hook("guard_model.py", {"tool_name": "Agent", "tool_input": ti}, env={**self.env, "AGENT_TEAM_CHAT_DIR": str(chat)})
+
+    def test_a_teammate_gets_the_model_the_dispatcher_recorded(self):
+        self.assertEqual(self.agent("haiku")[0], 0)
+        rc, err = self.agent("sonnet")
+        self.assertEqual(rc, 2)
+        self.assertIn("'haiku'", err)
+        self.assertEqual(self.agent(None)[0], 2)                         # no model given: the default would be a bigger one
+        self.assertEqual(self.agent("sonnet", agent="qa-validator")[0], 0)   # nothing recorded for this one: no opinion
+        self.assertEqual(self.agent("sonnet", rec={"research-agent": {"tier": "inherit", "kind": "x", "task": "t"}})[0], 0)
+
+
 class TestGuardBash(HookBase):
     def test_allows_normal_dev_commands(self):
         for c in ("python -m unittest discover -s tests", "ls src", "git status", "git diff --stat",
@@ -317,7 +374,7 @@ class TestTemplate(unittest.TestCase):
     def test_template_references_existing_scripts(self):
         t = json.loads(SETTINGS.read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in t["hooks"].values() for m in ev for h in m["hooks"]]
-        self.assertEqual(len(cmds), 11)      # the ten guards and logs plus permission_bridge.py (PermissionRequest)
+        self.assertEqual(len(cmds), 13)      # the ten guards and logs, permission_bridge.py (PermissionRequest) and the two token savers guard_read_size.py and guard_model.py
         for c in cmds:
             if "web/chat.py" in c:
                 self.assertTrue((HOOKS.parents[1] / "web" / "chat.py").is_file())
