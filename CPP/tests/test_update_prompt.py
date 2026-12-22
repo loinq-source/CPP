@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from CPP.manager import cli  # noqa: E402
+from manager import cli  # noqa: E402
 
 
 class UpdatePrompt(unittest.TestCase):

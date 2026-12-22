@@ -8,13 +8,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from CPP.setup import install_menu, uninstall_menu
-from CPP.setup import update_menu  # noqa: E402
-from CPP.setup.language import choose_locale, load_strings  # noqa: E402
+from setup import install_menu, uninstall_menu
+from setup import update_menu  # noqa: E402
+from setup.language import choose_locale, load_strings  # noqa: E402
 
 
 def main(inp=input, out=print, home: Path | None = None, install_only: bool = False) -> int:   # install_only: tests only
-    from CPP.manager.cli import _utf8_console
+    from manager.cli import _utf8_console
     _utf8_console()          # a legacy Windows console code page must not crash Vietnamese/Japanese text
     locale = choose_locale(inp, out)
     S = load_strings(ROOT, locale)

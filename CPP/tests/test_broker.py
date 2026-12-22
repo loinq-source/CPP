@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from CPP.manager.broker import Broker, BrokerError  # noqa: E402
+from manager.broker import Broker, BrokerError  # noqa: E402
 
 
 def git(ws, *a):
@@ -235,7 +235,7 @@ class TestApprovalAndExecution(BrokerBase):
 
     def test_p0_file_content_never_read(self):
         # classification of a secret must not open the file: make it unreadable-by-content check via monkeypatch
-        import CPP.manager.broker as mb
+        import manager.broker as mb
         called = []
         orig = mb.sha256_file
         mb.sha256_file = lambda p: (called.append(str(p)), orig(p))[1]

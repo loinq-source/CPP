@@ -31,9 +31,9 @@ def refresh_manager(home: Path | None = None, out=print, S: dict | None = None) 
     Files the user changed are kept. Quiet when the Manager is not installed. Returns True when it ran."""
     if not manager_cli(home).is_file():
         return False
-    from CPP.manager.install import install_manager
-    from CPP.manager.security import check_install_target
-    from CPP.manager.utils import Journal, instance_lock, new_txid, recover_stale_journal
+    from manager.install import install_manager
+    from manager.security import check_install_target
+    from manager.utils import Journal, instance_lock, new_txid, recover_stale_journal
     paths = check_install_target(home or Path.home())
     recover_stale_journal(paths)
     txid = new_txid()
@@ -66,8 +66,8 @@ def repair(root: Path, **kw) -> int:
 
 def factory_state(home: Path | None = None) -> str | None:
     try:
-        from CPP.manager.registry import Registry
-        from CPP.manager.security import check_install_target
+        from manager.registry import Registry
+        from manager.security import check_install_target
         inst = Registry(check_install_target(home or Path.home())).get()
         return inst["state"] if inst else None
     except Exception:
@@ -84,7 +84,7 @@ def open_factory(workspace: str | None, **kw) -> int:
 def save_language(locale: str, home: Path | None = None, out=print, S=None) -> bool:
     """Store the chosen language with the installed team (Manager messages and the team's own language)."""
     try:
-        from CPP.manager.cli import LANGS, set_locale
+        from manager.cli import LANGS, set_locale
         ok = set_locale(home or Path.home(), locale)
     except Exception:
         ok = False
@@ -96,9 +96,9 @@ def save_language(locale: str, home: Path | None = None, out=print, S=None) -> b
 def update_installer(out=print, inp=input, home: Path | None = None, S: dict | None = None) -> int:
     S = S or {}
     """Refresh the installed Manager (the persistent tool) from THIS package. Files the user modified are never overwritten."""
-    from CPP.manager.install import install_manager
-    from CPP.manager.security import check_install_target
-    from CPP.manager.utils import Journal, instance_lock, new_txid, recover_stale_journal
+    from manager.install import install_manager
+    from manager.security import check_install_target
+    from manager.utils import Journal, instance_lock, new_txid, recover_stale_journal
     paths = check_install_target(home or Path.home())
     if not manager_cli(home).is_file():
         out(S.get("mgr_none", "Manager is not installed. Install the DEV Team first."))
@@ -152,8 +152,8 @@ def ensure_claude_folder(S: dict, out=print, home: Path | None = None) -> bool:
     """Finds the user's .claude folder by itself (no window, no question): it is always <home>/.claude, because the Manager and the team are
     installed under it. Already there: it is used as it is. Not there yet (Claude Code never ran): the empty base folder is created.
     Refused, with the reason, when the target is unsafe (a symlink, CLAUDE_CONFIG_DIR pointing elsewhere, a file named .claude...)."""
-    from CPP.manager.security import check_install_target
-    from CPP.manager.utils import ManagerError
+    from manager.security import check_install_target
+    from manager.utils import ManagerError
     mine = (home or Path.home()).resolve()
     claude = mine / ".claude"
     try:
