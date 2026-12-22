@@ -1,5 +1,0 @@
-{
-  "schema": "meta-team.specialists.catalog/1",
-  "note": "Maintained by specialist_ctl.py. Statuses: proposed | approved | rejected | deprecated. Specialists are independent Agents; none pre-created.",
-  "specialists": []
-}
