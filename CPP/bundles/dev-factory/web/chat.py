@@ -581,6 +581,20 @@ def hook() -> None:
 ADDRESSED = ("\n\n(A line starting with [TO TEAMMATE @id] is a direct order from the user to that teammate: pass it to them as it is, with the "
              "user's exact words, and let them answer in the chat with the `say` tool. Every other line is for you, the Lead: split the work as usual.)")
 
+SAY_MAX_CHARS = 300      # CLAUDE.md: at most 2 sentences, about 200 characters; some room for Vietnamese and names
+
+
+def say_too_long(txt: str) -> str:
+    """A `say` line that breaks the chat rule (too long, a table, a list): the refusal text, else ""."""
+    lines = [ln.strip() for ln in txt.strip().splitlines() if ln.strip()]
+    table = any(ln.startswith("|") and ln.count("|") >= 3 for ln in lines)
+    listy = sum(1 for ln in lines if ln[:2] in ("- ", "* ") or ln[:1] == "#") >= 2
+    if len(txt.strip()) <= SAY_MAX_CHARS and not table and not listy:
+        return ""
+    return (f"not posted: a chat line is at most 2 short sentences (about {SAY_MAX_CHARS} characters), no tables, lists or headings. "
+            "Put the detail in a file in results/ and say one line about it, with the file in `files` if the Boss should open it.")
+
+
 SAY = {"name": "say",
        "description": "Speak in the team's group chat as a teammate (the user and everyone read it): discuss, ask a colleague, answer the user when "
                      "you were addressed with @, or report. Short, like a real person, in the team language. Do not paste file contents or secrets in the text. "
@@ -700,6 +714,10 @@ def serve() -> None:
             a = params.get("arguments") or {}
             fl = save_paths(a["files"]) if a.get("files") else []
             txt, mem = a.get("text") if isinstance(a.get("text"), str) else "", a.get("member")
+            long_msg = say_too_long(txt)
+            if long_msg:
+                send({"id": rid, "result": {"content": [{"type": "text", "text": long_msg}], "isError": True}})
+                continue
             ok = fl is not None and isinstance(mem, str) and (post(txt, "lead", files=fl, to=a.get("to")) if mem == "lead" else post(txt, "member", member=mem, files=fl, to=a.get("to")))
             send({"id": rid, "result": {"content": [{"type": "text", "text": ("posted" + (f". @{a['to']} has not answered yet: the Lead passes your line on and they reply in the chat." if isinstance(a.get("to"), str) and a["to"] in roster() and a["to"] != mem else "")) if ok else "not posted: unknown member, empty message, or a file refused (only files inside results/, up to 8 MB each, max 5)"}], "isError": not ok}})
         elif method == "notifications/cancelled":

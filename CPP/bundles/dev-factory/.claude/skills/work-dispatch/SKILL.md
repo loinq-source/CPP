@@ -23,7 +23,7 @@ Brief đã duyệt (`docs/brief.md`); danh sách thành viên và Skill của h�
 3. Với từng task, dùng Skill `cost-and-access` để chọn model và đề xuất quyền; ghi vào bảng phân công `results/dispatch-<job>.md` và gửi Lead duyệt (nêu rõ phần cần Lead `approve`).
 4. Sau khi Lead duyệt: ghi model bằng `python3 scripts/team_dispatch.py model ...`, mở quyền bằng `open`, báo Lead để Lead giao task và tạo teammate đúng model.
 5. Theo dõi: khi một task xong, kiểm tra `python3 scripts/team_dispatch.py status` rằng quyền của người đó đã đóng; còn mở thì `close`.
-6. Cuối job lập `results/dossier-<job>.md`: bảng phân công và trạng thái (PASSED/FAILED/BLOCKED/NOT_RUN/NEED_CONFIRM), bằng chứng (đường dẫn) của từng người, kết quả `python3 scripts/team_dispatch.py report` (model và nhật ký quyền), việc chưa xong, rủi ro. Gửi Lead.
+6. **Mọi job** (kể cả job sửa lỗi, bảo trì) đều có `results/dispatch-<job>.md` và `results/dossier-<job>.md`; job nhỏ một người thì báo Lead "không lập, lý do". Cuối job lập `results/dossier-<job>.md`: bảng phân công và trạng thái (PASSED/FAILED/BLOCKED/NOT_RUN/NEED_CONFIRM), bằng chứng (đường dẫn) của từng người, kết quả `python3 scripts/team_dispatch.py report` (model và nhật ký quyền), việc chưa xong, rủi ro. Gửi Lead.
 
 ## Đầu ra
 `results/dispatch-<job>.md` (kế hoạch) và `results/dossier-<job>.md` (hồ sơ nộp Lead). Không có số liệu tiết kiệm bịa ra: chỉ nêu tier đã chọn, lý do và nhật ký quyền.

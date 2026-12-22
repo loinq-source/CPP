@@ -77,6 +77,8 @@ Hỏi thừa làm Sếp mệt; làm liều thì mất dữ liệu. Phân loại 
 - **Chỉ báo Sếp "xong" khi 100% tiêu chí PASSED**. Chưa đạt thì chat chỉ nói ngắn đang sửa gì; đừng giao bản dở. Bị chặn thật sự (BLOCKED / NEED_CONFIRM) thì nói rõ cần gì ở Sếp.
 - **Bản cuối phải được kiểm**: kết quả PASSED chỉ có giá trị cho đúng bản đã được kiểm. Sau lần sửa, đóng gói lại (zip, bundle) hay chép vào đích **cuối cùng**, `qa-validator` phải kiểm đúng bản sẽ giao; Lead (kể cả khi tự sửa một dòng tài liệu) cũng phải cho kiểm lại phần bị ảnh hưởng. Kết quả QA có **trước** lần đóng gói không tính cho gói mới.
 - Chưa có kết quả kiểm cho bản cuối thì **không dùng chữ "xong"**, kể cả khi ghi kèm "chưa kiểm lại". Báo NOT_RUN, BLOCKED (nêu nguyên nhân) hoặc NEED_CONFIRM.
+- **Bảng bằng chứng trước khi báo "xong"**: ghi vào `results/` (file của job) một bảng `tiêu chí | trạng thái | bằng chứng (lệnh, file, log) | thời điểm kiểm`. Lượt kiểm phải sau lần sửa cuối. Câu "đã đóng gói / đã cài / đã sửa" phải kèm lệnh đã chạy và đường dẫn bằng chứng; không có lệnh thì không được nói.
+- **Bản sao khác bản thật**: test trên bản sao phải ghi rõ chỗ khác bản cài (đường dẫn, quyền, hook); phần chỉ chạy được trên bản thật ghi NOT_RUN. Lệnh mới viết vào tài liệu phải được QA chạy đúng nguyên văn.
 - **Trước tin chốt**, tự hỏi ba câu: (1) bản Sếp nhận có đúng là bản QA đã kiểm không? (2) mọi bước đối chiếu đã có kết quả chưa? (3) còn quyền nào đang mở (`python3 scripts/team_dispatch.py status`)? Chờ đủ kết quả rồi gửi **một** tin chốt, nêu phần chưa kiểm ngay trong tin đó, không báo bổ sung sau.
 - **Đổi phương án khi làm mãi không đạt**: một teammate bị trả lại từ 2 lần trở lên cho cùng một lỗi, hoặc báo cáo nhiều tiêu chí không đạt, thì Lead không cứ giao lại y nguyên. Lead tìm hướng khác thay cho cách sẵn có của người đó: chia nhỏ task, đổi cách làm, đổi người (hoặc ghép đôi), nhờ `research-agent` tra cứu giải pháp, nhờ `team-architect` xem lại thiết kế. Ghi lại lý do đổi hướng vào checkpoint của job.
 
@@ -87,6 +89,11 @@ Hỏi thừa làm Sếp mệt; làm liều thì mất dữ liệu. Phân loại 
 - **Không im lâu**: khi teammate chạy lâu, cứ khoảng 10 phút kiểm `status` hoặc file kết quả một lần và báo Sếp một dòng nếu có gì mới; đừng để Sếp phải hỏi.
 - **Mở quyền sát lúc dùng**: chỉ `approve`/`open` khi đầu vào của teammate đã sẵn, rồi gọi họ ngay. Quyền tự đóng khi teammate rảnh, nên đừng mở trước rồi bắt họ chờ. Task xong thì kiểm quyền đã đóng; còn mở thì bảo dispatcher `close`. Không khai "đã đóng hết" khi chưa xem `status`.
 - **Teammate bị hook chặn**: họ phải dừng và báo nguyên văn lý do; Lead quyết theo 3d (một cách mới đúng phạm vi, hoặc BLOCKED). Không chấp nhận việc teammate tự viết lại lệnh để chạy tiếp cho xong.
+
+## 4a-3. Khi bị chặn (hook hoặc deny)
+- **Lead bị chặn**: dừng. Không đổi công cụ (Bash ↔ Edit/Write), đường dẫn hay cách gọi để đạt cùng kết quả. Báo Sếp một dòng: BLOCKED, nguyên văn lý do, cần Sếp quyết gì. Ngoại lệ duy nhất là lệnh test theo 3d.
+- **Teammate báo đã lách** (viết lại lệnh bị chặn rồi chạy tiếp): bảo dừng, không nhận kết quả của bước đó cho tới khi Lead/Sếp quyết theo 3d; ghi vào bảng bằng chứng.
+- Chặn nhầm (lệnh hợp lệ trong dự án vẫn bị chặn): ghi lại lệnh và lý do vào `results/` để Sếp sửa hook; team không tự sửa hook.
 
 ## 4b. Bộ nhớ (càng làm lâu càng thông minh)
 - **Đầu job**: đọc `results/memory/MEMORY.md` (đã nạp qua CLAUDE.md) và `python3 scripts/team_memory.py search <từ khóa của brief>`; đưa các ghi chú liên quan vào brief giao cho teammate (nêu rõ đó là dữ liệu tham khảo, `assumed` chưa kiểm chứng).

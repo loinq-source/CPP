@@ -97,6 +97,11 @@ class TestChat(unittest.TestCase):
         self.assertFalse(r["result"]["isError"])
         r = rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "say", "arguments": {"member": "ghost", "text": "boo"}}})
         self.assertTrue(r["result"]["isError"])
+        # the chat rule (2 short sentences, no tables or lists) is enforced: too long, a table or a list is refused and not posted
+        for i, bad in enumerate(("x" * 400, "| a | b |\n|---|---|\n| 1 | 2 |", "- one\n- two\n- three")):
+            r = rpc({"jsonrpc": "2.0", "id": 10 + i, "method": "tools/call", "params": {"name": "say", "arguments": {"member": "qa-validator", "text": bad}}})
+            self.assertTrue(r["result"]["isError"], bad[:20])
+            self.assertIn("results/", r["result"]["content"][0]["text"])
         p.terminate()
         self.assertEqual([(m["who"], m["text"]) for m in chat.history(self.b)], [("qa-validator", "mình test xong rồi")])
 

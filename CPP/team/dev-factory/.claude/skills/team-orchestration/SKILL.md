@@ -23,7 +23,7 @@ Brief đã duyệt; danh sách role; workspace job; giới hạn đồng thời 
 4. Review từng đầu ra theo danh sách tiêu chí nghiệm thu đã lập: có evidence? đúng owner? đúng schema? Không đạt → trả lại đúng role kèm lý do cụ thể và lặp cho tới khi đạt 100%; chỉ giao kết quả cho Sếp khi mọi tiêu chí PASSED. Một role bị trả lại 2 lần cho cùng lỗi → đổi phương án (chia nhỏ, đổi người hoặc ghép đôi, nhờ research-agent/team-architect), xem `run-team` mục 4a.
 5. Không cho role tự duyệt sản phẩm của chính mình; QA phải độc lập.
 6. Cập nhật trạng thái job và ghi checkpoint (`jobs/<id>/state.json`) sau mỗi gate; cho phép resume.
-7. Khi hoàn tất, nhận hồ sơ `results/dossier-<job>.md` từ dispatcher (kèm nhật ký quyền và model) và kiểm tra mọi quyền đã đóng. Tổng hợp báo cáo: file đã tạo, test PASSED/FAILED/BLOCKED/NOT_RUN, giới hạn chưa kiểm chứng.
+7. Job chỉ được đóng khi có `results/dispatch-<job>.md` và `results/dossier-<job>.md` (job nhỏ một người: ghi một dòng "không lập, lý do" trong báo cáo). Khi hoàn tất, nhận hồ sơ `results/dossier-<job>.md` từ dispatcher (kèm nhật ký quyền và model) và kiểm tra mọi quyền đã đóng. Tổng hợp báo cáo: file đã tạo, test PASSED/FAILED/BLOCKED/NOT_RUN, giới hạn chưa kiểm chứng.
 
 ## Bảo trì (sửa lỗi, chạy thử, đóng gói team đã có)
 Phần lớn job thực tế là loại này, không phải tạo team mới. Làm theo thứ tự, mỗi bước có bằng chứng:
