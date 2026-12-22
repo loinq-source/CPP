@@ -3,7 +3,7 @@
 `run-team.sh voice-ja` (VOICEVOX Core). Stdlib only. The page never gets a file path or a command: it names a chat message that is
 already in the log (and a language); this module speaks that message's own text (or its cached translation), with the voice of
 the teammate who wrote it, and returns WAV bytes. Nothing leaves this computer. Without an installed engine `available()` is
-empty and the page falls back to the browser's speech voices."""
+empty and the page has no sound (the browser's own voices are never used)."""
 from __future__ import annotations
 
 import json

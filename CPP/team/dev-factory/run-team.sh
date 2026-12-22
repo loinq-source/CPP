@@ -158,7 +158,7 @@ if [ "$CMD" = "voice-vi" ]; then
   mkdir -p "$VHOME"
   "$VPY" -m venv "$VHOME/venv"
   VENVPY="$VHOME/venv/bin/python"; [ -x "$VENVPY" ] || VENVPY="$VHOME/venv/Scripts/python.exe"
-  "$VENVPY" -m pip install --quiet --only-binary :all: vieneu==3.8.7 onnxruntime==1.23.2
+  "$VENVPY" -m pip install --quiet --only-binary :all: vieneu==3.8.7 onnxruntime==1.23.2 "tokenizers<1.0"
   AGENT_TEAM_VOICE_HOME="$VHOME" HF_HOME="$VHOME/models" HF_HUB_DISABLE_TELEMETRY=1 "$VENVPY" "$HERE/voice/voice_vi.py" download
   date -u +%FT%TZ > "$VHOME/installed.txt"
   say "Vietnamese voices are installed." "Đã có giọng tiếng Việt." "ベトナム語の音声を使えます。"
