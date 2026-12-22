@@ -62,6 +62,8 @@ import self_update  # noqa: E402
 
 
 RUNNING_MAX = 180      # seconds: a tool call without an end older than this is not counted as running (a refused call never ends)
+RUNNING_LONG = 600     # seconds: a Bash/Agent call (a test run, a long dispatch) counts this long while its agent has done nothing else since it began
+LONG_TOOLS = {"Bash", "Agent", "Task"}
 
 
 def _cmdline(pid: int) -> str:
@@ -318,10 +320,20 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 ended = {e.get("tool_use_id") for e in events if e.get("phase") != "start" and e.get("tool_use_id")}
                 cut = time.time() - RUNNING_MAX
                 running = []
+                def _ts(e):
+                    try:
+                        return datetime.fromisoformat(e["at"]).timestamp()
+                    except (KeyError, ValueError):
+                        return 0.0
+                def _quiet_since(e):      # the agent logged nothing after this call began: a test run still going, not a refused call it moved on from
+                    who, t0 = e.get("agent_type"), _ts(e)
+                    return not any(x is not e and x.get("agent_type") == who and _ts(x) > t0 for x in events)
+                cut_long = time.time() - RUNNING_LONG
                 for e in events:
                     if e.get("phase") == "start" and e.get("tool_use_id") not in ended:
                         try:
-                            if datetime.fromisoformat(e["at"]).timestamp() >= cut:
+                            t = datetime.fromisoformat(e["at"]).timestamp()
+                            if t >= cut or (t >= cut_long and e.get("tool") in LONG_TOOLS and _quiet_since(e)):
                                 running.append({"agent_type": e.get("agent_type"), "tool": e.get("tool"), "at": e["at"]})
                         except (KeyError, ValueError):
                             pass

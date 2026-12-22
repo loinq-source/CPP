@@ -93,12 +93,15 @@ class TestWeb(unittest.TestCase):
                 {"at": iso(90), "tool": "Read", "agent_type": "research-agent", "phase": "start", "tool_use_id": "b"},          # ended
                 {"at": iso(80), "tool": "Read", "agent_type": "research-agent", "tool_use_id": "b"},
                 {"at": iso(900), "tool": "Bash", "agent_type": "backend-engineer", "phase": "start", "tool_use_id": "c"},       # too old: a refused call never ends
-                {"at": iso(5), "tool": "Agent", "phase": "start", "tool_use_id": "d"}]                                          # the Lead (no agent type)
+                {"at": iso(5), "tool": "Agent", "phase": "start", "tool_use_id": "d"},                                         # the Lead (no agent type)
+                {"at": iso(400), "tool": "Bash", "agent_type": "release-engineer", "phase": "start", "tool_use_id": "e"},      # a long test run, nothing else since: still running
+                {"at": iso(400), "tool": "Bash", "agent_type": "frontend-engineer", "phase": "start", "tool_use_id": "f"},     # old, but it moved on after: refused, not running
+                {"at": iso(300), "tool": "Read", "agent_type": "frontend-engineer", "tool_use_id": "g"}]
         (self.tmp / "tool-audit.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
         j = json.loads(self.req("GET", "/api/events", {"X-Token": self.tok})[1])
-        self.assertEqual(sorted((x["agent_type"] or "lead") for x in j["running"]), ["lead", "qa-validator"])
+        self.assertEqual(sorted((x["agent_type"] or "lead") for x in j["running"]), ["lead", "qa-validator", "release-engineer"])
         self.assertTrue(all(e.get("phase") != "start" for e in j["events"]))
-        self.assertEqual(len(j["events"]), 1)
+        self.assertEqual(len(j["events"]), 2)
 
     def test_update_now_stops_the_team_only_when_everything_is_in_place(self):
         o = {"X-Token": self.tok, "Content-Type": "application/json", "Origin": f"http://127.0.0.1:{self.port}"}
@@ -360,8 +363,11 @@ class TestPageSource(unittest.TestCase):
         self.assertIsNone(re.search(r"(src|href)\s*=\s*[\"']https?://", self.html))
         self.assertEqual(self.html.count("{{NONCE}}"), 2)
 
+    def test_page_uses_only_local_voice_engines(self):
+        self.assertNotIn("speechSynthesis", self.html)                    # never the browser's own voices
+
     def test_features_present_in_the_page(self):
-        for needle in ('id="cv"', 'id="vw"', 'id="lg"', 'id="cfgbtn"', 'id="vc"', "function voiceTick", "function keyPoints", "Sếp tổng", "社長", "/api/roster", "function applyRoster", "/api/memory", "id=\"p4\"", "openMsgs", "className = \"more\"", "speechSynthesis", 'id="tg"', "function draw2d", "function drawView", "function drawLang", "function drawCfg",
+        for needle in ('id="cv"', 'id="vw"', 'id="lg"', 'id="cfgbtn"', 'id="vc"', "function voiceTick", "function keyPoints", "Sếp tổng", "社長", "/api/roster", "function applyRoster", "/api/memory", "id=\"p4\"", "openMsgs", "className = \"more\"", 'id="tg"', "function draw2d", "function drawView", "function drawLang", "function drawCfg",
                        '"/api/chat"', '"/api/config"', '"/api/translate"', '"/api/mcp"', '"/api/events"', 'id="tlr"', 'id="tll"', "function drawTl", 'id="att"', "function addFiles", "/api/file",
                        'id="atb"', 'id="agbtn"', "function drawStudio", "function renderPreview", "function typingNames", "function roundSet", "function arcWall", "const SEENL = new Set(), DELIV", "function planWalk", "const REST = [", "st_idle:", "function importSkill", '"/api/agent"'):
             self.assertIn(needle, self.html, needle)
