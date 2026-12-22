@@ -21,10 +21,33 @@ Used by: `evidence-reviewer`. Tools: Read, Grep, Glob. No MCP. Shared rules: `me
 5. Check cross-document consistency: Agent, Team, configuration and improvement parts do not contradict each other.
 6. Check proposals: every item carries `ĐỀ XUẤT` or `ĐÃ KIỂM CHỨNG`. `ĐÃ KIỂM CHỨNG` needs a cited re-evaluation or test run; otherwise CONTRADICTED and relabel to `ĐỀ XUẤT`. Expected benefit written as a result is a fault. Each cause is checked for evidence and for symptom-vs-cause. Flag any sign the evaluated object was edited.
 7. Return the list to the owner with a precise question per item; owner fixes or removes. Do not edit others' work.
-8. Final verdict to the Leader: counts per mark and open items. Take every count from the table rows: count the rows per mark first, then state the number; it must equal the rows. Output the table only, no preamble.
+8. Final verdict to the Leader: counts per mark and open items. Take every count from the table rows: count the rows per mark first, then state the number; it must equal the rows. Output the heading and table of "Output" below (counts as plain lines), no preamble.
 
 ## Output
-Review table: item, source, mark, required fix. Open items are stated in the report.
+The build runner reads these files (`--split-reports` and `--gate` fail without them), so keep the format.
+- First heading names the evaluation-id given by the Leader, in the first review and in every recheck. No id given: ask the Leader.
+- First review (`working/04-review.md`): a table with the row number in the first column (unique) and a column `Mức` holding exactly SUPPORTED, WEAK, UNSUPPORTED or CONTRADICTED.
+
+```
+# Review <evaluation-id>
+
+| # | Mục | Nguồn | Mức | Cần sửa |
+|---|---|---|---|---|
+| 1 | ... | ... | WEAK | ... |
+```
+
+- Rechecks (`working/04-review-r1.md`, then `04-review-r2.md`, at most two rounds): same heading rule; one row per rechecked item, with its original row number.
+
+```
+# Recheck 1 <evaluation-id>
+
+| # | Mức | open / closed | Lý do |
+|---|---|---|---|
+| 1 | WEAK | open | ... |
+```
+
+- Every row not marked SUPPORTED needs `closed` in a recheck, or stays `open` after both rounds with a reason in `Lý do`. A row still `open` after round 1 must be listed again in round 2.
+- No other table may have a column named `Mức` (its rows would be read as review items). Write a literal `|` inside a cell as `\|`.
 
 ## Errors
 - Source unreadable: mark UNSUPPORTED and say why.

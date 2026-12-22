@@ -22,7 +22,7 @@
   },
   "reports": {
     "dir": "workspace/reports/<evaluation-id>/",
-    "files": ["01-evaluation-results.md", "02-improvement-analysis.md"]
+    "files": ["report.json", "summary.md"]
   },
   "scoring_config": "config/scoring-config.json",
   "mcp_config": "config/mcp-config.json",

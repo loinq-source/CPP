@@ -1,14 +1,14 @@
 # Phân tích vấn đề và phương án cải thiện
 
-> File 2/2 của lần đánh giá `<evaluation-id>`. Đối tượng: `<Agent hoặc Team>`. File đi kèm: `01-evaluation-results.md` (điểm số và bằng chứng).
+> Phần 2/2 của `report.json` (`improvement_analysis`), lần đánh giá `<evaluation-id>`. Đối tượng: `<Agent hoặc Team>`. Phần đi kèm: `evaluation_results` (điểm số và bằng chứng).
 > Viết cho người không trực tiếp xây dựng Agent: câu ngắn, ít thuật ngữ. Nếu dùng Skill hoặc MCP, giải thích một dòng.
 > - Skill: hướng dẫn làm một việc cho Agent.
 > - MCP: cổng nối Agent với công cụ bên ngoài.
-> Điểm số và kết luận ở đây phải khớp file 1. Nếu file 1 ghi chưa đủ dữ liệu, ở đây chỉ ghi "chưa kết luận được", không biến thành kết luận chắc chắn. Không ghi secret.
+> Điểm số và kết luận ở đây phải khớp phần 1. Nếu phần 1 ghi chưa đủ dữ liệu, ở đây chỉ ghi "chưa kết luận được", không biến thành kết luận chắc chắn. Không ghi secret.
 
 ## A. Tóm tắt tình trạng
 - Hiện tại đang hoạt động thế nào: `<1-3 câu>`
-- Điểm làm tốt: `<danh sách, kèm mục tương ứng trong file 1>`
+- Điểm làm tốt: `<danh sách, kèm mục tương ứng trong phần 1>`
 - Vấn đề quan trọng nhất: `<danh sách>`
 - Cần xử lý trước: `<vấn đề số mấy và vì sao>`
 
@@ -17,7 +17,7 @@ Lặp lại khối này cho mỗi vấn đề.
 
 ### Vấn đề B1: `<tên ngắn>`
 - Hiện trạng: `<đang xảy ra điều gì>`
-- Bằng chứng: `<dữ liệu cho thấy vấn đề; ghi mã bằng chứng và điểm ở file 1, ví dụ E3, mục 5>`
+- Bằng chứng: `<dữ liệu cho thấy vấn đề; ghi mã bằng chứng và điểm ở phần 1, ví dụ E3, mục 5>`
 - Nguyên nhân: `<Agent / cơ cấu / Leader / quy trình / Skill / MCP / công cụ / dữ liệu / nguồn lực>`, giải thích: `<vì sao>`. Nhãn: `<PROVEN (đã có bằng chứng kiểm tra) hoặc HYPOTHESIS (cần thêm dữ liệu: ...)>`; PROVEN chỉ khi đã chạy lại hoặc có bằng chứng trực tiếp.
 - Ảnh hưởng: `<giảm chất lượng / tăng thời gian / tăng chi phí / tạo rủi ro nào>`
 - Mức độ ưu tiên: `<Cao / Trung bình / Thấp>`, lý do: `<vì sao>`
@@ -68,7 +68,7 @@ Mọi thay đổi cần Sếp tổng (người dùng) quyết định trước k
 
 ## G. Cách xác nhận cải thiện
 So sánh trước và sau theo:
-| Chỉ số | Trước (lấy từ file 1) | Cách đo sau cải thiện |
+| Chỉ số | Trước (lấy từ phần 1) | Cách đo sau cải thiện |
 |---|---|---|
 | Chất lượng kết quả | `<...>` | `<...>` |
 | Mức độ hoàn thành yêu cầu | `<...>` | `<...>` |
@@ -77,7 +77,7 @@ So sánh trước và sau theo:
 | Tài nguyên hoặc chi phí | `<nếu có dữ liệu>` | `<...>` |
 | Độ ổn định | `<...>` | `<...>` |
 
-Lưu ý: các lợi ích nêu trong file này chỉ là dự kiến, chưa được xác nhận cho tới khi thử nghiệm cấu hình mới.
+Lưu ý: các lợi ích nêu trong phần này chỉ là dự kiến, chưa được xác nhận cho tới khi thử nghiệm cấu hình mới.
 
 ## H. ĐÃ KIỂM CHỨNG
 Chỉ ghi thay đổi đã được Sếp tổng áp dụng và đã có lần đánh giá lại hoặc test cho thấy kết quả. Mỗi dòng: mục C liên quan, file và chỉ số của lần kiểm chứng.
@@ -88,4 +88,4 @@ Chỉ ghi thay đổi đã được Sếp tổng áp dụng và đã có lần �
 Nếu chưa có thay đổi nào được áp dụng và đo lại, giữ mục này và ghi: "chưa có".
 
 ---
-Liên kết: điểm số, bằng chứng và phần chưa kết luận được nằm trong `01-evaluation-results.md` cùng mã `<evaluation-id>`.
+Liên kết: điểm số, bằng chứng và phần chưa kết luận được nằm ở phần `evaluation_results` cùng mã `<evaluation-id>`.

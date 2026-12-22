@@ -24,7 +24,7 @@ FILES = ("AGENT.md", "scoring-criteria.md", "references.md")
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 SCOPES = ("agent", "team")  # what the specialist helps to score
 BASELINE = {"read", "grep", "glob"}  # read-only default for a new specialist
-EXIT = {"ok": 0, "error": 1, "missing": 3, "deprecated": 4, "widening": 5, "check_failed": 6}
+EXIT = {"ok": 0, "error": 1, "missing": 3, "deprecated": 4, "widening": 5, "check_failed": 6, "broken": 7}
 
 
 class Fail(Exception):
@@ -139,17 +139,66 @@ class Store:
     def save_version(self, name, n):
         dest = self.p("versions", name, "v%d" % n)
         src = self.p("approved", name)
-        if os.path.isdir(dest):
-            for f in FILES:  # idempotent only if identical
-                if sha(os.path.join(dest, f)) != sha(os.path.join(src, f)):
-                    raise Fail("version v%d already saved with different content" % n)
-            return dest
-        self.copy_files(self.read_dir(src), dest)
+        files = self.read_dir(src)
+        for f, data in files.items():  # idempotent only if identical; a partial save is completed
+            old = os.path.join(dest, f)
+            if os.path.isfile(old) and sha(old) != hashlib.sha256(data).hexdigest():
+                raise Fail("version v%d already saved with different content" % n)
+        self.copy_files(files, dest)
         return dest
+
+    def missing(self, name):
+        """Files of approved/<name> that are absent (or not regular files)."""
+        out = []
+        for f in FILES:
+            p = os.path.join(self.root, "approved", name, f)
+            if os.path.islink(p) or not os.path.isfile(p):
+                out.append(f)
+        return out
+
+    def broken(self, e):
+        """Catalog says approved/deprecated but the folder does not hold the files."""
+        return self.missing(e["name"]) if e["status"] in ("approved", "deprecated") else []
+
+    def saved_versions(self, name):
+        """Version numbers in versions/<name>/ that hold all files."""
+        d = os.path.join(self.root, "versions", name)
+        if not os.path.isdir(d):
+            return []
+        return sorted(int(x[1:]) for x in os.listdir(d) if re.fullmatch(r"v\d+", x)
+                      and all(os.path.isfile(os.path.join(d, x, f)) for f in FILES))
+
+    def next_version(self, name, e):
+        d = os.path.join(self.root, "versions", name)
+        used = [int(x[1:]) for x in os.listdir(d) if re.fullmatch(r"v\d+", x)] if os.path.isdir(d) else []
+        return max([e["version"] if e else 0] + used) + 1
+
+    def preserve_current(self, name, e):
+        """Keep whatever is in approved/<name> before it is overwritten."""
+        src = self.p("approved", name)
+        have = {f: open(os.path.join(src, f), "rb").read() for f in FILES
+                if os.path.isfile(os.path.join(src, f))}
+        if not have:
+            return
+        if e and e["version"] >= 1:
+            vdir = self.p("versions", name, "v%d" % e["version"])
+            same = [os.path.isfile(os.path.join(vdir, f)) and sha(os.path.join(vdir, f))
+                    == hashlib.sha256(data).hexdigest() for f, data in have.items()]
+            if all(same):
+                return
+            if not os.path.exists(vdir) and len(have) == len(FILES):
+                self.copy_files(have, vdir)
+                return
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        self.copy_files(have, self.p("versions", name, "salvaged", stamp))
 
     def close_proposal(self, name, bucket, pid):
         src = self.p("proposed", name)
         dest = self.p("versions", name, bucket, pid)
+        n = 2
+        while os.path.exists(dest):  # two proposals in the same second
+            dest = self.p("versions", name, bucket, "%s-%d" % (pid, n))
+            n += 1
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         os.rename(src, dest)  # move, never delete
         return dest
@@ -191,9 +240,50 @@ def cmd_search(st, a):
             continue
         hay = " ".join([e["name"]] + e.get("expertise", [])).lower()
         if any(t in hay for t in q):
-            hits.append(e)
+            lost = st.broken(e)
+            hits.append(dict(e, files_missing=lost) if lost else e)
     print(json.dumps(hits, indent=2, ensure_ascii=False))
-    return 0 if hits else EXIT["missing"]
+    if not hits:
+        return EXIT["missing"]
+    bad = [e["name"] for e in hits if "files_missing" in e]
+    if bad:
+        print("BROKEN: files missing in approved/ for: %s" % ", ".join(bad), file=sys.stderr)
+        return EXIT["broken"]
+    return 0
+
+
+def recovery_hint(st, name):
+    saved = st.saved_versions(name)
+    if saved:
+        return "restore %s --version %d --as leader --by <name>" % (name, saved[-1])
+    return "no saved version is left; propose %s again (Leader approves)" % name
+
+
+def require_files(st, e):
+    lost = st.broken(e)
+    if lost:
+        raise Fail("BROKEN: %s is %s in catalog.json but files are missing in approved/%s: %s. Action: %s"
+                   % (e["name"], e["status"], e["name"], ", ".join(lost), recovery_hint(st, e["name"])),
+                   EXIT["broken"])
+
+
+def pending(st, name):
+    return os.path.isfile(st.p("proposed", name, "proposal.json"))
+
+
+def propose_block(st, cat, name):
+    """Why a new proposal for this name is refused, or None. The draft writer of
+    build_agents_json.py uses the same rule, so it never writes a draft that cannot be registered."""
+    if pending(st, name):
+        return "a proposal for %s is already pending" % name
+    e = st.entry(cat, name)
+    if not e or e["status"] in ("rejected", "proposed", "deprecated"):
+        return None
+    if not st.broken(e):
+        return "specialist %s already exists; use update-proposal for approved ones" % name
+    if st.saved_versions(name):
+        return "specialist %s has missing files; recover it with: %s" % (name, recovery_hint(st, name))
+    return None
 
 
 def phrase(text):
@@ -208,18 +298,26 @@ def cmd_check_fit(st, a):
     match = [e for e in cat["specialists"]
              if e.get("scope") == a.scope
              and q in [phrase(t) for t in [e["name"]] + e.get("expertise", [])]]
-    for want, label, code in (("approved", "EXISTS", 0), ("deprecated", "DEPRECATED", 4)):
-        for e in match:
-            if e["status"] == want:
-                print("%s: %s v%s (%s)" % (label, e["name"], e["version"], e["status"]))
-                if want == "deprecated":
-                    print("reason: %s" % e.get("deprecated_reason", ""))
-                    print("action: ask Specialist Builder for a new proposal")
-                return code
-    pend = [e for e in match if e["status"] == "proposed"]
+    for e in match:
+        if e["status"] == "approved" and not st.broken(e):
+            print("EXISTS: %s v%s (%s)" % (e["name"], e["version"], e["status"]))
+            return 0
+    pend = [e for e in match if e["status"] == "proposed" or pending(st, e["name"])]
     if pend:
         print("PENDING: %s awaiting Leader approval" % pend[0]["name"])
         return EXIT["missing"]
+    for e in match:
+        if st.broken(e):
+            print("BROKEN: %s v%s is %s in catalog.json but files are missing: %s"
+                  % (e["name"], e["version"], e["status"], ", ".join(st.broken(e))))
+            print("action: %s" % recovery_hint(st, e["name"]))
+            return EXIT["broken"]
+    for e in match:
+        if e["status"] == "deprecated":
+            print("DEPRECATED: %s v%s (deprecated)" % (e["name"], e["version"]))
+            print("reason: %s" % e.get("deprecated_reason", ""))
+            print("action: ask Specialist Builder for a new proposal (same name is allowed)")
+            return EXIT["deprecated"]
     print("MISSING: no %s specialist for %r; Specialist Builder should research and propose"
           % (a.scope, a.expertise))
     return EXIT["missing"]
@@ -234,10 +332,15 @@ def _new_entry(name, scope, expertise, caps):
 def cmd_propose(st, a, adopt=False):
     check_name(a.name)
     cat = st.load()
-    if st.entry(cat, a.name) and st.entry(cat, a.name)["status"] in ("approved", "deprecated", "proposed"):
-        raise Fail("specialist %s already exists; use update-proposal for approved ones" % a.name)
+    why = propose_block(st, cat, a.name)
+    if why:
+        raise Fail(why)
     if os.path.isdir(st.p("proposed", a.name)) and not adopt:
-        raise Fail("a proposal for %s is already pending" % a.name)
+        raise Fail("a draft folder proposed/%s already exists; register it, or the Leader rejects it" % a.name)
+    old = st.entry(cat, a.name)
+    replace = bool(old) and old["status"] in ("approved", "deprecated")  # entry stays until approval
+    if replace and old.get("scope") in SCOPES and old["scope"] != a.scope:
+        raise Fail("specialist %s has scope %s; the new proposal must keep it" % (a.name, old["scope"]))
     files = safe_src(a.from_dir)
     sources = [s for s in (a.sources or "").split(";") if s.strip()]
     chk = builder_check(files, baseline_caps(), a.leader_widen, sources, a.scope)
@@ -251,15 +354,18 @@ def cmd_propose(st, a, adopt=False):
             "base_version": 0,
             "sources": sources, "reason": a.reason or "new specialist", "proposed_by": a.by or "specialist-builder",
             "created": now(), "builder_check": chk, "status": "proposed"}
+    # one --expertise value is one domain phrase (commas are part of it); repeat the flag for more
+    exp = [x.strip() for x in (a.expertise or []) if x.strip()]
+    if replace:
+        prop.update(kind="replace", base_version=old["version"], prior_status=old["status"], expertise=exp)
     write_json(os.path.join(d, "proposal.json"), prop)
-    e = st.entry(cat, a.name)
-    if e:  # previously rejected: reopen
-        cat["specialists"].remove(e)
-    exp = [x.strip() for x in (a.expertise or "").split(",") if x.strip()]
-    ne = _new_entry(a.name, a.scope, exp, capability_set(files["AGENT.md"]))
-    cat["specialists"].append(ne)
-    st.save(cat)
-    st.log(a.name, event="proposed", kind="new", scope=a.scope, sources=sources, reason=prop["reason"], builder_check=chk)
+    if not replace:
+        if old:  # previously rejected or never completed: reopen
+            cat["specialists"].remove(old)
+        cat["specialists"].append(_new_entry(a.name, a.scope, exp, capability_set(files["AGENT.md"])))
+        st.save(cat)
+    st.log(a.name, event="proposed", kind=prop["kind"], scope=a.scope, sources=sources, reason=prop["reason"],
+           builder_check=chk)
     print("PROPOSED %s (builder_check passed=%s) -> awaiting Leader approval" % (a.name, chk["passed"]))
     return 0
 
@@ -280,8 +386,11 @@ def cmd_update_proposal(st, a):
     check_name(a.name)
     cat = st.load()
     e = st.entry(cat, a.name)
+    if e and e["status"] == "deprecated":
+        raise Fail("%s is deprecated; use propose (new proposal, same name) or restore" % a.name, EXIT["deprecated"])
     if not e or e["status"] != "approved":
         raise Fail("no approved specialist %s to update" % a.name, EXIT["missing"])
+    require_files(st, e)
     if os.path.isdir(st.p("proposed", a.name)):
         raise Fail("a proposal for %s is already pending" % a.name)
     files = safe_src(a.from_dir)
@@ -340,10 +449,20 @@ def cmd_approve(st, a):
     if prop["kind"] == "update":
         if not e or e["status"] != "approved" or e["version"] != prop["base_version"]:
             raise Fail("base version changed; re-propose against current approved")
+        require_files(st, e)
         st.save_version(a.name, e["version"])  # keep old version
         newv = e["version"] + 1
     else:
-        newv = 1
+        if prop["kind"] == "replace":
+            stale = (not e or e["version"] != prop["base_version"] or e["status"] != prop["prior_status"]
+                     or (prop["prior_status"] == "approved" and not st.broken(e)))
+            if stale:
+                raise Fail("specialist changed since this proposal; reject it and propose again")
+            e["scope"] = prop["scope"]
+            e["expertise"] = prop["expertise"] or e.get("expertise", [])
+            e.pop("deprecated_reason", None)
+        st.preserve_current(a.name, e)
+        newv = st.next_version(a.name, e)
     st.copy_files(files, st.p("approved", a.name))
     e["status"], e["version"], e["updated"] = "approved", newv, now()
     e["approved_by"] = a.by
@@ -362,6 +481,13 @@ def cmd_approve(st, a):
 
 def cmd_reject(st, a):
     require_leader(a)
+    check_name(a.name)
+    if os.path.isdir(st.p("proposed", a.name)) and not pending(st, a.name):  # draft never registered
+        dest = st.close_proposal(a.name, "rejected",
+                                 "orphan-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
+        st.log(a.name, event="rejected", kind="orphan-draft", approver=a.by, reason=a.reason or "")
+        print("REJECTED unregistered draft %s (moved to %s); catalog unchanged" % (a.name, dest))
+        return 0
     prop, pp = _load_prop(st, a.name)
     prop.update(status="rejected", rejected_by=a.by, rejected_at=now(), reject_reason=a.reason or "")
     write_json(pp, prop)
@@ -374,7 +500,7 @@ def cmd_reject(st, a):
     # update rejected: approved version stays untouched
     st.close_proposal(a.name, "rejected", prop["id"])
     st.log(a.name, event="rejected", kind=prop["kind"], approver=a.by, reason=a.reason or "")
-    keep = "" if prop["kind"] == "new" else " (approved v%s unchanged)" % e["version"]
+    keep = "" if prop["kind"] == "new" else " (%s v%s unchanged)" % (e["status"], e["version"])
     print("REJECTED %s%s" % (a.name, keep))
     return 0
 
@@ -396,6 +522,7 @@ def cmd_version_save(st, a):
     e = st.entry(st.load(), a.name)
     if not e or e["version"] < 1:
         raise Fail("no approved specialist %s" % a.name, EXIT["missing"])
+    require_files(st, e)
     print("SAVED %s" % st.save_version(a.name, e["version"]))
     return 0
 
@@ -407,11 +534,10 @@ def cmd_restore(st, a):
     if not e or e["version"] < 1:
         raise Fail("no specialist %s" % a.name, EXIT["missing"])
     src = st.p("versions", a.name, "v%d" % a.version)
-    if not os.path.isdir(src):
-        raise Fail("version v%d not found for %s" % (a.version, a.name), EXIT["missing"])
-    st.save_version(a.name, e["version"])  # current kept
-    newv = max(int(d[1:]) for d in os.listdir(st.p("versions", a.name))
-               if re.fullmatch(r"v\d+", d)) + 1
+    if a.version not in st.saved_versions(a.name):
+        raise Fail("version v%d not found (or incomplete) for %s" % (a.version, a.name), EXIT["missing"])
+    st.preserve_current(a.name, e)  # current kept, also when partly lost or edited
+    newv = st.next_version(a.name, e)
     st.copy_files(st.read_dir(src), st.p("approved", a.name))
     e["status"], e["version"], e["updated"] = "approved", newv, now()
     e["restored_from"] = a.version
@@ -434,6 +560,7 @@ def cmd_lock(st, a):
                    % (a.name, e.get("scope") or "(none)", a.target))
     if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", a.eval_id):
         raise Fail("invalid eval id")
+    require_files(st, e)
     d = st.p("evaluations", a.eval_id, a.name)
     if os.path.isdir(d):
         raise Fail("evaluation %s already locked for %s" % (a.eval_id, a.name))
@@ -460,14 +587,18 @@ def cmd_status(st, a):
     rows = [e for e in cat["specialists"] if not a.name or e["name"] == a.name]
     if a.name and not rows:
         raise Fail("unknown specialist %s" % a.name, EXIT["missing"])
+    bad = False
     for e in rows:
         pend = os.path.isdir(st.p("proposed", e["name"]))
-        print("%s scope=%s status=%s version=%s pending_proposal=%s expertise=%s" %
+        lost = st.broken(e)
+        bad = bad or bool(lost)
+        print("%s scope=%s status=%s version=%s pending_proposal=%s expertise=%s%s" %
               (e["name"], e.get("scope", "(none)"), e["status"], e["version"], pend,
-               ",".join(e.get("expertise", []))))
+               " | ".join(e.get("expertise", [])),
+               " BROKEN files_missing=%s" % ",".join(lost) if lost else ""))
     if not rows:
         print("(no specialists)")
-    return 0
+    return EXIT["broken"] if bad else 0
 
 
 def build_parser():
@@ -490,8 +621,9 @@ def build_parser():
     add("search", cmd_search, pos("query"), opt("--all", action="store_true"))
     scope = opt("--scope", required=True, choices=SCOPES)
     add("check-fit", cmd_check_fit, pos("expertise"), scope)
-    add("propose", cmd_propose, pos("name"), scope, opt("--expertise"), *draft)
-    add("register", cmd_register, pos("name"), scope, opt("--expertise"),
+    domain = opt("--expertise", action="append", help="one domain phrase; repeat the flag for more")
+    add("propose", cmd_propose, pos("name"), scope, domain, *draft)
+    add("register", cmd_register, pos("name"), scope, domain,
         opt("--sources", help="';'-separated URL+date list"), opt("--reason"), opt("--by"),
         opt("--leader-widen", action="store_true"))
     add("update-proposal", cmd_update_proposal, pos("name"), *draft)
@@ -514,6 +646,9 @@ def main(argv=None):
     except Fail as e:
         print("ERROR: %s" % e, file=sys.stderr)
         return e.code
+    except (OSError, ValueError, KeyError) as e:
+        print("ERROR: %s: %s" % (type(e).__name__, e), file=sys.stderr)
+        return EXIT["error"]
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ Runs only inside Claude Code via `/run-meta-team`. No web app, UI, voice, langua
 | 6 | Configuration Evaluator | agents/configuration-evaluator.md | Review Agents, Skills, MCP, tools, permissions, config |
 | 7 | Optimization Researcher & Planner | agents/optimization-planner.md | Find root causes, compare options, plan improvements |
 | 8 | Evidence Reviewer | agents/evidence-reviewer.md | Check data, evidence, scores, comments, proposals |
-| 9 | Report Writer | agents/report-writer.md | Write the two Markdown reports (SPEC section 10) |
+| 9 | Report Writer | agents/report-writer.md | Write the evaluation report and summary (saved as report.json and summary.md) |
 
 The Leader is the main session; there is no second Leader agent. Agents are loaded by the `run-meta-team` skill, which builds the `--agents` JSON from `agents/*.md` (Claude Code does not auto-load them). Agents never spawn agents.
 
@@ -25,7 +25,7 @@ The Leader is the main session; there is no second Leader agent. Agents are load
 6. Configuration Evaluator.
 7. Optimization Planner.
 8. Evidence Reviewer: missing support goes back to the right agent for rework.
-9. Report Writer: workspace/reports/<evaluation-id>/01-evaluation-results.md and 02-improvement-analysis.md; Leader checks and returns the two paths.
+9. Report Writer: workspace/reports/<evaluation-id>/report.json and summary.md; Leader checks and returns the two paths.
 
 ## Rules of operation
 - Least privilege: read-only (Read, Grep, Glob) by default; Write only for Specialist Builder (specialists/proposed/) and Report Writer (workspace/reports/ and workspace/working/).

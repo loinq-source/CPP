@@ -1,7 +1,7 @@
 # Kết quả đánh giá
 
-> File 1/2 của lần đánh giá `<evaluation-id>`. File đi kèm: `02-improvement-analysis.md` (nguyên nhân và hướng cải thiện).
-> File này chỉ ghi kết quả, điểm số và bằng chứng. Không viết đề xuất dài hay giải thích nguyên nhân ở đây.
+> Phần 1/2 của `report.json` (`evaluation_results`), lần đánh giá `<evaluation-id>`. Phần đi kèm: `improvement_analysis` (nguyên nhân và hướng cải thiện).
+> Phần này chỉ ghi kết quả, điểm số và bằng chứng. Không viết đề xuất dài hay giải thích nguyên nhân ở đây.
 > Không tự tạo điểm khi thiếu dữ liệu: ghi nhãn "chưa đánh giá được" (không ghi số, kể cả 0). Không ghi secret.
 
 ## 0. Mã lần đánh giá
@@ -78,4 +78,4 @@ Mỗi Agent một bảng. Điểm Agent, điểm Team và điểm cấu hình l�
 | `<nội dung>` | `<thiếu dữ liệu gì>` | `<dữ liệu cần bổ sung>` |
 
 ---
-Liên kết: phân tích nguyên nhân và cải thiện nằm trong `02-improvement-analysis.md` cùng mã `<evaluation-id>`.
+Liên kết: phân tích nguyên nhân và cải thiện nằm ở phần `improvement_analysis` cùng mã `<evaluation-id>`.

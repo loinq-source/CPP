@@ -12,4 +12,4 @@
 - configuration-evaluation: Agent with 4 MCP, 2 unused -> finding "no trace of use" with stated limit; overly broad permission flagged with evidence.
 - optimization-research: new config proposed -> options compared, verification plan, status "untested".
 - evidence-review: score without source -> marked UNSUPPORTED and returned to owner.
-- report-writing: produces exactly `01-evaluation-results.md` and `02-improvement-analysis.md`, no contradictions; reviewer verdict missing -> stops.
+- report-writing: produces exactly `report.json` and `summary.md`, summary score equal to the evaluation results, no contradictions; reviewer verdict missing -> stops.

@@ -31,7 +31,7 @@ Data summary; locked scope `team` criteria; Team definition (leader/lead file, m
 7. Early comments are allowed; after `agent-evaluator` finishes, cross-check and update. Mark parts not assessable.
 
 ## Output
-Team table: criterion, score or label, evidence, gaps, overlaps. Goes to `01-evaluation-results.md` via `report-writer`.
+Team table: criterion, score or label, evidence, gaps, overlaps. Goes to the `evaluation_results` part of the report via `report-writer`.
 
 ## Errors
 - No logs of real runs: score structure only, label coordination "chưa đánh giá được".

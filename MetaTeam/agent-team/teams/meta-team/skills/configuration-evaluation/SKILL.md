@@ -23,7 +23,7 @@ Used by: `configuration-evaluator`. Tools: Read, Grep, Glob. No MCP. Also read s
 7. Propose MCP only with a clear need; label any proposal "untested" until tried.
 
 ## Output
-Config table + findings list for `01-evaluation-results.md`; proposals go to `optimization-planner`.
+Config table + findings list for the `evaluation_results` part of the report; proposals go to `optimization-planner`.
 
 ## Errors
 - Config file missing: "chưa đánh giá được".

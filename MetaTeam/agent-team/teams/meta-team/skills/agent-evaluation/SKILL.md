@@ -27,7 +27,7 @@ Data summary from `data-analyst`; the matching Specialist criteria (approved onl
 7. Send results to `evidence-reviewer` and the Leader.
 
 ## Output
-Per-Agent table: criterion, score or label, evidence, note. Goes to `01-evaluation-results.md` via `report-writer`.
+Per-Agent table: criterion, score or label, evidence, note. Goes to the `evaluation_results` part of the report via `report-writer`.
 
 ## Errors
 - Evidence thin: lower confidence or label, never fill a number.

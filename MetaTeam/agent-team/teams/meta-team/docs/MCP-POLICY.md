@@ -14,7 +14,7 @@ The Configuration Evaluator and the planner ask, and write the answer for each:
 Propose only when a clear need remains. "More is better" is not a reason.
 
 ## How to propose
-- The `optimization-planner` writes the proposal in `02-improvement-analysis.md`, label `ĐỀ XUẤT`: need, task, alternatives considered, source, permission scope, cost, risk, rollback, how to verify.
+- The `optimization-planner` writes the proposal in the `improvement_analysis` part of the report, label `ĐỀ XUẤT`: need, task, alternatives considered, source, permission scope, cost, risk, rollback, how to verify.
 - The same test applies to removing or replacing an existing MCP (unused, duplicate, too wide).
 - The `evidence-reviewer` checks the need and the source before the report.
 

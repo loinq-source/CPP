@@ -1,6 +1,6 @@
 ---
 name: optimization-research
-description: Find root causes of problems and research, compare, prioritize and propose improvements with a verification plan. Use after evaluators finish, to prepare 02-improvement-analysis.md.
+description: Find root causes of problems and research, compare, prioritize and propose improvements with a verification plan. Use after evaluators finish, to prepare the draft workspace/working/02-improvement-analysis.md.
 ---
 
 # optimization-research
@@ -32,7 +32,7 @@ Used by: `optimization-planner`. Tools: Read, Grep, Glob, WebSearch, WebFetch. N
 - Read-only. The planner describes the change (content, scope, impact) as text. The user applies it after confirmation through the Leader.
 
 ## Output
-Content for `02-improvement-analysis.md`, per problem: observation, evidence, cause (PROVEN/HYPOTHESIS), impact, options table, recommendation, expected benefit, risk and conditions, verification plan, priority, label. Sections: `ĐỀ XUẤT` first, `ĐÃ KIỂM CHỨNG` second (usually "chưa có").
+Content for the `improvement_analysis` part of the report, per problem: observation, evidence, cause (PROVEN/HYPOTHESIS), impact, options table, recommendation, expected benefit, risk and conditions, verification plan, priority, label. Sections: `ĐỀ XUẤT` first, `ĐÃ KIỂM CHỨNG` second (usually "chưa có").
 
 ## Errors
 - Cause unclear: list hypotheses and the data needed; do not recommend a fix as certain.
