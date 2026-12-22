@@ -1,7 +1,5 @@
 # HỒ SƠ ĐỀ XUẤT XÂY DỰNG META-TEAM
 
-Cập nhật đối chiếu MetaTeam.zip ngày 22/12/2026. Mục 1–10 là yêu cầu đề xuất; mục 11–13 ghi nhận hiện trạng, sai lệch và kiểm thử cần thực hiện. Không xác nhận đã chạy thực tế.
-
 ## 1. Mục tiêu
 
 Xây dựng Meta-Team chạy trực tiếp trên Claude Code, không cần website riêng, có khả năng đánh giá Agent, Team và cấu hình; xác định nguyên nhân, đề xuất cải thiện và tự bổ sung chuyên gia khi thiếu chuyên môn.
@@ -248,14 +246,6 @@ Sơ đồ mục 7 đã bổ sung các thành phần thực tế được yêu c�
 | `.gitkeep`, `.DS_Store`, `__MACOSX/` | File giữ thư mục hoặc dữ liệu phụ của hệ điều hành | Không phải chức năng; loại khỏi gói bàn giao nếu không cần |
 
 Không tự ý xóa thành phần đang được sử dụng. Mọi thay đổi cấu trúc chính thức phải có lý do, thành phần sử dụng, ảnh hưởng và được người dùng duyệt trước. Dữ liệu phát sinh trong workspace được phép nhưng phải tách theo lần đánh giá, tránh dùng nhầm kết quả cũ.
-
-### 7.2. Các điểm chưa thống nhất về kỹ thuật
-
-- Đường dẫn yêu cầu là `~/.claude/agent-team/team/meta-team/`; USAGE.md của ZIP ghi `teams/meta-team` và nói đã được xác nhận. Chưa có xác nhận trực tiếp trong yêu cầu hiện tại về việc đổi đường dẫn; DEV Team cần thống nhất với người dùng và đồng bộ Skill, tài liệu, cấu hình, đường dẫn báo cáo.
-- ZIP mới `MetaTeam.zip` đã chứa `MetaTeam/run-meta-team/SKILL.md` bên cạnh `MetaTeam/agent-team/teams/meta-team/`. Chưa xác nhận đã cài Skill vào máy.
-- Bản bàn giao dùng `claude -p` chạy từng Agent qua runner. Đây không phải bằng chứng đang chạy Native Agent Teams. Nếu yêu cầu giữ Native Agent Teams, DEV Team phải xác minh cơ chế chính thức và không tự thay bằng nhiều CLI độc lập. Phiên bản Claude Code và quyền hiệu lực cần kiểm tra trên máy thực tế.
-- TEAM.md và frontmatter Report Writer còn mô tả quyền Write, trong khi hướng dẫn thực thi yêu cầu chỉ trả văn bản để runner ghi. Cần đồng bộ nhiệm vụ và quyền thực tế; không coi lời dặn là cơ chế cưỡng chế quyền.
-- Cấu hình chấm điểm hiện có mức 1–10 cho từng tiêu chí, tổng tối đa 100; trọng số 50/50 và ngưỡng dữ liệu 70/50 được đánh dấu giả định. Cần duyệt trước khi chấm chính thức.
 
 ## 8. Kết quả đầu ra
 
