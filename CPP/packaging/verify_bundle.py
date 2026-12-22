@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from manager.bundle import BundleError, verify_bundle  # noqa: E402
+from CPP.manager.bundle import BundleError, verify_bundle  # noqa: E402
 
 
 def main(argv=None) -> int:

@@ -15,20 +15,21 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "packaging"))
 
+from CPP.setup import uninstall_menu
 import build_installer  # noqa: E402
-from manager import cli  # noqa: E402
-from manager.bundle import BundleError, verify_bundle  # noqa: E402
-from manager.install import InstallError, NeedConfirm, derive_state, install_factory  # noqa: E402
-from manager.launch import start_factory  # noqa: E402
-from manager.registry import Ledger, Registry  # noqa: E402
-from manager.utils import sha256_file  # noqa: E402
-from manager.repair import inspect_release, repair_factory  # noqa: E402
-from manager.rollback import rollback_factory  # noqa: E402
-from manager.security import PolicyError, check_install_target, validate_workspace  # noqa: E402
-from manager.update import update_factory  # noqa: E402
-from manager.uninstall import uninstall_factory  # noqa: E402
-from manager.install import shortcut_spec  # noqa: E402
-from manager.utils import Journal, Paths, find_bash, recover_stale_journal, tree_manifest  # noqa: E402
+from CPP.manager import cli  # noqa: E402
+from CPP.manager.bundle import BundleError, verify_bundle  # noqa: E402
+from CPP.manager.install import InstallError, NeedConfirm, derive_state, install_factory  # noqa: E402
+from CPP.manager.launch import start_factory  # noqa: E402
+from CPP.manager.registry import Ledger, Registry  # noqa: E402
+from CPP.manager.utils import sha256_file  # noqa: E402
+from CPP.manager.repair import inspect_release, repair_factory  # noqa: E402
+from CPP.manager.rollback import rollback_factory  # noqa: E402
+from CPP.manager.security import PolicyError, check_install_target, validate_workspace  # noqa: E402
+from CPP.manager.update import update_factory  # noqa: E402
+from CPP.manager.uninstall import uninstall_factory  # noqa: E402
+from CPP.manager.install import shortcut_spec  # noqa: E402
+from CPP.manager.utils import Journal, Paths, find_bash, recover_stale_journal, tree_manifest  # noqa: E402
 
 SRC = ROOT / "team" / "dev-factory"
 
@@ -140,7 +141,7 @@ class TestBundle(Base):
             os.symlink(d / "a", d / "l")
         except (OSError, NotImplementedError):
             self.skipTest("symlinks unavailable")
-        from manager.utils import UnsafeTree
+        from CPP.manager.utils import UnsafeTree
         with self.assertRaises(UnsafeTree):
             tree_manifest(d)
 
@@ -200,7 +201,7 @@ class TestInstall(Base):
         self.assertIn("VOICEVOX", voice(True)["evidence"])
 
     def _voice_fixture(self, locale):
-        from manager.install import voice_check
+        from CPP.manager.install import voice_check
         home = Path(tempfile.mkdtemp(prefix="home-", dir=self.tmp))
         (home / ".claude").mkdir()
         paths = Paths(os.path.realpath(home))
@@ -215,7 +216,7 @@ class TestInstall(Base):
         return paths, reg, root, S
 
     def test_install_sets_up_the_voice_for_the_chosen_language_and_refreshes_the_check(self):
-        from setup import install_menu
+        from CPP.setup import install_menu
         for locale, kind in (("ja", "voice-ja"), ("vi", "voice-vi"), ("en", "voice-vi")):
             paths, reg, root, S = self._voice_fixture(locale)
             calls, said = [], []
@@ -242,7 +243,7 @@ class TestInstall(Base):
             self.assertEqual(len(calls), 1, locale)
 
     def test_a_voice_that_is_not_set_up_never_fails_the_install(self):
-        from setup import install_menu
+        from CPP.setup import install_menu
         paths, reg, root, S = self._voice_fixture("ja")
         said = []
         with mock.patch("manager.security.check_install_target", return_value=paths), \
@@ -404,7 +405,7 @@ class TestUninstall(Base):
 
     def test_un03_desktop_shortcut_removed_even_if_not_in_ledger(self):
         self.install()
-        from manager.install import desktop_folder, shortcut_specs
+        from CPP.manager.install import desktop_folder, shortcut_specs
         desk = desktop_folder(self.home)
         desk.mkdir(parents=True, exist_ok=True)
         mine = desk / "RunTeam.command"
@@ -413,7 +414,7 @@ class TestUninstall(Base):
         old.write_text('#!/bin/bash\n"$HOME/.claude/agent-team/manager/bin/agent-team" menu\n', encoding="utf-8")
         other = desk / "ManageDevFactory.command"
         other.write_text("echo my own file", encoding="utf-8")
-        from manager.utils import atomic_write_json
+        from CPP.manager.utils import atomic_write_json
         led = self.paths.ledger
         d = json.loads(led.read_text()); d["shortcuts"] = {}; atomic_write_json(led, d)
         uninstall_factory(self.home, confirm=lambda p: True, environ={})
@@ -652,7 +653,7 @@ class TestWindowsSupport(Base):
         self.assertIn("bin/agent-team.cmd", json.loads(self.paths.manager_ledger.read_text(encoding="utf-8"))["files"])
 
     def test_shortcut_spec_per_platform(self):
-        from manager.install import shortcut_specs
+        from CPP.manager.install import shortcut_specs
         self.assertEqual(shortcut_spec("darwin")[0], "RunTeam.command")
         name, body = shortcut_spec("win32")
         self.assertEqual(name, "RunTeam.cmd")
@@ -681,7 +682,7 @@ class TestWindowsSupport(Base):
         self.assertEqual(list(desk.iterdir()), [])
 
     def test_run_command_updates_quietly_then_starts_the_team(self):
-        from manager import cli
+        from CPP.manager import cli
         calls = []
         real_main = cli.main
         with mock.patch("manager.cli._home", return_value=self.home), mock.patch("manager.cli._offer_update", lambda h: calls.append("offer")), \
@@ -696,7 +697,7 @@ class TestWindowsSupport(Base):
     def test_menu_command_routes_to_run_update_version(self):
         import io
         from contextlib import redirect_stdout
-        from manager import cli
+        from CPP.manager import cli
         self.install(checks=chk("BLOCKED"))
         calls = []
         seq = iter(["3", "1", "2", "0"])
@@ -723,7 +724,7 @@ class TestWindowsSupport(Base):
         self.assertEqual(sum("not owned" in w for w in r["warnings"]), 1)
 
     def test_workspace_and_installer_folder_are_found_without_typing_paths(self):
-        from manager import cli
+        from CPP.manager import cli
         with mock.patch("builtins.input", side_effect=AssertionError("the workspace is never asked")):
             ws = cli.choose_workspace(self.home)               # no question: the default folder in the user's home
         self.assertEqual(Path(ws), self.home / "DevFactory")
@@ -763,7 +764,7 @@ class TestWindowsSupport(Base):
         self.assertNotIn("Download", r.stderr)
 
     def test_claude_folder_is_found_or_created_without_asking(self):
-        from setup import update_menu
+        from CPP.setup import update_menu
         S = json.loads((ROOT / "locales" / "en.json").read_text(encoding="utf-8"))
         home, out = self.tmp / "ch-home", []
         home.mkdir()
@@ -785,8 +786,8 @@ class TestWindowsSupport(Base):
             self.assertFalse(update_menu.ensure_claude_folder(S, out.append, home))      # Claude Code configured elsewhere: say so, do not guess
 
     def test_running_the_team_offers_update_when_installer_folder_has_another_build(self):
-        from manager import cli
-        from manager.install import remember_setup_source
+        from CPP.manager import cli
+        from CPP.manager.install import remember_setup_source
         self.install()
         self.assertIsNone(cli.newer_build_available(self.home))             # no installer folder remembered
         remember_setup_source(self.paths, self.tmp)
@@ -836,7 +837,7 @@ class TestWindowsSupport(Base):
             self.assertTrue(cli._proceed({"action": "update"}))
 
     def test_installer_menu_update_and_remove_installer(self):
-        from setup import update_menu
+        from CPP.setup import update_menu
         self.install()
         msgs = []
         self.assertEqual(update_menu.update_installer(msgs.append, lambda p: self.fail("no question"), self.home), 0)
@@ -856,8 +857,8 @@ class TestWindowsSupport(Base):
     def test_version_command_reports_state_and_setup_folder(self):
         import io
         from contextlib import redirect_stdout
-        from manager import cli
-        from manager.install import remember_setup_source
+        from CPP.manager import cli
+        from CPP.manager.install import remember_setup_source
         self.install(checks=chk("BLOCKED"))
         remember_setup_source(self.paths, self.tmp)           # not a Setup folder: must be ignored, not crash
         out = io.StringIO()
@@ -904,8 +905,8 @@ class TestWhatTheUserHit(Base):
         return f
 
     def test_closed_window_leaves_no_blocking_session(self):
-        from manager.uninstall import active_sessions
-        from manager.utils import pid_alive
+        from CPP.manager.uninstall import active_sessions
+        from CPP.manager.utils import pid_alive
         self.install()
         self.assertTrue(pid_alive(os.getpid()))
         self.assertFalse(pid_alive(2 ** 22 + 12345))
@@ -948,7 +949,7 @@ class TestWhatTheUserHit(Base):
     def test_language_is_remembered_and_changeable(self):
         import io
         from contextlib import redirect_stdout
-        from manager import cli
+        from CPP.manager import cli
         self.install(locale="en")
         out = io.StringIO()
         with redirect_stdout(out), mock.patch("manager.cli._home", return_value=self.home):
@@ -960,7 +961,7 @@ class TestWhatTheUserHit(Base):
         self.assertFalse(cli.set_locale(self.home, "fr"))
 
     def test_manager_menu_has_a_language_entry_in_every_language(self):
-        from manager import cli
+        from CPP.manager import cli
         for code in ("vi", "en", "ja"):
             self.assertIn("[4]", cli.MSG[code]["menu"])
             for k in cli.MSG["vi"]:
@@ -969,7 +970,7 @@ class TestWhatTheUserHit(Base):
     def test_same_build_update_says_up_to_date_instead_of_an_error(self):
         import io
         from contextlib import redirect_stdout, redirect_stderr
-        from manager import cli
+        from CPP.manager import cli
         self.install(locale="en")
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err), mock.patch("manager.cli._home", return_value=self.home):
@@ -979,7 +980,7 @@ class TestWhatTheUserHit(Base):
         self.assertNotIn("NOT_NEWER", out.getvalue() + err.getvalue())
 
     def test_installer_menu_refreshes_the_installed_manager_before_updating_and_removing(self):
-        from setup import update_menu, uninstall_menu
+        from CPP.setup import update_menu
         self.install()
         seen = []
         with mock.patch("setup.update_menu.refresh_manager", lambda h=None, out=print, S=None: seen.append("refresh") or True), \
@@ -992,14 +993,14 @@ class TestWhatTheUserHit(Base):
         self.assertEqual(seen, ["refresh", "update", "refresh", "repair", "refresh", "uninstall"])
 
     def test_refresh_manager_runs_for_real_and_is_quiet_without_a_manager(self):
-        from setup import update_menu
+        from CPP.setup import update_menu
         self.assertFalse(update_menu.refresh_manager(self.home))       # nothing installed yet: no error, no output
         self.install()
         msgs = []
         self.assertTrue(update_menu.refresh_manager(self.home, msgs.append))
 
     def test_setup_menu_language_entry_saves_the_choice(self):
-        from setup import main as setup_main
+        from CPP.setup import main as setup_main
         self.install(locale="en")
         seq = iter(["2", "6", "1", "0"])            # start in English, [6] Language, Vietnamese, exit
         out = []
@@ -1018,14 +1019,14 @@ class TestWhatTheUserHit(Base):
         self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace"))
         self.assertIn("Đã đổi ngôn ngữ".encode("utf-8"), r.stdout)
         self.assertNotIn(b"UnicodeEncodeError", r.stderr)
-        from manager.install import WRAPPER, WRAPPER_CMD
+        from CPP.manager.install import WRAPPER, WRAPPER_CMD
         for wrapper in (WRAPPER, WRAPPER_CMD):
             self.assertIn("PYTHONUTF8=1", wrapper)
 
     def test_uninstall_asks_one_simple_yes_in_the_chosen_language(self):
         import io
         from contextlib import redirect_stdout
-        from manager import cli
+        from CPP.manager import cli
         self.install(locale="vi")
         asked = []
         def fake_input(p=""):

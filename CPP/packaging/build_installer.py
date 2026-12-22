@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from manager.security import is_secret_name  # noqa: E402
-from manager.utils import UnsafeTree, digest_of, tree_manifest  # noqa: E402
+from CPP.manager.security import is_secret_name  # noqa: E402
+from CPP.manager.utils import UnsafeTree, digest_of, tree_manifest  # noqa: E402
 
 EXCLUDE_DIRS = {".git", "__pycache__", "node_modules", ".venv", ".pytest_cache", "reports", ".chat"}   # .chat = runtime state of a running team, never part of a bundle
 EXCLUDE_FILES = {".DS_Store"}

@@ -11,10 +11,11 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from manager import cli, generated  # noqa: E402
-from manager.install import RUN_SKILL, RUNTEAM_SKILL, InstallError, install_manager  # noqa: E402
-from manager.uninstall import _remove_run_skill  # noqa: E402
-from manager.utils import Journal, Paths, read_json, sha256_file  # noqa: E402
+from CPP.manager import cli
+from CPP.manager import generated  # noqa: E402
+from CPP.manager.install import RUN_SKILL, RUNTEAM_SKILL, InstallError, install_manager  # noqa: E402
+from CPP.manager.uninstall import _remove_run_skill  # noqa: E402
+from CPP.manager.utils import Journal, Paths, read_json, sha256_file  # noqa: E402
 
 
 def make_team(folder: Path, tid, entry=True):
@@ -129,7 +130,7 @@ class RunLikeTheOriginal(Base):
 
 class Voice(Base):
     def test_voice_check_finds_the_shared_pack_and_the_legacy_one(self):
-        from manager.install import voice_check
+        from CPP.manager.install import voice_check
         (self.paths.models / "voice-ja").mkdir(parents=True)
         self.assertEqual(voice_check(self.paths.models, "ja", self.paths.legacy_models)["status"], "CONFIG_REQUIRED")
         (self.paths.models / "voice-ja" / "installed.txt").write_text("ok")
@@ -206,7 +207,7 @@ class UninstallKeepsTeams(unittest.TestCase):
     """Uses the installer's own fixtures (a real install into a temp home)."""
 
     def setUp(self):
-        from tests.test_installer import Base as IB
+        from CPP.tests.test_installer import Base as IB
         class T(IB):
             def runTest(self):
                 pass
@@ -216,7 +217,7 @@ class UninstallKeepsTeams(unittest.TestCase):
         self.addCleanup(T.tearDownClass)
 
     def test_purge_forgets_the_ids_and_the_shared_voice_but_never_a_team_folder(self):
-        from manager.uninstall import uninstall_factory
+        from CPP.manager.uninstall import uninstall_factory
         t = self.t
         t.install()
         team = make_team(t.home / "Teams" / "dev", "dev")

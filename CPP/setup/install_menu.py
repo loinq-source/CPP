@@ -7,8 +7,8 @@ import re
 import subprocess
 from pathlib import Path
 
-from manager.install import InstallError, NeedConfirm, install_factory
-from manager.utils import ManagerError
+from CPP.manager.install import InstallError, NeedConfirm, install_factory
+from CPP.manager.utils import ManagerError
 
 
 PREVIEW_KEYS = (("team", "pv_team"), ("version", "pv_version"), ("scope", "pv_scope"), ("install_root", "pv_root"), ("manager", "pv_manager"),
@@ -80,8 +80,8 @@ def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | Non
             return None
         break
     try:   # let the Manage shortcut find this Setup folder later (Update/Repair); only a path is stored
-        from manager.install import remember_setup_source
-        from manager.security import check_install_target
+        from CPP.manager.install import remember_setup_source
+        from CPP.manager.security import check_install_target
         remember_setup_source(check_install_target(home), root)
     except Exception:
         pass
@@ -93,7 +93,7 @@ def run(root: Path, locale: str, S: dict, inp=input, out=print, home: Path | Non
             out(check_line(c, S, locale))
     for w in r.get("warnings", []):
         out(warning_line(w, S))
-    from manager.install import desktop_folder
+    from CPP.manager.install import desktop_folder
     desk = desktop_folder(home or Path.home())
     made = [p for p in (r.get("preview", {}) or {}).get("shortcuts", []) if Path(p).is_file()] or \
         [str(p) for n in ("RunTeam",)
@@ -109,9 +109,9 @@ def voice_step(root: Path, locale: str, S: dict, out=print, home: Path | None = 
     """After the team is installed: set up its voice for the chosen language by running the team's own `run-team.sh voice-vi|voice-ja`.
     vi and en use the local VieNeu-TTS (it lists what it downloads and asks once); ja checks the VOICEVOX you run. Optional: a voice that is
     not set up never fails the install, and the one command to do it later is printed. Returns True when the voice is registered."""
-    from manager.install import refresh_voice_check, voice_check
-    from manager.security import check_install_target
-    from manager.utils import find_bash
+    from CPP.manager.install import refresh_voice_check, voice_check
+    from CPP.manager.security import check_install_target
+    from CPP.manager.utils import find_bash
     paths = check_install_target(home or Path.home())
     kind = "voice-ja" if locale == "ja" else "voice-vi"
     later = S["voice_later"].format(cmd=f"bash bundles/dev-factory/run-team.sh --{locale} {kind}")
