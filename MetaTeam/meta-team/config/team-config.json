@@ -1,0 +1,33 @@
+{
+  "version": "1.0.0",
+  "team_id": "meta-team",
+  "install_dir": "~/.claude/agent-team/teams/meta-team",
+  "entry": "/run-meta-team",
+  "leader": {"form": "main session", "agent_file": null},
+  "agents": ["data-analyst", "specialist-builder", "agent-evaluator", "team-evaluator",
+             "configuration-evaluator", "optimization-planner", "evidence-reviewer", "report-writer"],
+  "models": {"data-analyst": "haiku", "default": "sonnet", "forbidden": ["opus"]},
+  "write_scope": {
+    "specialist-builder": ["specialists/proposed/"],
+    "report-writer": ["workspace/reports/", "workspace/working/"]
+  },
+  "intermediate_files": {
+    "scope": "workspace/working/00-scope.md",
+    "data": "workspace/working/01-data.md",
+    "agent_results": "workspace/working/03-agent-results.md",
+    "team_results": "workspace/working/03-team-results.md",
+    "config_results": "workspace/working/03-config-results.md",
+    "improvement_draft": "workspace/working/02-improvement-analysis.md",
+    "review": "workspace/working/04-review.md"
+  },
+  "reports": {
+    "dir": "workspace/reports/<evaluation-id>/",
+    "files": ["01-evaluation-results.md", "02-improvement-analysis.md"]
+  },
+  "scoring_config": "config/scoring-config.json",
+  "mcp_config": "config/mcp-config.json",
+  "build_script": "build_agents_json.py",
+  "ui": false,
+  "language_picker": false,
+  "report_language": "vi"
+}

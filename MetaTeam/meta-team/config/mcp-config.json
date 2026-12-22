@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "required": [],
+  "configured": [],
+  "mcpServers": {},
+  "note": "SPEC 7: the Meta-Team needs no MCP. Built-in tools only (Read, Grep, Glob, WebSearch, WebFetch, Write for reports). None set up. See docs/MCP-POLICY.md."
+}

@@ -1,0 +1,102 @@
+{
+  "version": "1.0.0",
+  "status": "PROPOSED_ASSUMED_WEIGHTS_NEED_LEADER_APPROVAL_BEFORE_FORMAL_SCORING",
+  "scale": {
+    "criterion_levels": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "criterion_min": 1,
+    "criterion_max": 10,
+    "total_max": 100,
+    "formula": "total = sum(weight_i * level_i / 10) over evaluated criteria, after redistribution",
+    "not_evaluable_is_a_number": false,
+    "not_evaluable_note": "Not evaluable / missing data is the separate label 'chưa đánh giá được', never a level and never 0.",
+    "scale_approved_by_boss": "1-10 per criterion (Boss decision, task 10). Weights, 50/50 split and 70/50 thresholds remain ASSUMED.",
+    "level_anchors": {
+      "1": "requirement not met or contradicted by evidence",
+      "2": "mostly unmet, isolated evidence of fit",
+      "3": "partly met, large gaps",
+      "4": "partly met, clear gaps",
+      "5": "half met, mixed evidence, notable gaps",
+      "6": "mostly met, some gaps",
+      "7": "met with minor gaps",
+      "8": "well met, tiny gaps",
+      "9": "almost fully met, evidence from more than one place",
+      "10": "fully met, strong evidence from several places"
+    }
+  },
+  "missing_data": {
+    "not_evaluated_label": "chưa đánh giá được",
+    "redistribute": "proportional_among_evaluated",
+    "coverage_final_min": 70,
+    "coverage_no_total_below": 50,
+    "provisional_label": "tạm tính",
+    "never_invent_score": true,
+    "evidence_required_per_criterion": true,
+    "criterion_without_evidence": "not_evaluated",
+    "assumed_note": "Thresholds 70 and 50 are ASSUMED (no source), approve or change before formal scoring."
+  },
+  "independence": {
+    "results": ["agent", "team", "configuration"],
+    "team_score_from_agent_scores": false,
+    "agent_scores_averaged": false,
+    "each_result_has_own_evidence_table": true
+  },
+  "agent": {
+    "split_default": {"part_a_domain": 50, "part_b_work": 50},
+    "split_allowed_range": {"part_a_domain": [30, 70], "part_b_work": [30, 70]},
+    "split_rule": "Per-agent split is proposed with reasons and approved by Leader before formal scoring; default is ASSUMED.",
+    "part_a": {
+      "source": "specialists/approved/<x>/scoring-criteria.md (version pinned at run start)",
+      "weights_sum": 100,
+      "if_missing": "Part A not evaluated; Part B only; total labelled provisional"
+    },
+    "part_b": {
+      "weights_sum": 100,
+      "criteria": [
+        {"id": "B1", "name": "Hiểu đúng yêu cầu", "weight": 15, "basis": "ASSUMED"},
+        {"id": "B2", "name": "Thực hiện đúng nhiệm vụ", "weight": 20, "basis": "ASSUMED"},
+        {"id": "B3", "name": "Chất lượng và tính đầy đủ của kết quả", "weight": 25, "basis": "ASSUMED"},
+        {"id": "B4", "name": "Tuân thủ hướng dẫn", "weight": 15, "basis": "ASSUMED"},
+        {"id": "B5", "name": "Xử lý lỗi và vấn đề", "weight": 15, "basis": "ASSUMED"},
+        {"id": "B6", "name": "Tính ổn định qua nhiều nhiệm vụ", "weight": 10, "basis": "ASSUMED", "needs": "at least 2 tasks of evidence"}
+      ]
+    }
+  },
+  "team": {
+    "weights_sum": 100,
+    "criteria": [
+      {"id": "T1", "name": "Cơ cấu và phân chia vai trò", "weight": 10, "basis": "ASSUMED"},
+      {"id": "T2", "name": "Mức độ đầy đủ về chuyên môn", "weight": 10, "basis": "ASSUMED"},
+      {"id": "T3", "name": "Khả năng phối hợp giữa các Agent", "weight": 12, "basis": "ASSUMED"},
+      {"id": "T4", "name": "Trao đổi thông tin và bàn giao", "weight": 10, "basis": "ASSUMED"},
+      {"id": "T5", "name": "Khả năng điều hành của Leader", "weight": 12, "basis": "ASSUMED"},
+      {"id": "T6", "name": "Quy trình làm việc", "weight": 10, "basis": "ASSUMED"},
+      {"id": "T7", "name": "Hiệu suất thời gian và tài nguyên (chỉ khi có dữ liệu)", "weight": 6, "basis": "ASSUMED", "needs": "measured time or resource data"},
+      {"id": "T8", "name": "Chất lượng kết quả chung", "weight": 20, "basis": "ASSUMED"},
+      {"id": "T9", "name": "Xử lý lỗi và thay đổi yêu cầu", "weight": 10, "basis": "ASSUMED"}
+    ]
+  },
+  "configuration": {
+    "weights_sum": 100,
+    "criteria": [
+      {"id": "C1", "name": "Cơ cấu và số lượng Agent", "weight": 15, "basis": "ASSUMED"},
+      {"id": "C2", "name": "Mức độ phù hợp của từng Skill", "weight": 20, "basis": "ASSUMED"},
+      {"id": "C3", "name": "Skill trùng lặp, thiếu, mâu thuẫn, không liên quan", "weight": 15, "basis": "ASSUMED"},
+      {"id": "C4", "name": "Mức độ cần thiết của từng MCP", "weight": 15, "basis": "ASSUMED"},
+      {"id": "C5", "name": "MCP trùng chức năng hoặc không phù hợp", "weight": 10, "basis": "ASSUMED"},
+      {"id": "C6", "name": "Công cụ đang có và còn thiếu", "weight": 10, "basis": "ASSUMED"},
+      {"id": "C7", "name": "Quyền truy cập không vượt nhu cầu", "weight": 10, "basis": "ASSUMED"},
+      {"id": "C8", "name": "Độ phức tạp, chi phí, bảo trì (chỉ khi có dữ liệu)", "weight": 5, "basis": "ASSUMED", "needs": "cost or maintenance data"}
+    ],
+    "component_conclusions": ["Giữ nguyên", "Bổ sung", "Sửa đổi", "Gộp", "Thay thế", "Đề xuất loại bỏ", "Chưa đủ dữ liệu để kết luận"],
+    "removal_rule": "No usage history alone never justifies removing a Skill or MCP; check tasks, possible needs and real function."
+  },
+  "specialist_plugin": {
+    "path_pattern": "specialists/approved/<specialist>/scoring-criteria.md",
+    "version_pinned_per_run": true,
+    "mid_run_change_allowed": false,
+    "change_applies_to": "next evaluation run only, version recorded",
+    "specialist_gives_final_score": false,
+    "final_score_owner": "agent-evaluator",
+    "no_cross_domain_criteria": true
+  }
+}

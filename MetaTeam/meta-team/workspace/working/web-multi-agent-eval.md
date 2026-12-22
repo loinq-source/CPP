@@ -1,0 +1,5 @@
+# Web research: multi-agent team evaluation (accessed 2026-12-18, via WebSearch snippets only; pages not fetched)
+- https://arxiv.org/abs/2503.13657 (Cemri et al., "Why Do Multi-Agent LLM Systems Fail?"): MAST taxonomy, 14 failure modes in 3 groups: system design/specification, inter-agent misalignment, task verification/termination. Cited as strong; preprint, verify numbers.
+- https://www.anthropic.com/engineering/multi-agent-research-system (Anthropic, June 2025): orchestrator-worker; helps on breadth-first parallel tasks; poor fit for shared-context/dependent work; ~15x tokens vs chat; delegation messages need objective, output format, tool guidance, boundaries; tool descriptions matter; evaluate with simulations of production prompts.
+- https://claude.com/resources/articles/building-multi-agent-systems-when-and-how-to-use-them (Anthropic, Jan 2026): single agent with better prompting often matches multi-agent; coordination overhead.
+- Secondary/unverified (NEED_CONFIRM): arxiv 2604.07821, 2606.08340, 2605.03310 (coordination benchmarks, single-agent baselines match at lower cost).
