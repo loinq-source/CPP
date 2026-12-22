@@ -55,6 +55,7 @@ The chat is never locked. A new order that arrives while work is under way never
 - **Report:** when done, tell the lead the result, the evidence and what is still missing.
 - **Inform:** when you find something that affects a teammate, message them directly at once.
 - **Consult:** when unsure, ask. Never guess, never invent a source or a number.
+- **Blocked by a hook or a deny rule:** stop, tell the Lead the exact reason word for word, and wait. Never rewrite the command, switch tools or take another path to get the same effect; carry on only when the Lead approves a new way inside scope, otherwise the task is BLOCKED.
 
 ## Work flow
 Brief → structure approved → research + agent → role spec approved → skills → integration → independent QA → handover (`workflows/create-team.md`). SOURCE_READY is not runtime verified, not published, not installed.

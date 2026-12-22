@@ -8,6 +8,7 @@ description: Phân công task cho các teammate (qua dispatcher), quản lý gat
 ## Khi dùng
 - Brief đã duyệt và cần chạy job qua các giai đoạn DESIGN_REVIEW → AUTHORING → VALIDATING.
 - Cần giao task, nhận kết quả, từ chối/trả lại, hoặc checkpoint job.
+- Job **bảo trì**: sửa lỗi, chạy thử, đóng gói lại một team đã có hoặc đã cài (xem mục Bảo trì).
 
 ## Khi không dùng
 - Khi chưa có brief được duyệt; khi cần thao tác lifecycle Manager (update/uninstall) — chuyển cho người dùng.
@@ -24,12 +25,24 @@ Brief đã duyệt; danh sách role; workspace job; giới hạn đồng thời 
 6. Cập nhật trạng thái job và ghi checkpoint (`jobs/<id>/state.json`) sau mỗi gate; cho phép resume.
 7. Khi hoàn tất, nhận hồ sơ `results/dossier-<job>.md` từ dispatcher (kèm nhật ký quyền và model) và kiểm tra mọi quyền đã đóng. Tổng hợp báo cáo: file đã tạo, test PASSED/FAILED/BLOCKED/NOT_RUN, giới hạn chưa kiểm chứng.
 
+## Bảo trì (sửa lỗi, chạy thử, đóng gói team đã có)
+Phần lớn job thực tế là loại này, không phải tạo team mới. Làm theo thứ tự, mỗi bước có bằng chứng:
+1. Ghi tiêu chí nghiệm thu từ yêu cầu của Sếp và **đích** (team nào, bản nguồn hay bản cài). Đích chưa rõ → hỏi một lần (`run-team` 3d).
+2. Sao lưu file sẽ đụng tới (ghi đường dẫn bản sao lưu vào báo cáo).
+3. Sửa trên bản nguồn hoặc bản sao, không sửa thẳng bản cài khi chưa được giao.
+4. `qa-validator` kiểm độc lập; có lỗi thì trả lại, lặp tới khi PASSED.
+5. Đóng gói hoặc chép vào đích khi đã được duyệt.
+6. `qa-validator` kiểm **đúng bản cuối** (gói hoặc bản đã chép), không dùng lại kết quả trước bước 5.
+7. Kiểm mọi quyền đã đóng (`team_dispatch.py status`).
+8. Báo Sếp một tin chốt theo nhãn PASSED / FAILED / BLOCKED / NOT_RUN / NEED_CONFIRM, nêu rõ phần chưa chạy thật.
+
 ## Đầu ra
 Trạng thái job, log phân công, báo cáo bàn giao. Không tự tuyên bố runtime verified hoặc published.
 
 ## Xử lý lỗi
 - Teammate trả kết quả thiếu evidence → CHANGES_REQUESTED.
 - Phát hiện secret hoặc yêu cầu ra ngoài workspace → dừng task đó, báo người dùng.
+- Teammate bị hook chặn → teammate dừng và báo nguyên văn; Lead quyết theo `run-team` 3d, không để teammate tự lách.
 - Vượt ngân sách/số lượt → dừng, checkpoint, hỏi người dùng.
 
 ## Hỏi / xin phép

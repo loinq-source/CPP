@@ -31,6 +31,8 @@ Brief đã duyệt (`docs/brief.md`); danh sách thành viên và Skill của h�
 ## Xử lý lỗi
 - Script từ chối mở quyền vì thiếu `approve`: dừng, báo Lead cần duyệt; không tìm cách vòng.
 - Một thành viên báo thiếu quyền (bị chặn): ghi nhu cầu, hỏi Lead; không tự mở khi chưa duyệt.
+- Quyền tự đóng khi thành viên rảnh mà việc chưa xong: báo Lead; đề xuất mở lại sát lúc thành viên làm tiếp, không mở sớm.
+- Hồ sơ cuối job phải có dòng "quyền còn mở: N" lấy từ `status`; N > 0 thì liệt kê và `close` trước khi nộp.
 - Thiếu bằng chứng của một task: đánh dấu NOT_RUN hoặc NEED_CONFIRM trong hồ sơ, không điền "đạt".
 
 ## Hỏi / xin phép

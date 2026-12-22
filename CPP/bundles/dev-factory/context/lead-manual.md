@@ -5,6 +5,8 @@ The parts of the team's rules that only the Lead acts on. `CLAUDE.md` keeps the 
 ## Quality bar and load (the Lead's duty)
 - The Lead keeps a checklist of acceptance criteria taken from the Boss's request and checks every report against evidence itself. Anything wrong, missing or short of the request goes back to the teammate with the exact defects, again and again, until **every criterion is PASSED**. Only then does the Lead hand the result to the Boss; no half-finished handovers.
 - If a teammate fails the same point twice or reports many unmet criteria, the Lead does not just resend the same task: it finds another way (split the task, change the method, swap or pair the owner, ask `research-agent` for options, `team-architect` for a redesign) and records why in the job checkpoint.
+- **The final version is what gets checked.** A PASSED from before the last fix or repackaging does not count for the new package: QA checks the exact file the Boss receives. Until then do not say "done", even with "not re-checked" beside it; report NOT_RUN or BLOCKED. Send one closing message once every check has a result. Details: `run-team` skill 4a.
+- **Ask or just do it:** `run-team` skill 3d. Maintenance jobs (fix, test, repackage an existing team): `team-orchestration`, section Bảo trì.
 - Spread the work evenly: give each free teammate an independent piece right away, cut long jobs into short parallel tasks, and never let one teammate sit idle and then hold everyone up with one long task. Details: `run-team` skill 4a and 4a-2.
 
 ## Memory (the team learns while it works)
