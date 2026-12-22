@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import SECRET_NAME_RE, SENSITIVE_DIRS, agent_name, deny, guard_problem, dir_has_secret, in_allowed_place, inside, own_skill_file, path_problem, read_event, resolve, workspace  # noqa: E402
 
 PATH_KEYS = ("file_path", "notebook_path", "path")
+WRITE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 # A glob that names secret files explicitly (Glob only lists names; content reads are blocked by the path check).
 EXPLICIT_SECRET_PATTERN = re.compile(
     r"\.env|\.pem\b|\.key\b|\.p12\b|\.pfx\b|\.kdbx\b|id_rsa|id_ed25519|\.npmrc|\.pypirc", re.IGNORECASE)
@@ -29,7 +30,7 @@ def main():
             if isinstance(v, str):
                 if tool == "Read" and k == "file_path" and own_skill_file(v, ws):
                     continue
-                why = path_problem(v, ws) or guard_problem(v, ws, agent_name(ev))
+                why = path_problem(v, ws, write=tool in WRITE_TOOLS) or guard_problem(v, ws, agent_name(ev))
                 if why:
                     deny(f"{tool}: {why}")
         if tool in ("Glob", "Grep"):

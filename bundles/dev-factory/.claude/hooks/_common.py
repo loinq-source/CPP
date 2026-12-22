@@ -85,18 +85,31 @@ def own_skill_file(raw: str, ws: Path) -> bool:
         return False
 
 
+def _open_paths_config() -> dict:
+    try:
+        return json.loads((Path(__file__).resolve().parents[2] / "config" / "allowed_paths.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _home_dirs(items) -> list:
+    """Folders of the user's home named in config/allowed_paths.json (resolved, links followed): never the home itself or a top folder of it."""
+    out = []
+    home = Path(os.path.realpath(Path.home()))
+    for x in items or []:
+        if isinstance(x, str) and x.strip():
+            r = Path(os.path.realpath(os.path.expanduser(x)))
+            if r != home and home in r.parents and r.parent != home:
+                out.append(r)
+    return out
+
+
 def allowed_places(ws: Path) -> list:
     """The folders config/allowed_paths.json opens on top of the workspace (resolved, links followed): extra roots in the user's home and folders of the
     workspace's own .claude (skills). No file = none (the strict default: generated teams do not have it)."""
     try:
-        c = json.loads((Path(__file__).resolve().parents[2] / "config" / "allowed_paths.json").read_text(encoding="utf-8"))
-        out = []
-        home = Path(os.path.realpath(Path.home()))
-        for x in c.get("extra_roots") or []:
-            if isinstance(x, str) and x.strip():
-                r = Path(os.path.realpath(os.path.expanduser(x)))
-                if r != home and home in r.parents and r.parent != home:      # inside the home, never the home itself or a top folder of it
-                    out.append(r)
+        c = _open_paths_config()
+        out = _home_dirs(c.get("extra_roots"))
         for x in c.get("workspace_open") or []:
             if isinstance(x, str) and x.strip() and ".." not in Path(x).parts and not Path(x).is_absolute():
                 out.append(Path(os.path.realpath(ws / x)))
@@ -105,21 +118,46 @@ def allowed_places(ws: Path) -> list:
         return []
 
 
+def closed_places() -> list:
+    """Folders inside an opened root that stay shut (config/allowed_paths.json "closed"): the installer's launch and admin skills, skills that are not the team's."""
+    try:
+        return _home_dirs(_open_paths_config().get("closed"))
+    except Exception:
+        return []
+
+
+def read_only_places() -> list:
+    """Folders inside an opened root that may be read but never written (config/allowed_paths.json "read_only")."""
+    try:
+        return _home_dirs(_open_paths_config().get("read_only"))
+    except Exception:
+        return []
+
+
+def in_read_only_place(p: Path) -> bool:
+    return any(inside(p, r) for r in read_only_places())
+
+
 def in_allowed_place(p: Path, ws: Path) -> bool:
-    """Inside an opened folder, but never inside this team's own folder in an extra root (<root>/<team id>): the team does not rewrite its running copy."""
+    """Inside an opened folder, but never inside this team's own folder in an extra root (<root>/<team id>): the team does not rewrite its running copy;
+    never inside a closed folder either."""
     own = team_id()
+    if any(inside(p, c) for c in closed_places()):
+        return False
     for r in allowed_places(ws):
         if inside(p, r) and not inside(p, r / own):
             return True
     return False
 
 
-def path_problem(raw: str, ws: Path) -> str | None:
-    """Return a human reason if the path must be denied, else None."""
+def path_problem(raw: str, ws: Path, write: bool = False) -> str | None:
+    """Return a human reason if the path must be denied, else None. write=True: the tool changes the file (Write, Edit, ...)."""
     if not raw:
         return None
     p = resolve(raw, ws)
-    if in_allowed_place(p, ws):          # an opened folder (config/allowed_paths.json): only the secret-like names stay blocked
+    if in_allowed_place(p, ws):
+        if write and in_read_only_place(p):
+            return "this folder is read-only for the team (config/allowed_paths.json read_only)"          # an opened folder (config/allowed_paths.json): only the secret-like names stay blocked
         return "secret-like file name" if SECRET_NAME_RE.search(p.name) else None
     if not inside(p, ws):
         return "path is outside the approved workspace"

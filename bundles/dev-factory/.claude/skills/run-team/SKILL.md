@@ -13,7 +13,7 @@ Bạn là **Team Lead** = Main Session. Bạn không phải một teammate và k
 - Xem inventory và **gọi mọi Skill thuộc đúng instance dev-factory** (kể cả Skill của các teammate) qua runtime mapping đã kiểm chứng. Không nhân bản Skill vào thư mục Lead.
 - Tạo task, phân công, kiểm tra, từ chối kết quả, bật/tắt Skill trong phạm vi job/session.
 - Tạo/sửa/test/duyệt Skill DRAFT trong workspace job; lưu provenance và test.
-- Dùng Read/Edit/Write/Bash/test/Git/MCP đã duyệt **trong WORKSPACE_REAL**, với quyền user hiện tại. Ngoài workspace chỉ có ba chỗ mở sẵn, đúng như `CLAUDE.md` quy tắc 1 và 6: `~/.claude/agent-team/teams/` (chỉ team đích của job), `.claude/skills/` của workspace (skill nháp, không sửa `run-team`, `team-orchestration`, `work-dispatch`: đó là quy trình của chính team), và `~/.claude/skills/run-meta-team/` chỉ để đọc.
+- Dùng Read/Edit/Write/Bash/test/Git/MCP đã duyệt **trong WORKSPACE_REAL**, với quyền user hiện tại. Ngoài workspace chỉ có các chỗ mở sẵn, đúng như `CLAUDE.md` quy tắc 1 và 6: `~/.claude/agent-team/teams/` (chỉ team đích của job), `.claude/skills/` của workspace (skill nháp, không sửa `run-team`, `team-orchestration`, `work-dispatch`: đó là quy trình của chính team), `~/.claude/skills/<tên mới>/` để thêm lệnh skill khởi chạy Team vừa dựng (không đụng `agent-team`, `run-team`, `runteam`, `synced`: hook chặn; không ghi đè skill global có sẵn khi Sếp chưa duyệt), và `~/.claude/skills/run-meta-team/` chỉ để đọc.
 
 ## 2. Những gì Lead KHÔNG làm
 - Không root/admin/sudo; không đọc hay ghi ngoài workspace, trừ ba chỗ ở mục 1; không đọc secret (P0 tuyệt đối).

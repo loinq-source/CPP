@@ -460,7 +460,8 @@ ALLOW_NEEDS = {"generate_team": None, "staff_profiles": "staff", "mcp_broker": "
 
 
 # The factory opens a few places for itself (config/allowed_paths.json + the matching permission rules). A generated team never gets them: its settings go back to the whole-folder rules.
-FACTORY_ONLY_ALLOW = ("Read(~/.claude/agent-team/teams/**)", "Edit(~/.claude/agent-team/teams/**)", "Write(~/.claude/agent-team/teams/**)", "Edit(./.claude/skills/**)", "Write(./.claude/skills/**)")
+FACTORY_ONLY_ALLOW = ("Read(~/.claude/agent-team/teams/**)", "Edit(~/.claude/agent-team/teams/**)", "Write(~/.claude/agent-team/teams/**)", "Edit(./.claude/skills/**)", "Write(./.claude/skills/**)",
+                      "Read(~/.claude/skills/**)", "Edit(~/.claude/skills/**)", "Write(~/.claude/skills/**)")
 
 
 def strict_settings(st: dict) -> dict:
@@ -501,7 +502,7 @@ def in_opened_root(p: Path) -> bool:
         home = Path(os.path.realpath(Path.home()))
         for x in c.get("extra_roots") or []:
             r = Path(os.path.realpath(os.path.expanduser(str(x))))
-            if r != home and home in r.parents and r in p.parents and r / own not in (p, *p.parents):
+            if r.name == "teams" and r != home and home in r.parents and r in p.parents and r / own not in (p, *p.parents):      # a team is built only into the teams folder, never into the skills folder
                 return True
     except Exception:
         pass

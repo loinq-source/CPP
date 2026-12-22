@@ -9,7 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import SECRET_NAME_RE, agent_name, deny, guard_problem, in_allowed_place, inside, read_event, resolve, workspace  # noqa: E402
+from _common import SECRET_NAME_RE, agent_name, deny, guard_problem, in_allowed_place, in_read_only_place, inside, read_event, resolve, workspace  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 RULES = [
@@ -70,6 +70,8 @@ def main():
             p = resolve(tok, ws)
             if not inside(p, ws) and not in_allowed_place(p, ws):
                 deny(f"path outside the approved workspace: {tok[:80]}")
+            if in_read_only_place(p):
+                deny(f"read-only folder, use the Read tool and never write there: {tok[:80]}")
             if SECRET_NAME_RE.search(p.name):
                 deny("access to secret-like files is not allowed")
         agent = agent_name(ev)
