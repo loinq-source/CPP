@@ -1,34 +1,41 @@
-# Agent Team và Meta-Team
+# Meta-Team
 
-Repo này có hai phần:
+Meta-Team đánh giá một Agent hoặc cả một Team, rồi đề xuất cách cải thiện. Team chạy trong Claude Code bằng lệnh `/run-meta-team` và trả về báo cáo tiếng Việt: `report.json` (kết quả đánh giá và phân tích cải thiện) cùng `summary.md` (tóm tắt).
 
-| Phần | Dùng để | Bắt đầu từ |
-|---|---|---|
-| **Agent Team** (`dev-factory`) | Một team gồm 1 Lead và 10 teammate, làm việc qua trang web trên máy. Team nghiên cứu, thiết kế và tạo ra các team khác | [CPP/README.md](CPP/README.md) |
-| **Meta-Team** | Đánh giá và đề xuất cải thiện một Agent hoặc cả một Team. Chạy trong Claude Code bằng lệnh `/run-meta-team`, báo cáo bằng tiếng Việt | [MetaTeam/agent-team/teams/meta-team/docs/USAGE.md](MetaTeam/agent-team/teams/meta-team/docs/USAGE.md) |
+| | |
+|---|---|
+| Phiên bản | **1.0.0** (tag `MetaTeam-v1.0.0`) |
+| Nhánh | `MetaTeam`. Agent Team (bộ cài `dev-factory`) ở nhánh [`AgentTeam`](https://github.com/loinq-source/CPP/tree/AgentTeam) |
+| Trạng thái | SOURCE_READY: chưa chạy thật từ đầu đến cuối, chưa publish (xem [USAGE](agent-team/teams/meta-team/docs/USAGE.md)) |
 
-## Agent Team
+## Lấy mã
 
-- Hướng dẫn cài và chạy: [CPP/README.md](CPP/README.md)
-- Mã nguồn team: [CPP/team/dev-factory/](CPP/team/dev-factory/)
-- Gói cài (sinh tự động, không sửa tay): [CPP/bundles/dev-factory/](CPP/bundles/dev-factory/)
-- Lịch sử thay đổi: [CPP/team/dev-factory/CHANGELOG.md](CPP/team/dev-factory/CHANGELOG.md)
+```bash
+git clone -b MetaTeam https://github.com/loinq-source/CPP.git MetaTeam
+```
 
-## Meta-Team
+## Cài đặt
 
-- Tổng quan và vai trò: [MetaTeam/agent-team/teams/meta-team/TEAM.md](MetaTeam/agent-team/teams/meta-team/TEAM.md)
-- Cách dùng: [docs/USAGE.md](MetaTeam/agent-team/teams/meta-team/docs/USAGE.md)
-- Quy trình: [docs/WORKFLOW.md](MetaTeam/agent-team/teams/meta-team/docs/WORKFLOW.md)
-- Cách chấm điểm: [docs/SCORING-RULES.md](MetaTeam/agent-team/teams/meta-team/docs/SCORING-RULES.md)
-- Skill khởi chạy `/run-meta-team`: [MetaTeam/run-meta-team/SKILL.md](MetaTeam/run-meta-team/SKILL.md)
-- Hồ sơ đề xuất: [ho_so_meta_team_day_du_cap_nhat.md](ho_so_meta_team_day_du_cap_nhat.md)
+Meta-Team không tự cài. Chép hai thư mục vào `~/.claude` (Sếp tổng tự chạy):
 
-## Vị trí sau khi cài
+```bash
+cd MetaTeam
+mkdir -p ~/.claude/agent-team/teams ~/.claude/skills
+cp -R agent-team/teams/meta-team ~/.claude/agent-team/teams/
+cp -R run-meta-team ~/.claude/skills/
+```
 
-| | Nguồn trong repo | Bản cài trên máy |
-|---|---|---|
-| Agent Team | `CPP/team/dev-factory/` | `~/.claude/agent-team/teams/dev-factory/`, workspace `~/DevFactory/dev-factory/` |
-| Meta-Team | `MetaTeam/agent-team/teams/meta-team/` | `~/.claude/agent-team/teams/meta-team/` |
-| Skill `/run-meta-team` | `MetaTeam/run-meta-team/` | `~/.claude/skills/run-meta-team/` |
+Sau đó mở một phiên Claude Code mới (hoặc gõ `/reload-skills`) rồi gõ `/run-meta-team`. Chi tiết, cách gỡ và các lưu ý: [docs/USAGE.md](agent-team/teams/meta-team/docs/USAGE.md).
 
-Sửa ở thư mục nguồn trong repo. Với Agent Team, sửa xong thì dựng lại gói (`python3 packaging/build_installer.py` trong `CPP/`) rồi cập nhật bản cài.
+## Thư mục
+
+| Đường dẫn | Nội dung |
+|---|---|
+| [agent-team/teams/meta-team/TEAM.md](agent-team/teams/meta-team/TEAM.md) | Vai trò (9 vai) và luật của team |
+| [agent-team/teams/meta-team/docs/](agent-team/teams/meta-team/docs/) | Cách dùng, quy trình, cách chấm điểm, chính sách MCP |
+| [agent-team/teams/meta-team/agents/](agent-team/teams/meta-team/agents/) | Định nghĩa các Agent |
+| [agent-team/teams/meta-team/skills/](agent-team/teams/meta-team/skills/) | Skill của từng vai |
+| [agent-team/teams/meta-team/specialists/](agent-team/teams/meta-team/specialists/) | Danh mục chuyên gia chấm điểm (`catalog.json`), mẫu và công cụ `specialist_ctl.py` |
+| [agent-team/teams/meta-team/templates/](agent-team/teams/meta-team/templates/) | Mẫu báo cáo (`evaluation-results`, `improvement-analysis`, `summary`) |
+| [run-meta-team/SKILL.md](run-meta-team/SKILL.md) | Skill khởi chạy `/run-meta-team` |
+| [ho_so_meta_team_day_du_cap_nhat.md](ho_so_meta_team_day_du_cap_nhat.md) | Hồ sơ đề xuất xây dựng Meta-Team |
