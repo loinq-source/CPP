@@ -10,7 +10,7 @@ Bộ cài **DEV Team – Team Builder** (`dev-factory`) cho [Claude Code](https:
 |---|---|
 | Phiên bản team | **1.0.0**, kênh `dev` (số phiên bản được giữ nguyên có chủ đích; bản cài tự thay file khi nội dung đổi) |
 | Hệ điều hành | **macOS** (mục tiêu chính). Windows 10/11 cài và quản lý được qua `install.ps1`, xem [docs/INSTALLATION.md](docs/INSTALLATION.md) |
-| Claude Code đã thử | 2.1.345 |
+| Claude Code đã thử | 2.1.345 (kiểm chứng đầy đủ); team đã chạy trên 2.1.355 |
 | Lịch sử thay đổi | [team/dev-factory/CHANGELOG.md](team/dev-factory/CHANGELOG.md) |
 
 Xem phiên bản đang cài trên máy: `~/.claude/agent-team/manager/bin/agent-team status dev-factory`.
@@ -24,7 +24,7 @@ Xem phiên bản đang cài trên máy: `~/.claude/agent-team/manager/bin/agent-
 ## Cài đặt
 
 ```bash
-git clone https://github.com/loinq-source/CPP.git
+git clone -b AgentTeam https://github.com/loinq-source/CPP.git
 cd CPP
 ./install.sh                             # mở menu cài đặt
 ```
@@ -67,6 +67,17 @@ Trang web có chat với Team Lead, văn phòng 3D/2D, sự kiện thật và th
 - **Tạo team mới**: gõ yêu cầu, ví dụ *"Tạo Team DEV gồm Backend, Frontend, QA cho dự án SaaS Python"*. Quy trình: Brief → Cơ cấu → Nghiên cứu và Agent → Skill → QA độc lập → Bàn giao source. Lead **dừng chờ bạn duyệt** ở các cổng quan trọng; đẩy lên Git, phát hành, cài thêm thư viện luôn cần bạn xác nhận từng bước. Kết quả nằm ở thư mục `results/` của workspace. Mở team vừa tạo bằng `/runteam --<id>` hoặc `agent-team run <id>`.
 - Chi tiết từng thành phần của trang: [docs/USAGE.md](docs/USAGE.md).
 
+### Team làm việc thế nào
+
+- **Chỉ báo "xong" khi đã kiểm**: `qa-validator` kiểm độc lập đúng bản sẽ giao (kể cả gói zip đóng lại cuối cùng). Lead kèm bảng tiêu chí và bằng chứng (lệnh, file, log). Phần chưa chạy được ghi `NOT_RUN`, bị chặn ghi `BLOCKED`.
+- **Hỏi bạn ít mà đúng chỗ**: việc đã giao, đảo ngược được, trong dự án thì team làm luôn rồi báo. Việc xóa, làm trống dữ liệu, ghi vào bản cài chưa giao, cài đặt, publish, bí mật, mở rộng quyền thì Lead hỏi một câu có/không.
+- **Bị chặn thì dừng**: khi hook hoặc luật cấm chặn một thao tác, thành viên dừng và báo nguyên văn lý do, không đổi cách để làm cho bằng được.
+- **Quyền mở theo từng việc**: ghi file, chạy lệnh, web đóng sẵn; Lead duyệt, dispatcher mở cho đúng người, đúng task và đóng khi xong. Mỗi job có `results/dispatch-<job>.md` (kế hoạch) và `results/dossier-<job>.md` (hồ sơ).
+- **Chat ngắn**: mỗi tin tối đa 2 câu; tin dài quá 300 ký tự, có bảng hoặc danh sách bị từ chối. Chi tiết nằm trong file ở `results/`.
+- **Vùng team được ghi**: `results/`, `.claude/skills/` của workspace và thư mục team khác trong `~/.claude/agent-team/teams/` (trừ chính `dev-factory`). Team không sửa mã, cấu hình, hook, agent hay settings của chính mình; `~/.claude/skills/run-meta-team/` chỉ để đọc.
+
+Quy tắc đầy đủ: [team/dev-factory/CLAUDE.md](team/dev-factory/CLAUDE.md) và Skill [run-team](team/dev-factory/.claude/skills/run-team/SKILL.md).
+
 ## Sửa team
 
 Có ba mức, tất cả đều **không sửa bản cài gốc** và giữ nguyên khi cập nhật:
@@ -91,7 +102,8 @@ cd CPP && git pull                       # lấy bản mới của bộ cài
 - Hỏng hoặc thiếu file: `[4] Sửa chữa / Tiếp tục DEV Team`. Quay lại bản trước: `agent-team rollback dev-factory`.
 - Trang web có **chuông thông báo**: chấm đỏ khi có bản team mới hoặc bộ cài có thay đổi mới trên kho mã. Chuông chỉ báo, không tự cập nhật.
 - Sau khi cập nhật, đóng cửa sổ team đang chạy và mở lại (RunTeam). Phiên bản team giữ `1.0.0` có chủ đích; bộ cài tự thay file khi nội dung đổi.
-- Lệnh trực tiếp: `M=~/.claude/agent-team/manager/bin/agent-team; $M update dev-factory --bundle bundles/dev-factory --lock bundle.lock.json` (tương tự `repair`; `$M status dev-factory` xem phiên bản).
+- Lệnh trực tiếp: `M=~/.claude/agent-team/manager/bin/agent-team; $M update dev-factory --bundle bundles/dev-factory --lock bundle.lock.json --allow-unsigned` (tương tự `repair`; `$M status dev-factory` xem phiên bản). Gói trong repo chưa được ký nên phải có `--allow-unsigned`; Manager vẫn kiểm digest từng file. Menu `[3]` tự thêm cờ này.
+- Team phải đang tắt thì mới cập nhật được; nếu không, Manager báo "Team đang chạy ở một cửa sổ khác".
 
 Chi tiết: [docs/UPDATE.md](docs/UPDATE.md).
 
@@ -112,6 +124,7 @@ Chi tiết: [docs/UNINSTALL.md](docs/UNINSTALL.md).
 ```bash
 M=~/.claude/agent-team/manager/bin/agent-team
 $M status dev-factory      # phiên bản, trạng thái
+$M list                    # các team đã cài
 $M start dev-factory --workspace ~/DevFactory   # mở team
 $M teams                   # các team Factory đã tạo
 $M register <thư mục team> # đăng ký một team (manifest.json + run-team.sh)
@@ -155,6 +168,19 @@ python3 packaging/build_installer.py                              # dựng lại
 
 `bundles/` và `bundle.lock.json` là file **sinh tự động**, không sửa tay; sửa trong `team/dev-factory/` rồi dựng lại. Cấu trúc thư mục: `install.sh` / `install.ps1` (menu cài đặt), `setup/` (các menu), `manager/` (Manager cài lâu dài), `packaging/` (dựng và xác minh gói), `schemas/`, `team/dev-factory/` (source của team), `docs/`.
 
+## Meta-Team
+
+Meta-Team (đánh giá và đề xuất cải thiện Agent, Team) nằm cùng repo, ở nhánh riêng [`MetaTeam`](https://github.com/loinq-source/CPP/tree/MetaTeam).
+
+## Nhánh và phiên bản
+
+| Nhánh | Nội dung | Tag phiên bản |
+|---|---|---|
+| `AgentTeam` (mặc định) | Agent Team: bộ cài, Manager, source `dev-factory` | `AgentTeam-v<phiên bản>` |
+| `MetaTeam` | Meta-Team và skill `/run-meta-team` | `MetaTeam-v<phiên bản>` |
+
+Nhánh `main` cũ đã bỏ. Bản clone cũ đang ở `main`: chạy `git fetch origin && git switch AgentTeam` (thư mục bộ cài cũng vậy, để chuông cập nhật hoạt động lại).
+
 ## Nguồn
 
 Mọi thông tin trong README này lấy từ mã nguồn và tài liệu của chính repo; bên ngoài là tài liệu chính thức của các công cụ được dùng.
@@ -165,6 +191,7 @@ Mọi thông tin trong README này lấy từ mã nguồn và tài liệu của 
 - Phiên bản, digest: [bundle.lock.json](bundle.lock.json), [team/dev-factory/manifest.json](team/dev-factory/manifest.json), [team/dev-factory/version.json](team/dev-factory/version.json)
 - Thành phần team (Lead + 10 teammate) và lịch sử: [team/dev-factory/manifest.json](team/dev-factory/manifest.json), [team/dev-factory/CHANGELOG.md](team/dev-factory/CHANGELOG.md)
 - Lệnh mở team và cờ: [team/dev-factory/run-team.sh](team/dev-factory/run-team.sh)
+- Cách team làm việc, quyền và giới hạn: [team/dev-factory/CLAUDE.md](team/dev-factory/CLAUDE.md), [team/dev-factory/.claude/team.settings.json](team/dev-factory/.claude/team.settings.json), [team/dev-factory/web/chat.py](team/dev-factory/web/chat.py)
 
 **Bên ngoài**
 - Claude Code: https://code.claude.com/docs/en/overview
