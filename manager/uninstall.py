@@ -9,7 +9,7 @@ from pathlib import Path
 from .install import InstallError, NeedConfirm
 from .registry import Ledger, Registry
 from .security import check_install_target, under
-from .utils import (INSTANCE_ID, Journal, Paths, atomic_write_json, instance_lock, new_txid, now_iso,
+from .utils import (INSTANCE_ID, clear_os_junk, Journal, Paths, atomic_write_json, instance_lock, new_txid, now_iso,
                     pid_alive, read_json, sha256_file)
 
 
@@ -168,6 +168,7 @@ def uninstall_factory(home, *, purge=False, confirm=None, confirm_purge=None, en
                     f.unlink()
                     removed += 1
                 if rdir.is_dir():
+                    clear_os_junk(rdir)          # a .DS_Store left by Finder kept the folder, and the next install refused it (RELEASE_CONFLICT)
                     for d in sorted((p for p in rdir.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
                         if not any(d.iterdir()):
                             d.rmdir()

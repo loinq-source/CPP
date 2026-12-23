@@ -280,3 +280,22 @@ def manager_cli_command(manager_dir: Path) -> list[str]:
     if sys.platform == "win32":
         return ["cmd.exe", "/c", str(manager_dir / "bin" / "agent-team.cmd")]
     return ["bash", str(manager_dir / "bin" / "agent-team")]
+
+
+OS_JUNK = {".DS_Store", "Thumbs.db", "desktop.ini", "Icon\r"}
+
+
+def os_junk(p: Path) -> bool:
+    """A file the operating system drops in a folder someone opened (Finder, Explorer): never part of a release."""
+    return p.name in OS_JUNK or p.name.startswith("._")
+
+
+def clear_os_junk(d: Path) -> int:
+    """Remove only the OS junk files inside d (so a release folder that holds nothing else can be removed or reused). Returns how many."""
+    n = 0
+    if d.is_dir() and not d.is_symlink():
+        for p in d.rglob("*"):
+            if p.is_file() and not p.is_symlink() and os_junk(p):
+                p.unlink()
+                n += 1
+    return n

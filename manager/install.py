@@ -17,7 +17,7 @@ from pathlib import Path
 from .bundle import parse_frontmatter, verify_bundle
 from .registry import Ledger, Registry
 from .security import check_install_target, safe_relative
-from .utils import (INSTANCE_ID, Journal, ManagerError, Paths, atomic_write_bytes, atomic_write_json,
+from .utils import (INSTANCE_ID, Journal, clear_os_junk, os_junk, ManagerError, Paths, atomic_write_bytes, atomic_write_json,
                     atomic_write_text, digest_of, instance_lock, new_txid, now_iso, read_json,
                     recover_stale_journal, sha256_file, tree_manifest)
 
@@ -501,6 +501,11 @@ def commit_release(paths: Paths, journal: Journal, bundle_root: Path, info: dict
     key = release_key(info["version"], info["digest"])
     final = paths.releases / info["version"]
     _mkdirs(journal, paths.root, paths.releases)
+    if final.is_dir() and not final.is_symlink() and all(os_junk(p) for p in final.rglob("*") if p.is_file()) and not any(p.is_symlink() for p in final.rglob("*")):
+        clear_os_junk(final)              # only OS junk (a .DS_Store from Finder) is left of an earlier release: an empty folder, not a conflict
+        for d in sorted((p for p in final.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+            d.rmdir()
+        final.rmdir()
     if final.exists():
         if digest_of(tree_manifest(final)) != info["digest"]:
             raise InstallError("RELEASE_CONFLICT", f"{final.name} already exists with different content")
