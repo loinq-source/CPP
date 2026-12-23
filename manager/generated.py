@@ -125,3 +125,75 @@ def run_generated(home, tid, *, runner=None, environ=None) -> int:
     run = runner or (lambda c, e, cwd: subprocess.Popen(c, env=e, cwd=cwd))
     proc = run(cmd, env, str(folder))
     return proc.wait() if hasattr(proc, "wait") else int(proc)
+
+
+# ---------------------------------------------------------------- updating a generated team from the newest build the Factory published
+def source_of(home, folder: Path, tid: str) -> Path | None:
+    """Where the Factory publishes new builds of this team: `source` in the team's build-lock.json, else ~/.claude/agent-team/teams/<id>; never the folder it runs from."""
+    from . import team_build
+    here = Path(os.path.realpath(folder))
+    lock = team_build.read_lock(here) or {}
+    for c in (lock.get("source"), Path(home) / ".claude" / "agent-team" / "teams" / tid):
+        if not c:
+            continue
+        p = Path(os.path.realpath(os.path.expanduser(str(c))))
+        if p != here and _valid(p, tid):
+            return p
+    return None
+
+
+def _running(folder: Path) -> bool:
+    """The team's run-team.sh is still running (its shell wrote .chat/shell.pid)."""
+    try:
+        pid = int((folder / ".chat" / "shell.pid").read_text().strip())
+        os.kill(pid, 0)
+        out = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True, timeout=5).stdout
+        return "run-team" in out
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
+def update_generated(home, tid, *, dry_run=False) -> dict:
+    """Bring a generated team up to the newest build the Factory published. Only the team's own files change (never .chat, results/, project/);
+    every file replaced or no longer in the build is first copied to <team>/.backups/update-<time>/, nothing is deleted outright."""
+    import shutil
+    from . import team_build
+    if not ID_RE.fullmatch(tid or "") or tid in RESERVED:
+        raise InstallError("TEAM_ID", f"'{tid}' is not a generated team id")
+    teams = available(home)
+    if tid not in teams:
+        raise InstallError("TEAM_UNKNOWN", f"no generated team with id '{tid}'")
+    folder = Path(os.path.realpath(teams[tid]))
+    src = source_of(home, folder, tid)
+    if not src:
+        return {"status": "NO_SOURCE", "team": tid}
+    ch = team_build.changes(folder, src)
+    n = len(ch["add"]) + len(ch["replace"]) + len(ch["gone"])
+    if not n:
+        return {"status": "UP_TO_DATE", "team": tid, "version": ch["version"]}
+    if dry_run:
+        return {"status": "AVAILABLE", "team": tid, "version": ch["version"], **{k: ch[k] for k in ("add", "replace", "gone")}}
+    if _running(folder):
+        raise InstallError("TEAM_RUNNING", "the team is running: close it first (or press Update now on its page)")
+    stamp = now_iso().replace(":", "").replace("-", "")[:15]
+    bak = folder / ".backups" / f"update-{stamp}"
+    for rel in ch["replace"] + ch["gone"]:
+        p = folder / rel
+        if p.is_file() and not p.is_symlink():
+            (bak / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, bak / rel)
+    for rel in ch["add"] + ch["replace"]:
+        s, d = src / rel, folder / rel
+        if s.is_symlink() or not s.is_file():
+            continue
+        d.parent.mkdir(parents=True, exist_ok=True)
+        tmp = d.with_name(d.name + ".agent-team-new")
+        shutil.copy2(s, tmp)
+        os.replace(tmp, d)
+    for rel in ch["gone"]:
+        (folder / rel).unlink(missing_ok=True)          # its copy is in the backup folder
+    new = team_build.build_of(src)
+    lock = {"id": tid, "version": new.get("version", ""), "built_at": (team_build.read_lock(src) or {}).get("built_at") or now_iso(),
+            "files": new["files"], "digest": new["digest"], "source": str(src)}
+    (folder / team_build.LOCK).write_text(json.dumps(lock, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return {"status": "UPDATED", "team": tid, "version": lock["version"], "changed": n, "backup": str(bak) if (ch["replace"] or ch["gone"]) else None}

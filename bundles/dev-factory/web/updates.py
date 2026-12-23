@@ -4,7 +4,8 @@ Team: the installer folder the Manager remembers holds a build (bundle.lock.json
 Installer: that folder is a git checkout that is behind its upstream (`git fetch` at most every 30 minutes, in the background, never
 asking for a password; AGENT_TEAM_NO_UPDATE_CHECK=1 turns the network part off). Only versions and a count leave this module, never paths.
 Each team sees only its own updates: both notices need the installer folder to ship a build of THIS team (bundle.lock.json lists its id); an update of
-another team (the DEV Factory for the LPO team, say) is never announced on this team's page."""
+another team (the builder team, seen from a team it built) is never announced on this team's page. A team the Factory generated compares the build it runs
+with the newest build of itself the Factory published (team_build.py, generated_source): its own notice, nothing about the Factory."""
 from __future__ import annotations
 
 import json
@@ -53,9 +54,56 @@ def _team_id() -> str:
         return ""
 
 
+def _manifest() -> dict:
+    try:
+        d = json.loads((Path(__file__).resolve().parents[1] / "manifest.json").read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def generated_source(home: Path, team_id: str, here: Path | None = None) -> Path | None:
+    """Where the Factory publishes new builds of this generated team: the `source` in its build-lock.json, else ~/.claude/agent-team/teams/<id>.
+    Never the folder the team runs from."""
+    import team_build
+    here = Path(os.path.realpath(here or Path(__file__).resolve().parents[1]))
+    lock = team_build.read_lock(here) or {}
+    for c in (lock.get("source"), home / ".claude" / "agent-team" / "teams" / team_id):
+        if not c:
+            continue
+        p = Path(os.path.realpath(os.path.expanduser(str(c))))
+        if p != here and p.is_dir() and (p / "manifest.json").is_file() and (p / "run-team.sh").is_file():
+            try:
+                if json.loads((p / "manifest.json").read_text(encoding="utf-8")).get("id") == team_id:
+                    return p
+            except (OSError, ValueError, AttributeError):
+                continue
+    return None
+
+
+def generated_state(home: Path, team_id: str, here: Path | None = None) -> dict | None:
+    """A generated team (LPO, say): a newer build of THIS team published by the Factory, or None."""
+    import team_build
+    here = Path(os.path.realpath(here or Path(__file__).resolve().parents[1]))
+    src = generated_source(home, team_id, here)
+    if not src:
+        return None
+    ch = team_build.changes(here, src)
+    if not (ch["add"] or ch["replace"] or ch["gone"]):
+        return None
+    cur = team_build.build_of(here).get("version", "")
+    new = ch["version"] or cur
+    return {"installed": cur, "available": new if new != cur else f"{new} ({ch['digest'][:7]})", "files": len(ch["add"]) + len(ch["replace"]) + len(ch["gone"])}
+
+
 def state(home: Path | None = None) -> dict:
     home = Path(home or Path.home())
     team_id = _team_id()
+    if _manifest().get("kind") == "generated-team":
+        try:
+            return {"team": generated_state(home, team_id), "installer": None, "t": int(time.time())}
+        except Exception:
+            return {"team": None, "installer": None, "t": int(time.time())}
     team_dir = home / ".claude" / "agent-team" / "teams" / team_id
     active = _read(team_dir / "active.json")
     src = _read(team_dir / "data" / "config" / "setup-source.json").get("root")

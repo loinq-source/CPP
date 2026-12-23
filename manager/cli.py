@@ -252,9 +252,11 @@ def build_parser() -> argparse.ArgumentParser:
             sp.add_argument("--trial-unverified", action="store_true",
                             help="run although the Factory is not READY (isolation unverified) and skip the question: you already accept that the team may access the whole computer")
         if name in ("update", "repair"):
-            sp.add_argument("--bundle", required=True, help="path to a verified bundle dir")
-            sp.add_argument("--lock", required=True, help="path to bundle.lock.json")
+            sp.add_argument("--bundle", help="path to a verified bundle dir (dev-factory)")
+            sp.add_argument("--lock", help="path to bundle.lock.json (dev-factory)")
             sp.add_argument("--allow-unsigned", action="store_true", help="development bundles only")
+            if name == "update":
+                sp.add_argument("--dry-run", action="store_true", help="a team we built: only say what would change")
         if name == "uninstall":
             sp.add_argument("--purge", action="store_true")
             sp.add_argument("--yes", action="store_true", help="already confirmed by the caller (the Setup menu asked)")
@@ -478,6 +480,10 @@ def _generated_cmd(args) -> int:
             r = generated.register(home, args.folder)
             print(f"registered {r['id']} -> {r['path']}")
             return 0
+        if args.cmd == "update":      # a generated team: the newest build of ITSELF that the Factory published (its own update, nothing of the Factory)
+            r = generated.update_generated(home, args.team, dry_run=args.dry_run)
+            print(json.dumps(r, ensure_ascii=False))
+            return 0 if r["status"] in ("UPDATED", "UP_TO_DATE", "AVAILABLE") else 1
         if sys.stdin.isatty() and args.team in generated.available(home):
             _pick_language_for_run(home)                     # language first, like the original team's shortcut
         return generated.run_generated(home, args.team)
@@ -493,7 +499,7 @@ def main(argv=None) -> int:
         inst = Registry(check_install_target(_home())).get()
         print(json.dumps(inst or {"state": "NOT_INSTALLED"}, ensure_ascii=False, indent=2))
         return 0
-    if args.cmd in ("teams", "register") or (args.cmd == "run" and args.team != "dev-factory"):
+    if args.cmd in ("teams", "register") or (args.cmd in ("run", "update") and args.team != "dev-factory"):
         return _generated_cmd(args)
     if args.private:
         print("--private is not supported for dev-factory (user-level only).", file=sys.stderr)
@@ -527,6 +533,9 @@ def main(argv=None) -> int:
                     return 1
                 trial = True
             return start_factory(home, ws, trial=trial)
+        elif args.cmd in ("update", "repair") and not (args.bundle and args.lock):
+            print(f"{args.cmd} dev-factory needs --bundle and --lock", file=sys.stderr)
+            return 2
         elif args.cmd == "update":
             from .update import update_factory
             r = update_factory(args.bundle, args.lock, home, confirm=_proceed, allow_unsigned=args.allow_unsigned, locale=_loc(home))

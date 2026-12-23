@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import sys
+from datetime import datetime, timezone
 import tempfile
 from pathlib import Path
 from string import Template
@@ -636,6 +637,11 @@ def generate(brief_path: Path, job: Path, workspace: Path, out: Path) -> dict:
                            "; ".join(f"{e['code']}@{e['path']}" for e in rep.errors[:8]))
         manifest["validation"]["static"] = "PASSED"
         write(build / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+        sys.path.insert(0, str(FACTORY_ROOT / "web"))
+        import team_build          # the build stamp: each team is told only about newer builds of itself (web/updates.py)
+        lock = team_build.write_lock(build, brief["id"], brief["version"], datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        lock["source"] = str(out_abs)
+        (build / team_build.LOCK).write_text(json.dumps(lock, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         if out_abs.exists():
             out_abs.rmdir()
         build.rename(out_abs)

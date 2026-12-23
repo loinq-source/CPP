@@ -54,10 +54,24 @@ def source_root(home: Path, tid: str | None = None) -> Path | None:
     return p if p and p.is_dir() else None
 
 
+def _generated() -> bool:
+    try:
+        return json.loads((Path(__file__).resolve().parents[1] / "manifest.json").read_text(encoding="utf-8")).get("kind") == "generated-team"
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def feasible(here: Path, home: Path | None = None) -> tuple[bool, str]:
     """Can this run update itself? Only a team that the Manager started and can start again."""
     home = Path(home or Path.home())
     tid = team_id()
+    if _generated():          # a team the Factory generated: its own newest published build (web/updates.py generated_state)
+        import updates
+        if not tid or not manager_cli(home).is_file():
+            return False, "the Manager is not installed: run install.sh"
+        if not updates.generated_state(home, tid, here):
+            return False, "no newer build of this team has been published"
+        return True, ""
     here = Path(os.path.realpath(here))
     if not tid or here.name != tid or home not in here.parents:
         return False, "this team was not started by the Manager (its folder is not <workspace>/" + (tid or "<team>") + "): close it, run install.sh and choose Update"
@@ -124,6 +138,20 @@ def run(here: Path, home: Path | None = None) -> int:
     if not ok:
         print(why, file=sys.stderr)
         return 1
+    if _generated():
+        cli = manager_cli(home)
+        print(M["stop"], flush=True)
+        print(M["upd"], flush=True)
+        code = subprocess.call([str(cli), "update", tid])
+        if code != 0:
+            print(M["upd_fail"].format(c=code), flush=True)
+        sid = (chat / "lead-session.txt").read_text(encoding="utf-8").strip() if (chat / "lead-session.txt").is_file() else ""
+        if sid and all(c.isalnum() or c == "-" for c in sid):
+            (chat / "resume.next").write_text(sid, encoding="utf-8")
+        time.sleep(1)
+        print(M["open"], flush=True)
+        os.execv(str(cli), [str(cli), "run", tid])
+        return 0      # not reached
     cli, src = manager_cli(home), source_root(home, tid)
     print(M["stop"], flush=True)
     release_session(home, tid, os.getppid())

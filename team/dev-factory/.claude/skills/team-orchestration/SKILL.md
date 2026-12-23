@@ -31,7 +31,7 @@ Phần lớn job thực tế là loại này, không phải tạo team mới. L�
 2. Sao lưu file sẽ đụng tới (ghi đường dẫn bản sao lưu vào báo cáo).
 3. Sửa trên bản nguồn hoặc bản sao, không sửa thẳng bản cài khi chưa được giao.
 4. `qa-validator` kiểm độc lập; có lỗi thì trả lại, lặp tới khi PASSED.
-5. Đóng gói hoặc chép vào đích khi đã được duyệt.
+5. Đóng gói hoặc chép vào đích khi đã được duyệt. Chép vào `~/.claude/agent-team/teams/<id>` xong thì đóng dấu bản dựng: `python3 web/team_build.py stamp <thư mục đó>`; trang của đúng team đó báo có bản mới (Sếp bấm Update now hoặc `agent-team update <id>`).
 6. `qa-validator` kiểm **đúng bản cuối** (gói hoặc bản đã chép), không dùng lại kết quả trước bước 5.
 7. Kiểm mọi quyền đã đóng (`team_dispatch.py status`).
 8. Báo Sếp một tin chốt theo nhãn PASSED / FAILED / BLOCKED / NOT_RUN / NEED_CONFIRM, nêu rõ phần chưa chạy thật.
