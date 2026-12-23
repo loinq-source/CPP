@@ -234,6 +234,12 @@ class TestGuardBash(HookBase):
                   "git log --oneline -5", "python scripts/validate_team.py .", "cat src/app.py", "echo hi | wc -c"):
             self.assertEqual(self.bash(c)[0], 0, c)
 
+    def test_the_team_never_starts_its_own_page_or_shell(self):
+        for c in ("python3 web/server.py --open", "nohup python3 web/server.py &", "./run-team.sh --resume abc", "bash run-team.sh"):
+            self.assertEqual(self.bash(c)[0], 2, c)
+        for c in ("grep -n foo web/server.py", "python3 -m unittest tests.integration.test_web_server"):
+            self.assertEqual(self.bash(c)[0], 0, c)
+
     def test_sudo_and_bypass_flags(self):  # LEAD-PERM-07
         for c in ("sudo ls", "echo x && sudo rm a", "claude --dangerously-skip-permissions",
                   "claude --permission-mode bypassPermissions", "chmod 777 src", "chown root src"):
@@ -297,7 +303,21 @@ class TestAudit(HookBase):
         self.run_hook("audit_log.py", {"hook_event_name": "PreToolUse", "tool_name": "mcp__chat__wait_for_message", "tool_use_id": "toolu_01B", "tool_input": {}}, env=env)
         self.run_hook("audit_log.py", {"hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_use_id": "toolu_01A", "agent_type": "qa-validator", "tool_input": {"command": "sleep 300"}}, env=env)
         recs = [json.loads(l) for l in (logs / "tool-audit.jsonl").read_text(encoding="utf-8").splitlines()]
-        self.assertEqual([(r["tool"], r.get("phase"), r.get("tool_use_id")) for r in recs], [("Bash", "start", "toolu_01A"), ("Bash", None, "toolu_01A")])      # the standby has no start mark
+        self.assertEqual([(r.get("tool"), r.get("phase"), r.get("event"), r.get("tool_use_id")) for r in recs],
+                         [("Bash", "start", None, "toolu_01A"), (None, None, "idle", None), ("Bash", None, None, "toolu_01A")])      # the standby has no start mark: it is an idle line
+        self.assertEqual(recs[1]["agent_type"], "lead")
+
+    def test_idle_lines_for_a_teammate_and_the_lead(self):
+        logs = self.tmp / "logs"
+        env = {**self.env, "AGENT_TEAM_LOG_DIR": str(logs)}
+        self.run_hook("audit_log.py", {"hook_event_name": "TeammateIdle", "teammate_name": "qa-validator-live"}, env=env)
+        self.run_hook("audit_log.py", {"hook_event_name": "Stop"}, env=env)
+        self.run_hook("audit_log.py", {"hook_event_name": "TeammateIdle", "teammate_name": "x; rm -rf /"}, env=env)
+        self.run_hook("audit_log.py", {"tool_name": "Agent", "tool_input": {"subagent_type": "qa-validator", "name": "qa-validator-live", "prompt": "p"}}, env=env)
+        recs = [json.loads(l) for l in (logs / "tool-audit.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(r.get("event"), r.get("agent_type")) for r in recs[:2]], [("idle", "qa-validator-live"), ("idle", "lead")])
+        self.assertEqual(len(recs), 3)                     # a name that is not a plain identifier is dropped
+        self.assertEqual(recs[2]["peer"], "qa-validator-live")      # the dispatch records the name the teammate's own events carry
 
     def test_peer_is_only_the_recipient_name(self):
         logs = self.tmp / "logs"
@@ -383,7 +403,7 @@ class TestTemplate(unittest.TestCase):
     def test_template_references_existing_scripts(self):
         t = json.loads(SETTINGS.read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in t["hooks"].values() for m in ev for h in m["hooks"]]
-        self.assertEqual(len(cmds), 14)      # the ten guards and logs, permission_bridge.py (PermissionRequest) the two token savers guard_read_size.py and guard_model.py and the audit log again on PreToolUse (a running tool call)
+        self.assertEqual(len(cmds), 16)      # the ten guards and logs, permission_bridge.py (PermissionRequest) the two token savers guard_read_size.py and guard_model.py, the audit log again on PreToolUse (a running tool call), on TeammateIdle and on Stop (idle lines)
         for c in cmds:
             if "web/chat.py" in c:
                 self.assertTrue((HOOKS.parents[1] / "web" / "chat.py").is_file())

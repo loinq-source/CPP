@@ -555,3 +555,20 @@ class TestAgentSettings(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class TestBusyMembers(unittest.TestCase):
+    def test_names_map_to_role_ids_and_idle_ends_the_work(self):
+        import server
+        roles = ["backend-engineer", "qa-validator"]
+        self.assertEqual(server.canon_member("qa-validator-live", roles), "qa-validator")
+        self.assertEqual(server.canon_member("backend-engineer-2", roles), "backend-engineer")
+        self.assertEqual(server.canon_member("team-lead", roles), "lead")
+        self.assertEqual(server.canon_member("someone", roles), "someone")
+        at = lambda s: f"2026-12-23T02:00:{s:02d}+00:00"
+        now = server.datetime.fromisoformat(at(30)).timestamp()
+        ev = [{"at": at(0), "tool": "Agent", "peer": "qa-validator"}, {"at": at(1), "tool": "Bash", "agent_type": "backend-engineer"},
+              {"at": at(2), "event": "idle", "agent_type": "backend-engineer"}]
+        self.assertEqual(sorted(server.busy_members(ev, now)), ["lead", "qa-validator"])      # the Lead dispatched and has not stopped
+        self.assertEqual(server.busy_members(ev[:2], now), {})                                # no idle line at all: the old 60 s rule
+        self.assertEqual(server.busy_members(ev, now + 3600), {})                             # capped
