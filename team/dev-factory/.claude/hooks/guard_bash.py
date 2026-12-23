@@ -13,6 +13,8 @@ from _common import SECRET_NAME_RE, agent_name, deny, guard_problem, in_allowed_
 from pathlib import Path  # noqa: E402
 
 RULES = [
+    (r"(^|[;&|(`]\s*|\b(python3?|bash|sh|zsh|nohup|exec|open)\s+)(\S*/)?(run-team\.sh|web/server\.py)\b",
+     "the team page and the team session are started only by the Boss with run-team.sh (a second page or shell breaks Restart and Update now)"),
     (r"\bsudo\b|\bsu\s+-?\w*\b|\bdoas\b|\brunas\b", "privilege escalation is not allowed"),
     (r"--dangerously-skip-permissions|bypassPermissions|--permission-mode\s+bypass", "permission bypass is not allowed"),
     (r"\b(chmod|chown|chgrp|icacls|takeown)\b", "changing permissions/ownership is not allowed"),
