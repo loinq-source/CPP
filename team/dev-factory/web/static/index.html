@@ -520,7 +520,7 @@ function roundSet(){ const {x, z} = RC, ring = r => { const pts = []; for (let k
   bgPoly(ring(2.2), "#b9d3dc", 1); bgPoly(ring(2.0), "#cfe4ea", 1); shadow(x, z, 1.6, 1.6, .14);
   cyl(x, 0, z, .13, .44, "#8b6b4a", 10); cyl(x, .44, z, .62, .05, "#d9b98d", 20); cyl(x, .49, z, .5, .008, "#ecd9b8", 20);
   const food = [["pizza", "#f59e0b"], ["burger", "#e3a857"], ["fries", "#facc15"], ["cup", "#38bdf8"], ["salad", "#4ade80"], ["cup", "#f472b6"]];
-  for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, px = x + Math.cos(a) * .36, pz = z + Math.sin(a) * .36, [kind, col] = food[k];
+  for (let k = 0; k < food.length; k++){ const a = RA0 + k * 6.2832 / food.length, px = x + Math.cos(a) * .36, pz = z + Math.sin(a) * .36, [kind, col] = food[k];
     cyl(px, .498, pz, .11, .012, "#ffffff", 12); if (kind === "pizza") cyl(px, .51, pz, .095, .016, col, 12); else if (kind === "burger"){ cyl(px, .51, pz, .06, .03, col, 10); cyl(px, .54, pz, .055, .015, "#7c2d12", 10); } else if (kind === "fries") box(px, .51, pz, .07, .06, .05, col); else if (kind === "salad") cyl(px, .51, pz, .08, .025, col, 10); else cyl(px, .498, pz, .04, .09, col, 8); }
   if (AV.props) for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, c = rpt(1.25, a), bk = rpt(1.7, a); shadow(c[0], c[1], 1.3, 1.3, .1); staticProp("love" + k, [{k: "loveseat", pos: [x, 0, z], yaw: -(Math.PI + a), tint: RCOL[k]}], c[0], c[1], 1.0, 1.1, [bk[0], .5, bk[1]], 0); }
   else for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, c = rpt(1.25, a); shadow(c[0], c[1], .85, .85, .1); cyl(c[0], 0, c[1], .36, .4, RCOL[k], 14); cyl(c[0], .4, c[1], .33, .05, RCOL[k], 14);
@@ -578,8 +578,8 @@ const SEENL = new Set(), DELIV = [], FOLD = {};      // a message from A to B: A
 const FIG = {}, COOLER = {x: -6.45, z: 7.45}, RAD = .26;
 // The rest corner (sofa, low table, two stools): whoever has nothing to do can sit down there with a phone. x,z = where the pelvis sits, psi = facing, h = seat height, S = where they stand before sitting down
 const REST = [{kind: "sofa", x: -9.0, z: 6.0, psi: Math.PI / 2, h: .54, goal: [-8.3, 6.0], tail: []}, {kind: "sofa", x: -9.0, z: 7.0, psi: Math.PI / 2, h: .54, goal: [-8.3, 7.0], tail: []}, {kind: "stool", x: -6.5, z: 6.0, psi: -Math.PI / 2, h: .46, goal: [-5.85, 6.0], tail: []}, {kind: "stool", x: -6.5, z: 6.8, psi: -Math.PI / 2, h: .46, goal: [-5.85, 6.8], tail: []}], RESTBY = [null, null, null, null];
-// The round lounge (right side of the room): a low round table with food and six round armchairs, each one a two-seater with a curved back. Each chair is entered through the gap beside it: goal = outside the set, tail = in through the gap, then along the table to the front of the chair.
-const RC = {x: 7.3, z: -1.5}, RN = 6, RA0 = .26, RCOL = ["#f4a261", "#2a9d8f", "#e76f51", "#8ab17d", "#e9c46a", "#7b8cde"], rpt = (r, b) => [RC.x + Math.cos(b) * r, RC.z + Math.sin(b) * r];
+// The round lounge (right side of the room): a low round table with food and three round armchairs, each one a two-seater with a curved back. Each chair is entered through the gap beside it: goal = outside the set, tail = in through the gap, then along the table to the front of the chair.
+const RC = {x: 7.3, z: -1.5}, RN = 3, RA0 = .26, RCOL = ["#f4a261", "#2a9d8f", "#e76f51", "#8ab17d", "#e9c46a", "#7b8cde"], rpt = (r, b) => [RC.x + Math.cos(b) * r, RC.z + Math.sin(b) * r];
 for (let k = 0; k < RN; k++){ const a0 = RA0 + k * 6.2832 / RN, ga = a0 + Math.PI / RN; for (const d of [-.2, .2]){ const a = a0 + d, c = rpt(1.25, a); REST.push({kind: "round", food: true, x: c[0], z: c[1], psi: Math.atan2(-Math.cos(a), -Math.sin(a)), h: .45, a, goal: rpt(2.35, ga), tail: [rpt(1.3, ga), rpt(.97, ga), rpt(.97, a)]}); RESTBY.push(null); } }
 function obstacleRects(){   // everything a person must not walk through (floor footprints), in world units
   const R = [], add = (x0, x1, z0, z1) => R.push([x0, x1, z0, z1]), seats = [];
