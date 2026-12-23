@@ -108,8 +108,8 @@ def main() -> None:
             elif CURATOR and agent == CURATOR and not OTHER_OK.match(cmd):
                 block("the mcp-curator may run only scripts/mcp_broker.py and scripts/team_memory.py")
             return
-        if tool in ("mcp__chat__inflight", "mcp__chat__permission"):
-            block("this tool is the Lead's alone (unfinished tasks, permission decisions); tell the Lead")
+        if tool in ("mcp__chat__inflight", "mcp__chat__permission", "mcp__chat__ask_boss"):
+            block("this tool is the Lead's alone (unfinished tasks, permission decisions, questions to the Boss); a teammate asks the Lead, never the Boss")
         server = server_of(tool)
         if not server:
             return

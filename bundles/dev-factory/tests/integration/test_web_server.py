@@ -76,8 +76,8 @@ class TestWeb(unittest.TestCase):
         o = {"X-Token": self.tok, "Content-Type": "application/json", "Origin": f"http://127.0.0.1:{self.port}"}
         post = lambda body: self.req("POST", "/api/permission-policy", o, json.dumps(body))
         self.assertEqual(post({"lead_full": True, "approver": "user"})[0], 400)                          # turning one on without a confirm
-        self.assertEqual(post({"lead_full": False, "approver": "lead"})[0], 400)
-        self.assertEqual(permissions.policy(self.chat_dir), {"lead_full": False, "approver": "user"})
+        self.assertEqual(post({"lead_full": False, "approver": "user"})[0], 200)                         # the teammates always go to the Lead: nothing to confirm
+        self.assertEqual(permissions.policy(self.chat_dir), {"lead_full": False, "approver": "lead"})
         st, body = post({"lead_full": True, "approver": "lead", "confirm": True})
         self.assertEqual((st, json.loads(body)), (200, {"lead_full": True, "approver": "lead"}))
         self.assertEqual(json.loads(self.req("GET", "/api/permissions", {"X-Token": self.tok})[1])["policy"], {"lead_full": True, "approver": "lead"})

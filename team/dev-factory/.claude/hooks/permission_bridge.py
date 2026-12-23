@@ -33,7 +33,7 @@ def main() -> None:
         if not agent and pol["lead_full"] and permissions.lead_own(b, tool, tool_input) == "allow":
             sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "allow"}}}))      # the Boss gave the Lead full permission
             return
-        route = "lead" if agent and pol["approver"] == "lead" else "user"
+        route = "lead" if agent else "user"      # the Boss approves only the Lead: a teammate's question always goes to the Lead
         if route == "user" and not permissions.page_is_open(b):
             return
         rid = permissions.create(b, tool, tool_input, agent or "lead", str(ev.get("session_id") or ""), route)
@@ -41,7 +41,12 @@ def main() -> None:
         if decision == "allow":
             out = {"behavior": "allow"}
         elif decision == "deny":
-            out = {"behavior": "deny", "message": "The Boss refused this request on the team page.", "interrupt": False}
+            by = (permissions.answer_record(b, rid) or {}).get("by")
+            reason = " ".join(str((permissions.answer_record(b, rid) or {}).get("reason") or "").split())[:300]
+            msg = (f"The Lead refused this request: {reason} Do not retry it or a detour; use the way the Lead named, or ask the Lead." if by == "lead" else
+                   "The Boss said No on the team page. Do not retry the same thing or a detour: think of another way inside the rules and the task, and carry on; "
+                   "only if there is none, ask the Boss one short question with ask_boss.")
+            out = {"behavior": "deny", "message": msg, "interrupt": False}
         else:
             return
         sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": out}}))

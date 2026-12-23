@@ -632,8 +632,8 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                     req = json.loads(raw)
                     cd = chat_dir or chat.box()
                     cur = permissions.policy(cd)
-                    lead_full, approver = req.get("lead_full") is True, "lead" if req.get("approver") == "lead" else "user"
-                    if (lead_full and not cur["lead_full"] or approver == "lead" and cur["approver"] != "lead") and req.get("confirm") is not True:
+                    lead_full, approver = req.get("lead_full") is True, "lead"      # the teammates' questions always go to the Lead: the Boss approves only the Lead
+                    if lead_full and not cur["lead_full"] and req.get("confirm") is not True:
                         return self._deny(400, "confirm is required to turn a delegation on")
                     return self._json(permissions.set_policy(cd, lead_full, approver))
                 except (ValueError, AttributeError, TypeError, OSError):
@@ -642,6 +642,8 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                 try:
                     req = json.loads(raw)
                     ok = permissions.answer(chat_dir or chat.box(), str(req.get("id")), str(req.get("decision")))
+                    if ok:
+                        chat.ask_answered(str(req.get("id")), str(req.get("decision")), chat_dir or chat.box())      # a question of the Lead (ask_boss): the answer goes to the Lead as a chat line
                 except (ValueError, AttributeError, TypeError, OSError):
                     ok = False
                 return self._json({"ok": True}) if ok else self._deny(409, "no such pending request")

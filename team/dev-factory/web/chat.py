@@ -530,9 +530,9 @@ def permission_note(b: Path | None = None, only_new: bool = True) -> str | None:
         return None
     permissions.mark_notified(b, [r["id"] for r in rows])
     lines = "\n".join(f"- {r['id']}: {r['agent']} asks to use {r['tool']}: {r['summary']}" for r in rows)
-    return ("The Boss gave YOU the permission questions of the teammates. Waiting now (they are blocked until you decide; the Boss can still override on the page):\n" + lines +
-            "\nFor each one: call the `permission` tool with action=review (it shows the facts and a checklist and hands a risky one to the Boss), THINK about it, then action=decide "
-            "with decision allow or deny, the token, and a reason of at least 6 words saying what you checked. Never approve to save time; when unsure, deny or ask the Boss.")
+    return ("The permission questions of the teammates are YOURS to decide (the Boss approves only you). Waiting now (they are blocked until you decide, about 2 minutes):\n" + lines +
+            "\nFor each one: call the `permission` tool with action=review (the facts and a checklist), THINK about it, then action=decide with decision allow or deny, the token, "
+            "and a reason of at least 6 words saying what you checked. A risky one you deny (naming a safer way) or escalate to the Boss. Never approve to save time.")
 
 
 def hook() -> None:
@@ -630,11 +630,12 @@ INFLIGHT_TOOL = {"name": "inflight",
 
 
 PERMISSION_TOOL = {"name": "permission",
-                   "description": "The Lead's tool for the permission questions of the teammates that the Boss gave to the Lead. action=list: what is waiting. action=review (id): the facts, a checklist and a token; a risky "
-                                  "request is handed to the Boss instead. action=decide (id, decision=allow|deny, token, reason): accepted only after a review, a short pause and a reason of at least 6 words "
-                                  "saying what you checked. Think before you allow; deny or ask the Boss when unsure. The Lead only.",
+                   "description": "The Lead's tool for the permission questions of the teammates (the Boss approves only the Lead, so every teammate's question comes to you). action=list: what is waiting. "
+                                  "action=review (id): the facts, a checklist and a token. action=decide (id, decision=allow|deny, token, reason): accepted only after a review, a short pause and a reason "
+                                  "of at least 6 words saying what you checked. A risky request cannot be allowed by you: deny it with a safer way, or action=escalate (id, token, reason) to put it "
+                                  "to the Boss as your own request. The Lead only.",
                    "inputSchema": {"type": "object", "required": ["action"], "properties": {
-                       "action": {"type": "string", "enum": ["list", "review", "decide"]},
+                       "action": {"type": "string", "enum": ["list", "review", "decide", "escalate"]},
                        "id": {"type": "string"}, "decision": {"type": "string", "enum": ["allow", "deny"]},
                        "token": {"type": "string", "description": "From the review"}, "reason": {"type": "string", "description": "What you checked and why (6 words or more)"}}},
                    "annotations": {"readOnlyHint": False, "openWorldHint": False}}
@@ -648,6 +649,9 @@ def permission_call(a: dict, b: Path | None = None) -> str:
         return "waiting for you:\n" + "\n".join(f"- {r['id']}: {r['agent']} asks to use {r['tool']}: {r['summary']}" for r in rows) if rows else "nothing is waiting for you"
     if act == "review":
         return permissions.review(b, str(a.get("id") or ""))
+    if act == "escalate":
+        res = permissions.escalate(b, str(a.get("id") or ""), str(a.get("reason") or ""), str(a.get("token") or ""))
+        return res
     if act == "decide":
         res = permissions.decide(b, str(a.get("id") or ""), str(a.get("decision") or ""), str(a.get("reason") or ""), str(a.get("token") or ""))
         if res.startswith("recorded"):
@@ -655,6 +659,41 @@ def permission_call(a: dict, b: Path | None = None) -> str:
             post(f"{'Cho phép' if a.get('decision') == 'allow' else 'Từ chối'} {r.get('tool')} của {r.get('agent')}: {' '.join(str(a.get('reason')).split())[:140]}", "lead", b)
         return res
     return "unknown action"
+
+
+ASK_TOOL = {"name": "ask_boss",
+            "description": "The Lead asks the Boss to approve one thing: a card with Approve / No appears in the chat, and this returns at once. The Boss's answer comes to you as a chat line "
+                           "(read it with wait_for_message): Approve = go on; No = do not do it, think of another way yourself and carry on (do not ask the same again). Use it only for what "
+                           "the Boss must decide (secrets, deletion, push, installs, network, outside the project, a change of scope or cost); simple and medium choices you make yourself. "
+                           "One short question, at most 200 characters, saying what and why. The Lead only.",
+            "inputSchema": {"type": "object", "required": ["question"], "properties": {
+                "question": {"type": "string", "description": "What you ask the Boss to approve, and why, in the team language (at most 200 characters)"}}},
+            "annotations": {"readOnlyHint": False, "openWorldHint": False}}
+
+ASK_ANSWER = {"vi": ("Sếp DUYỆT: {q}", "Sếp KHÔNG duyệt: {q}. Đừng làm việc này; tự nghĩ phương án khác và làm tiếp, không hỏi lại câu này."),
+              "en": ("The Boss APPROVED: {q}", "The Boss said NO: {q}. Do not do it; think of another way yourself and carry on, do not ask this again."),
+              "ja": ("社長が承認: {q}", "社長は不承認: {q}。これは行わず、自分で別の方法を考えて進めてください。同じ質問はしないこと。")}
+
+
+def ask_boss(question: str, b: Path | None = None) -> tuple[bool, str]:
+    b = b or box()
+    q = " ".join(str(question or "").split())
+    if len(q) > 200:
+        return False, "not asked: one short question, at most 200 characters (what and why)"
+    rid = permissions.ask(b, q)
+    if not rid:
+        return False, "not asked: say what you ask the Boss to approve"
+    return True, f"asked (card {rid}). The answer comes as a chat line; meanwhile carry on with work that does not depend on it, or wait_for_message."
+
+
+def ask_answered(rid: str, decision: str, b: Path | None = None) -> None:
+    """After the Boss clicks on an ask_boss card: hand the answer to the Lead as a chat line from the Boss."""
+    b = b or box()
+    r = permissions.record(b, rid)
+    if r.get("kind") != "ask":
+        return
+    yes, no = ASK_ANSWER.get(get_lang(b), ASK_ANSWER["en"])
+    post((yes if decision == "allow" else no).format(q=r.get("summary", "")), "user", b)
 
 
 def serve() -> None:
@@ -698,7 +737,7 @@ def serve() -> None:
         elif method == "ping":
             send({"id": rid, "result": {}})
         elif method == "tools/list":
-            send({"id": rid, "result": {"tools": [TOOL, SAY, INFLIGHT_TOOL, PERMISSION_TOOL]}})
+            send({"id": rid, "result": {"tools": [TOOL, SAY, INFLIGHT_TOOL, PERMISSION_TOOL, ASK_TOOL]}})
         elif method == "tools/call" and params.get("name") == "wait_for_message":
             say = (params.get("arguments") or {}).get("message")
             threading.Thread(target=wait, daemon=True, args=(
@@ -710,6 +749,9 @@ def serve() -> None:
         elif method == "tools/call" and params.get("name") == "permission":
             res = permission_call(params.get("arguments") or {})
             send({"id": rid, "result": {"content": [{"type": "text", "text": res}], "isError": res.startswith("not decided") or res.startswith("no such") or res == "unknown action"}})
+        elif method == "tools/call" and params.get("name") == "ask_boss":
+            ok, res = ask_boss(str((params.get("arguments") or {}).get("question") or ""))
+            send({"id": rid, "result": {"content": [{"type": "text", "text": res}], "isError": not ok}})
         elif method == "tools/call" and params.get("name") == "say":
             a = params.get("arguments") or {}
             fl = save_paths(a["files"]) if a.get("files") else []

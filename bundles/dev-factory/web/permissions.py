@@ -8,10 +8,13 @@ answer; the page lists the pending ones in the chat (GET /api/permissions) and w
   <id>.answer   the user's decision: allow | deny
   .seen         touched by the page each time it asks: the hook only waits for the page while this is fresh, otherwise the terminal dialog appears as usual
 
-Two optional delegations, set by the Boss on the page (permission-policy.json, written only through the page):
-  lead_full   the Lead's own questions are allowed by the hook ("full permission for the Lead"), except the risky ones, which go to the Boss;
-  approver    "lead": the questions of the teammates go to the Lead, who must review each one (tool `permission`: review, then decide with a reason after a pause)
-              instead of the Boss; risky ones are never decided by the Lead alone: they are escalated to the Boss's card.
+The Boss approves only the Lead (the Boss's rule): every question of a teammate goes to the Lead, who must review each one (tool `permission`: review,
+then decide with a reason after a pause). A risky one (secrets, sudo, deletion, push, installs, network, outside the project) is never allowed by the Lead
+alone: the Lead denies it or escalates it, and the Boss's card then shows it as the Lead's own request ("the Lead asks for X, for Khoa: why").
+The Lead's own questions come to the Boss as cards with Approve / No, and so do the questions the Lead asks with the chat tool `ask_boss`; the answer of an
+`ask_boss` card is handed to the Lead as a chat line (No = find another way).
+One optional delegation, set by the Boss on the page (permission-policy.json, written only through the page):
+  lead_full   the Lead's own questions are allowed by the hook ("full permission for the Lead"), except the risky ones, which go to the Boss.
 Everything the rules deny stays denied: a deny rule or a guard hook is never lifted by any of this.
 
 A request nobody answers expires and the terminal dialog is the fallback: this bridge can only add a place to answer, it never answers by itself, and it never
@@ -93,9 +96,7 @@ def create(b: Path, tool: str, tool_input, agent: str, session: str = "", route:
     rid = os.urandom(8).hex()
     flags = risk_flags(str(tool), tool_input, os.environ.get("AGENT_TEAM_WORKSPACE", ""))
     rec = {"id": rid, "t": int(time.time() * 1000), "tool": str(tool)[:80], "agent": str(agent or "lead")[:64], "summary": summary(str(tool), tool_input), "status": "pending",
-           "route": "lead" if route == "lead" and not flags else "user", "risk": flags}      # a risky request never goes to the Lead alone
-    if route == "lead" and flags:
-        rec["escalated"] = "; ".join(flags)
+           "route": "lead" if route == "lead" else "user", "risk": flags}      # a teammate's request always goes to the Lead first; a risky one cannot be allowed there
     tmp = d / f"{rid}.tmp"
     tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, d / f"{rid}.json")
@@ -110,8 +111,9 @@ def _read(f: Path) -> dict | None:
         return None
 
 
-def pending(b: Path) -> list[dict]:
-    """The requests still waiting for the user, oldest first. Expired and answered ones are not listed."""
+def pending(b: Path, for_boss: bool = True) -> list[dict]:
+    """The requests waiting for the Boss (the Lead's own, the ones the Lead escalated, the Lead's ask_boss questions), oldest first.
+    A teammate's request that is still with the Lead is not shown: the Boss approves only the Lead."""
     d = folder(b)
     out = []
     now = time.time()
@@ -121,11 +123,11 @@ def pending(b: Path) -> list[dict]:
         r = _read(f)
         if not r or not ID_RE.fullmatch(str(r.get("id"))):
             continue
-        if now - f.stat().st_mtime > KEEP:
+        if now - f.stat().st_mtime > (KEEP * 24 if r.get("kind") == "ask" else KEEP):      # a question of the Lead waits a day for the Boss
             for x in (f, d / f"{r['id']}.answer"):
                 x.unlink(missing_ok=True)
             continue
-        if r.get("status") == "pending" and not (d / f"{r['id']}.answer").exists():
+        if r.get("status") == "pending" and not (for_boss and r.get("route") == "lead") and not (d / f"{r['id']}.answer").exists():
             out.append(r)
     return sorted(out, key=lambda r: r.get("t") or 0)
 
@@ -159,7 +161,7 @@ def wait(b: Path, rid: str, max_seconds: float, poll: float = 0.4) -> str | None
         if r and r.get("decision") in ("allow", "deny"):
             return r["decision"]
         rr = _read(folder(b) / f"{rid}.json")
-        if not page_is_open(b) and not (rr and rr.get("route") == "lead"):
+        if not page_is_open(b) and not (rr and (rr.get("route") == "lead" or rr.get("kind") == "ask")):
             break          # asked on the page, the page is closed: the terminal dialog is the fallback (a request with the Lead does not need the page)
         time.sleep(poll)
     r = _read(f)
@@ -173,13 +175,13 @@ def wait(b: Path, rid: str, max_seconds: float, poll: float = 0.4) -> str | None
 def policy(b: Path) -> dict:
     try:
         d = json.loads((Path(b) / POLICY).read_text(encoding="utf-8"))
-        return {"lead_full": d.get("lead_full") is True, "approver": "lead" if d.get("approver") == "lead" else "user"}
+        return {"lead_full": d.get("lead_full") is True, "approver": "lead"}
     except (OSError, ValueError, AttributeError):
-        return {"lead_full": False, "approver": "user"}
+        return {"lead_full": False, "approver": "lead"}      # the teammates' questions always go to the Lead (the Boss approves only the Lead)
 
 
 def set_policy(b: Path, lead_full: bool, approver: str) -> dict:
-    pol = {"lead_full": bool(lead_full), "approver": "lead" if approver == "lead" else "user"}
+    pol = {"lead_full": bool(lead_full), "approver": "lead"}
     Path(b).mkdir(parents=True, exist_ok=True)
     tmp = Path(b) / (POLICY + ".tmp")
     tmp.write_text(json.dumps(pol), encoding="utf-8")
@@ -216,7 +218,7 @@ def _audit(b: Path, kind: str, rec: dict) -> None:
 
 def lead_waiting(b: Path, unnotified_only: bool = False) -> list[dict]:
     """Teammates' requests the Lead must decide (route lead, still pending)."""
-    out = [r for r in pending(b) if r.get("route") == "lead"]
+    out = [r for r in pending(b, for_boss=False) if r.get("route") == "lead"]
     return [r for r in out if not r.get("notified")] if unnotified_only else out
 
 
@@ -242,15 +244,14 @@ def review(b: Path, rid: str) -> str:
     if r.get("route") != "lead":
         return "this request is with the Boss: wait for the Boss's answer, do not decide it"
     flags = r.get("risk") or []
-    if flags:
-        r["route"] = "user"
-        r["escalated"] = "; ".join(flags)
-        (d / f"{rid}.json").write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
-        _audit(b, "escalated", {"id": rid, "agent": r.get("agent"), "tool": r.get("tool"), "risk": flags})
-        return "ESCALATED TO THE BOSS: " + "; ".join(flags) + ". You may not decide this one. Tell the teammate to wait for the Boss, and carry on with other work."
     r["review_token"] = os.urandom(6).hex()
     r["reviewed_at"] = time.time()
     (d / f"{rid}.json").write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+    if flags:
+        return (f"REQUEST {rid} (RISKY: {'; '.join(flags)})\n{_who(r)}\nYou may not allow this one. Think: is it really needed for the task, or is there a safe way "
+                "(a narrower command, a file inside the project, no network)? If there is, deny it with that way in the reason (action=decide, decision=deny) and tell "
+                "the teammate. Only if it is truly needed: action=escalate, id, token and a reason of at least 6 words saying why; the Boss then sees it as YOUR "
+                f"request with Approve / No. token={r['review_token']}")
     return (f"REQUEST {rid}\n{_who(r)}\nNo risk flags found by the checker (it only reads the text above: you still judge). Before you decide, answer for yourself: "
             "1) Is it needed for the task this teammate was given? 2) Does it touch only this project and nothing secret? 3) Is it reversible, or limited in what it can change? "
             "4) Is there a narrower way? If any answer is unclear, deny it or ask the Boss.\n"
@@ -267,6 +268,8 @@ def decide(b: Path, rid: str, decision: str, reason: str, token: str) -> str:
         return "not decided: no such pending request (already answered or expired)"
     if r.get("route") != "lead":
         return "not decided: this request is with the Boss"
+    if decision == "allow" and r.get("risk"):
+        return "not decided: a risky request is never allowed by the Lead alone. Deny it (with a safer way in the reason) or escalate it to the Boss"
     if not r.get("review_token") or token != r.get("review_token"):
         return "not decided: review the request first (action=review) and use its token"
     if time.time() - float(r.get("reviewed_at") or 0) < MIN_THINK:
@@ -287,3 +290,47 @@ def lead_own(b: Path, tool: str, tool_input) -> str:
         return "ask"
     _audit(b, "lead-full-allow", {"tool": tool, "summary": summary(tool, tool_input)})
     return "allow"
+
+
+def escalate(b: Path, rid: str, reason: str, token: str) -> str:
+    """The Lead hands a teammate's request it reviewed to the Boss, as its own request, with why it is needed."""
+    d = folder(b)
+    r = _read(d / f"{rid}.json") if ID_RE.fullmatch(str(rid)) else None
+    if not r or r.get("status") != "pending" or (d / f"{rid}.answer").exists():
+        return "not escalated: no such pending request (already answered or expired)"
+    if r.get("route") != "lead":
+        return "not escalated: this request is already with the Boss"
+    if not r.get("review_token") or token != r.get("review_token"):
+        return "not escalated: review the request first (action=review) and use its token"
+    reason = " ".join(str(reason or "").split())
+    if len(reason.split()) < MIN_REASON_WORDS:
+        return f"not escalated: say why it is needed in at least {MIN_REASON_WORDS} words"
+    r["route"], r["escalated"], r["lead_reason"] = "user", "; ".join(r.get("risk") or []) or "the Lead asks the Boss", reason[:300]
+    (d / f"{rid}.json").write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+    _audit(b, "lead-escalated", {"id": rid, "agent": r.get("agent"), "tool": r.get("tool"), "reason": reason[:300]})
+    return f"escalated to the Boss as your request for {r.get('agent')}; tell the teammate to wait, carry on with other work"
+
+
+def ask(b: Path, question: str) -> str:
+    """The Lead asks the Boss to approve something (a card with Approve / No). Returns the id; the answer reaches the Lead as a chat line."""
+    q = " ".join(str(question or "").split())
+    if len(q) < 8:
+        return ""
+    d = folder(b)
+    d.mkdir(parents=True, exist_ok=True)
+    rid = os.urandom(8).hex()
+    rec = {"id": rid, "t": int(time.time() * 1000), "tool": "ask", "kind": "ask", "agent": "lead", "summary": SECRET.sub("[masked]", q)[:400],
+           "status": "pending", "route": "user", "risk": []}
+    tmp = d / f"{rid}.tmp"
+    tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, d / f"{rid}.json")
+    _audit(b, "lead-ask", {"id": rid, "question": rec["summary"]})
+    return rid
+
+
+def record(b: Path, rid: str) -> dict:
+    return (_read(folder(b) / f"{rid}.json") or {}) if ID_RE.fullmatch(str(rid)) else {}
+
+
+def answer_record(b: Path, rid: str) -> dict:
+    return (_read(folder(b) / f"{rid}.answer") or {}) if ID_RE.fullmatch(str(rid)) else {}
