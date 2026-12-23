@@ -27,7 +27,7 @@ def layout(home: Path):
     (team / "active.json").write_text("{}", encoding="utf-8")
     src = home / "installer"
     (src / "bundles" / TID).mkdir(parents=True)
-    (src / "bundle.lock.json").write_text("{}", encoding="utf-8")
+    (src / "bundle.lock.json").write_text(json.dumps({"bundles": [{"id": TID, "version": "1.0.0", "digest": "x"}]}), encoding="utf-8")
     (team / "data" / "config" / "setup-source.json").write_text(json.dumps({"root": str(src)}), encoding="utf-8")
     here = home / "DevFactory" / TID
     (here / ".chat").mkdir(parents=True)
@@ -42,6 +42,9 @@ class SelfUpdate(unittest.TestCase):
             cli, team, src, here = layout(home)
             self.assertEqual(self_update.feasible(here, home), (True, ""))
             self.assertFalse(self_update.feasible(home / "DevFactory" / "other", home)[0])        # not <workspace>/<team id>
+            (src / "bundle.lock.json").write_text(json.dumps({"bundles": [{"id": "some-other-team", "version": "1.0.0", "digest": "x"}]}), encoding="utf-8")
+            self.assertIn("no build of this team", self_update.feasible(here, home)[1])             # another team's installer: never updates this one
+            (src / "bundle.lock.json").write_text(json.dumps({"bundles": [{"id": TID, "version": "1.0.0", "digest": "x"}]}), encoding="utf-8")
             (team / "data" / "config" / "setup-source.json").unlink()
             self.assertIn("installer folder", self_update.feasible(here, home)[1])
 

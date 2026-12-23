@@ -58,6 +58,7 @@ class TestUpdates(unittest.TestCase):
         git(self.src, "remote", "add", "origin", str(remote))
         git(self.src, "push", "-q", "-u", "origin", "main")
         self.install()
+        self.lock("aaa", "1.0.0")
         self.assertIsNone(updates.state(self.home)["installer"])
         other = self.tmp / "other"
         subprocess.run(["git", "clone", "-q", str(remote), str(other)], check=True)
@@ -67,6 +68,20 @@ class TestUpdates(unittest.TestCase):
         git(other, "push", "-q", "origin", "main")
         git(self.src, "fetch", "-q")                      # the page does this itself in the background (not in tests)
         self.assertEqual(updates.state(self.home)["installer"], {"behind": 1})
+        # another team (LPO) that remembers the same installer folder sees none of it: the folder ships only the DEV Factory
+        lpo = self.home / ".claude" / "agent-team" / "teams" / "lpo-dev-team"
+        (lpo / "data" / "config").mkdir(parents=True)
+        (lpo / "active.json").write_text(json.dumps({"version": "1.0.0", "digest": "zzz"}))
+        (lpo / "data" / "config" / "setup-source.json").write_text(json.dumps({"root": str(self.src)}))
+        self.lock("bbb", "1.1.0")
+        real = updates._team_id
+        updates._team_id = lambda: "lpo-dev-team"
+        try:
+            s = updates.state(self.home)
+        finally:
+            updates._team_id = real
+        self.assertEqual((s["team"], s["installer"]), (None, None))
+        self.assertEqual(updates.state(self.home)["team"], {"installed": "1.0.0", "available": "1.1.0"})      # the DEV Factory itself still sees its update
 
     def test_no_path_leaves_the_module(self):
         self.install("aaa")

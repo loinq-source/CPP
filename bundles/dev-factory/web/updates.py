@@ -2,7 +2,9 @@
 
 Team: the installer folder the Manager remembers holds a build (bundle.lock.json) whose digest differs from the installed release.
 Installer: that folder is a git checkout that is behind its upstream (`git fetch` at most every 30 minutes, in the background, never
-asking for a password; AGENT_TEAM_NO_UPDATE_CHECK=1 turns the network part off). Only versions and a count leave this module, never paths."""
+asking for a password; AGENT_TEAM_NO_UPDATE_CHECK=1 turns the network part off). Only versions and a count leave this module, never paths.
+Each team sees only its own updates: both notices need the installer folder to ship a build of THIS team (bundle.lock.json lists its id); an update of
+another team (the DEV Factory for the LPO team, say) is never announced on this team's page."""
 from __future__ import annotations
 
 import json
@@ -63,6 +65,8 @@ def state(home: Path | None = None) -> dict:
         return out
     lock = _read(root / "bundle.lock.json")
     newest = next((b for b in lock.get("bundles", []) if isinstance(b, dict) and b.get("id") == team_id), None)
+    if not newest:
+        return out          # this installer folder does not ship THIS team: its updates (and its git history) belong to another team, never shown here
     if newest and active.get("digest") and newest.get("digest") != active["digest"]:
         out["team"] = {"installed": str(active.get("version", "")), "available": str(newest.get("version", ""))}
     if (root / ".git").exists():

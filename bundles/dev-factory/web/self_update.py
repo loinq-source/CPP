@@ -65,8 +65,15 @@ def feasible(here: Path, home: Path | None = None) -> tuple[bool, str]:
         return False, "the Manager is not installed: run install.sh and choose Update"
     if not (home / ".claude" / "agent-team" / "teams" / tid / "active.json").is_file():
         return False, "the team is not installed: run install.sh"
-    if not source_root(home, tid):
+    src = source_root(home, tid)
+    if not src:
         return False, "the installer folder is not remembered: run install.sh and choose Update"
+    try:
+        ships = any(isinstance(b, dict) and b.get("id") == tid for b in json.loads((src / "bundle.lock.json").read_text(encoding="utf-8")).get("bundles", []))
+    except (OSError, ValueError, AttributeError):
+        ships = False
+    if not ships or not (src / "bundles" / tid).is_dir():
+        return False, "the installer folder has no build of this team: nothing to update here"
     return True, ""
 
 
