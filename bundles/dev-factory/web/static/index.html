@@ -202,7 +202,7 @@ main.opening aside{animation:slideInR .35s cubic-bezier(.2,.9,.3,1) both}main.cl
 
 #atb{position:absolute;left:36px;bottom:5px;width:26px;height:26px;padding:0;border-radius:8px;background:transparent;color:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}#atb:hover{background:#e2e8f0;color:var(--ink);filter:none}
 #s{position:absolute;right:6px;bottom:5px;width:28px;height:26px;padding:0;border-radius:8px;display:flex;align-items:center;justify-content:center}
-.comp textarea{padding-right:12px}
+.comp textarea{padding-right:12px}#x{flex:0 0 auto;overflow-y:hidden}
 #stu{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;background:radial-gradient(1100px 700px at 45% 35%,#223049,#0a101c);color:#e5e7eb}
 #stu.open{display:flex;animation:fadeIn .25s ease}
 #stu .sth{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,.09);background:rgba(2,6,23,.4)}
@@ -1195,10 +1195,10 @@ $("fin").addEventListener("change", () => { addFiles([...$("fin").files]); $("fi
   $("x").addEventListener("paste", e => { const fs = [...(e.clipboardData && e.clipboardData.files || [])]; if (fs.length){ e.preventDefault(); addFiles(fs); } }); })();
 window.addEventListener("dragover", e => e.preventDefault()); window.addEventListener("drop", e => e.preventDefault());      // a file dropped beside the chat must not make the browser open it
 $("f").addEventListener("submit", async ev => { ev.preventDefault(); const text = $("x").value.trim(), fl = pending.slice(); if (!text && !fl.length) return;
-  $("x").value = "";      // empty at once, so a repeated Enter has nothing left to send
+  $("x").value = ""; fitInput();      // empty at once, so a repeated Enter has nothing left to send
   if (!fl.length && text === lastSent.text && Date.now() - lastSent.at < 1000) return;      // the very same text twice within a second is a double key press, not a second order
   lastSent = {text, at: Date.now()}; pending = []; drawPend();
-  const restore = () => { if (!$("x").value) $("x").value = text; if (!pending.length){ pending = fl; drawPend(); } };
+  const restore = () => { if (!$("x").value){ $("x").value = text; fitInput(); } if (!pending.length){ pending = fl; drawPend(); } };
   try { const files = await Promise.all(fl.map(async f => ({name: f.name, data: await b64(f)})));
     const r = await fetch("/api/chat", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({text, files})});
     if (r.ok){ fl.forEach(f => f.url && URL.revokeObjectURL(f.url)); loadChat(); } else restore(); }
@@ -1217,6 +1217,12 @@ $("f").addEventListener("submit", async ev => { ev.preventDefault(); const text 
     else if (e.key === "Enter" || e.key === "Tab"){ if (e.isComposing) return; e.preventDefault(); e.stopImmediatePropagation(); pick(items[idx]); }
     else if (e.key === "Escape"){ e.preventDefault(); close(); } }, true);
   x.addEventListener("blur", () => setTimeout(close, 120)); })();
+// The input grows with what the Boss types (no inner scrollbar) up to most of the chat column; only a very long text scrolls inside it.
+function fitInput(){ const x = $("x"); if (!x) return; const col = x.closest(".box") || document.body, cap = Math.max(120, Math.round((col.clientHeight || innerHeight) * .6));
+  x.style.height = "auto"; const cs = getComputedStyle(x), need = x.scrollHeight + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth), h = Math.min(Math.max(need, 78), cap);
+  x.style.height = h + "px"; x.style.overflowY = need > cap ? "auto" : "hidden"; }
+for (const ev of ["input", "keyup", "paste", "cut", "focus"]) $("x").addEventListener(ev, () => requestAnimationFrame(fitInput));
+addEventListener("resize", () => requestAnimationFrame(fitInput));
 $("x").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); if (e.isComposing || e.keyCode === 229) return; $("f").requestSubmit(); } });   // Enter that only confirms an IME word is not a send
 function chatToggle(){ const lbl = hidden ? L.show : L.hide; $("tgt").textContent = lbl; $("tg").title = lbl; $("tg").setAttribute("aria-pressed", String(!hidden)); const mainEl = document.querySelector("main");
   clearTimeout(chatToggle.t);
