@@ -64,6 +64,50 @@ import self_update  # noqa: E402
 RUNNING_MAX = 180      # seconds: a tool call without an end older than this is not counted as running (a refused call never ends)
 RUNNING_LONG = 600     # seconds: a Bash/Agent call (a test run, a long dispatch) counts this long while its agent has done nothing else since it began
 LONG_TOOLS = {"Bash", "Agent", "Task"}
+BUSY_MAX = 1800        # seconds: given work (or its own call) after its last "idle" = busy, thinking or writing a long file included; capped so a lost idle never pins it
+
+
+def _roles() -> list:
+    """The member ids of this team (its agent files) plus the Lead."""
+    try:
+        return sorted((p.stem for p in (config.ROOT / ".claude" / "agents").glob("*.md")), key=len, reverse=True)
+    except OSError:
+        return []
+
+
+def canon_member(name, roles=None):
+    """A teammate name as the page knows it: the role id. The Lead may name a teammate "backend-engineer-live" or "backend-engineer-2";
+    its events then carry that name and the page showed the role as free. Longest role id that the name starts with; "team-lead" = the Lead."""
+    if not isinstance(name, str) or not name.strip():
+        return name
+    n = name.strip()
+    if n in ("team-lead", "lead", "leader"):
+        return None
+    for r in roles if roles is not None else _roles():
+        if n == r or n.startswith(r + "-") or n.startswith(r + "_"):
+            return r
+    return n
+
+
+def busy_members(events: list, now: float) -> dict:
+    """Role id -> time of its latest work (a task or a message given to it, or its own tool call) when that is later than its latest
+    TeammateIdle line and within BUSY_MAX. Only when the log has idle lines (an older team without them keeps the 60 s rule)."""
+    if not any(e.get("event") == "idle" for e in events):
+        return {}
+    last_work, last_idle = {}, {}
+    for e in events:
+        try:
+            t = datetime.fromisoformat(e["at"]).timestamp()
+        except (KeyError, ValueError, TypeError):
+            continue
+        if e.get("event") == "idle":
+            if e.get("agent_type"):
+                last_idle[e["agent_type"]] = max(last_idle.get(e["agent_type"], 0), t)
+            continue
+        for who in (e.get("agent_type"), e.get("peer") if e.get("tool") in ("Agent", "Task", "SendMessage") else None):
+            if who:
+                last_work[who] = max(last_work.get(who, 0), t)
+    return {w: t for w, t in last_work.items() if t > last_idle.get(w, 0) and now - t < BUSY_MAX}
 
 
 def _cmdline(pid: int) -> str:
@@ -316,6 +360,11 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                             events.append(json.loads(line))
                         except ValueError:
                             continue
+                roles = _roles()
+                for e in events:          # the role id, whatever name the Lead gave the teammate
+                    for k in ("agent_type", "peer"):
+                        if e.get(k):
+                            e[k] = canon_member(e[k], roles)
                 # a tool call that began and has not ended yet = that agent is working right now (a long command, a long dispatch), even with no new event for minutes
                 ended = {e.get("tool_use_id") for e in events if e.get("phase") != "start" and e.get("tool_use_id")}
                 cut = time.time() - RUNNING_MAX
@@ -337,7 +386,11 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                                 running.append({"agent_type": e.get("agent_type"), "tool": e.get("tool"), "at": e["at"]})
                         except (KeyError, ValueError):
                             pass
-                events = [e for e in events if e.get("phase") != "start"]
+                have = {r["agent_type"] for r in running}
+                for who, t in busy_members(events, time.time()).items():
+                    if who not in have:
+                        running.append({"agent_type": who, "tool": "busy", "at": datetime.fromtimestamp(t, timezone.utc).isoformat(timespec="seconds")})
+                events = [e for e in events if e.get("phase") != "start" and e.get("event") != "idle"]
                 body = json.dumps({"source": "tool-audit.jsonl", "events": events, "running": running}).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
