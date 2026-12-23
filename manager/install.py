@@ -387,6 +387,50 @@ def voice_check(models: Path, locale: str, legacy: Path | None = None) -> dict:
         "installed (VieNeu-TTS, local)" if ok else "not installed; run `./run-team.sh voice-vi`"))
 
 
+def claude_checks() -> list[dict]:
+    """The claude_cli and claude_auth checks (also re-run by repair when the release itself is intact)."""
+    res = []
+
+    def _add(cid, required, status, evidence):
+        res.append({"id": cid, "required": required, "status": status, "evidence": evidence})
+
+    claude = shutil.which("claude")
+    if not claude:
+        _add("claude_cli", True, "CONFIG_REQUIRED", "claude CLI not found on PATH")
+        _add("claude_auth", True, "CONFIG_REQUIRED", "cannot check auth without claude CLI")
+    else:
+        # A slow first run (Claude Code updating itself, a cold disk) is not a broken CLI: try twice with a longer wait, and a timeout
+        # leaves the check at CONFIG_REQUIRED (repair re-runs it) instead of FAILED, which would put the whole team in ERROR.
+        v = None
+        for wait in (30, 60):
+            try:
+                v = _run([claude, "--version"], wait)
+                break
+            except subprocess.TimeoutExpired:
+                v = None
+            except OSError as e:
+                v = e
+                break
+        if v is None:
+            _add("claude_cli", True, "CONFIG_REQUIRED", "claude --version timed out twice; run Repair when Claude Code has finished updating")
+            _add("claude_auth", True, "CONFIG_REQUIRED", "auth status unavailable")
+        elif isinstance(v, OSError):
+            _add("claude_cli", True, "FAILED", f"{type(v).__name__}")
+            _add("claude_auth", True, "CONFIG_REQUIRED", "auth status unavailable")
+        else:
+            _add("claude_cli", True, "PASSED" if v.returncode == 0 else "FAILED", (v.stdout or v.stderr).strip()[:80])
+            logged = False
+            try:
+                a = _run([claude, "auth", "status"], 45)
+                logged = bool(json.loads(a.stdout).get("loggedIn"))
+            except (subprocess.TimeoutExpired, OSError, json.JSONDecodeError, ValueError, AttributeError):
+                pass
+            _add("claude_auth", True, "PASSED" if logged else "CONFIG_REQUIRED",
+                "logged in" if logged else "not logged in (or auth status did not answer); sign in with the official flow")
+
+    return res
+
+
 def refresh_voice_check(paths: Paths, locale: str) -> str | None:
     """Re-evaluate only the voice check after the voice was set up following the install, and store it. Returns the new state
     (None when no team is installed). Other checks are not re-run: they describe the install itself."""
@@ -397,6 +441,19 @@ def refresh_voice_check(paths: Paths, locale: str) -> str | None:
     checks = [c for c in inst.get("checks", []) if c["id"] != "voice"] + [voice_check(paths.models, locale, paths.legacy_models)]
     state = derive_state(checks)
     reg.update(state, "voice set up", checks=checks, locale=locale)
+    return state
+
+
+def refresh_claude_checks(paths: Paths, locale: str) -> str | None:
+    """Re-run only the Claude Code checks and store them (a timeout at install time, Claude Code updating itself, a later sign-in).
+    Returns the new state, or None when no team is installed or the state does not come from the checks."""
+    reg = Registry(paths)
+    inst = reg.get()
+    if not inst or inst.get("state") not in ("READY", "CONFIG_REQUIRED", "ERROR"):
+        return None
+    checks = [c for c in inst.get("checks", []) if c["id"] not in ("claude_cli", "claude_auth")] + claude_checks()
+    state = derive_state(checks)
+    reg.update(state, "claude checks re-run", checks=checks, locale=locale)
     return state
 
 
@@ -415,25 +472,7 @@ def default_checks(ctx: dict) -> list[dict]:
     exe = py / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
     add("python_runtime", True, "PASSED" if exe.exists() else "FAILED", f"venv {'present' if exe.exists() else 'missing'}")
 
-    claude = shutil.which("claude")
-    if not claude:
-        add("claude_cli", True, "CONFIG_REQUIRED", "claude CLI not found on PATH")
-        add("claude_auth", True, "CONFIG_REQUIRED", "cannot check auth without claude CLI")
-    else:
-        try:
-            v = _run([claude, "--version"], 20)
-            add("claude_cli", True, "PASSED" if v.returncode == 0 else "FAILED", (v.stdout or v.stderr).strip()[:80])
-            a = _run([claude, "auth", "status"], 30)
-            logged = False
-            try:
-                logged = bool(json.loads(a.stdout).get("loggedIn"))
-            except (json.JSONDecodeError, ValueError):
-                pass
-            add("claude_auth", True, "PASSED" if logged else "CONFIG_REQUIRED",
-                "logged in" if logged else "not logged in; sign in with the official flow")
-        except (subprocess.TimeoutExpired, OSError) as e:
-            add("claude_cli", True, "FAILED", f"{type(e).__name__}")
-            add("claude_auth", True, "CONFIG_REQUIRED", "auth status unavailable")
+    out.extend(claude_checks())
 
     out.append(voice_check(ctx["paths"].models, ctx["locale"], ctx["paths"].legacy_models))
     web = (rel / "web" / "server.py").is_file() and (rel / "web" / "static" / "index.html").is_file()   # the localhost page shipped with the team (no build step)

@@ -45,7 +45,9 @@ def repair_factory(home, bundle_root, lock_path, *, confirm=None, allow_unsigned
         paths.lock_file.unlink()
     recover_stale_journal(paths)
     if not (report["missing"] or report["runtime_missing"] or report["modified"]):
-        return {"status": "HEALTHY", "report": report}
+        from .install import refresh_claude_checks
+        state = refresh_claude_checks(paths, locale)      # the files are intact; the Claude Code checks may have changed since the install
+        return {"status": "HEALTHY", "report": report, **({"state": state} if state else {})}
     led = Ledger(paths.ledger).load()
     ent = led["releases"][report["version"]]
     info = verify_bundle(bundle_root, lock_path, allow_unsigned=allow_unsigned)
