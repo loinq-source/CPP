@@ -397,6 +397,18 @@ def _offer_update(home: Path) -> None:
     main(["update", "dev-factory", "--bundle", str(src / "bundles" / "dev-factory"), "--lock", str(src / "bundle.lock.json"), "--allow-unsigned"])
 
 
+def _remember_source(home, lock) -> None:
+    """After an update or repair from an installer folder (bundle.lock.json + bundles/dev-factory), remember that folder: the team page's
+    update bell and the Manage menu read it (data/config/setup-source.json). A team installed or updated another way had no record and no bell."""
+    try:
+        root = Path(lock).resolve().parent if lock else None
+        if root and (root / "bundle.lock.json").is_file() and (root / "bundles" / "dev-factory").is_dir():
+            from .install import remember_setup_source
+            remember_setup_source(check_install_target(home), root)
+    except Exception:
+        pass
+
+
 def _menu(home: Path) -> int:
     """Menu opened by the single Desktop shortcut: run the team, update/remove, version."""
     while True:
@@ -518,12 +530,16 @@ def main(argv=None) -> int:
         elif args.cmd == "update":
             from .update import update_factory
             r = update_factory(args.bundle, args.lock, home, confirm=_proceed, allow_unsigned=args.allow_unsigned, locale=_loc(home))
+            if r.get("status") not in ("CANCELLED", "FAILED"):
+                _remember_source(home, args.lock)
             if r.get("status") != "CANCELLED":
                 print(_m("updated_to", home, frm=r.get("from"), to=r.get("to"), status=r.get("status")))
             print(t(home, "updated") if r.get("status") != "CANCELLED" else t(home, "cancelled"))
         elif args.cmd == "repair":
             from .repair import repair_factory
             r = repair_factory(home, args.bundle, args.lock, confirm=_proceed, allow_unsigned=args.allow_unsigned, locale=_loc(home))
+            if r.get("status") not in ("CANCELLED", "FAILED"):
+                _remember_source(home, args.lock)
             print(repair_summary(r, _loc(home)))
         elif args.cmd == "rollback":
             from .rollback import rollback_factory
