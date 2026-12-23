@@ -414,16 +414,20 @@ const POS = {}, USER = {id: "user", c: "#38bdf8", x: 7.7, z: 5.4, n: {en: "Boss"
 const BOSS = {id: "user", c: USER.c, n: USER.n, gender: "male"};      // the Boss as a person (the roster adds age, outfit, height and build)
 // the Boss sits in his own glass office (back-right). The team faces the back wall in up to three rows of four: the HEAD table nearest the Boss office (the Lead and the dispatcher, back row), then the rows in front of it. Seats come from the roster (rank 0 = back row); without usable seats the page lays the team out itself
 const ROWZ = [2.6, -1.3, -5.1];                                                  // z of the back, middle and front rows
-const BACKX = [TCX - 3.9, TCX - 1.5, TCX + .9, TCX + 5.7], SEATS = [TCX - 6.0, TCX - 2.0, TCX + 2.0, TCX + 6.0];
+const BACKX = [TCX - 3.9, TCX - 1.5, TCX + .9, TCX + 5.7], SEATS = [TCX - 6.0, TCX - 2.0, TCX + 2.0, TCX + 6.0], SEATS5 = [TCX - 6.0, TCX - 3.0, TCX, TCX + 3.0, TCX + 6.0];   // the middle and front rows take five desks when the team has more than 12 people
 const ROWMAT = [[1.6, 4.4, "#e9dcc3"], [-2.2, .7, "#cfdcc9"], [-6.2, -3.3, "#d3d9ec"]];   // [z0, z1, tint] floor mat under each row (back, middle, front)
 let ZONES = [];
-const TEAM_MAX = 12, LANGS = ["en", "vi", "ja"];
-function seatPlan(list){   // one {row, col} per member (row 0 = back); the roster's own seats when they are valid, else an automatic layout
-  const ok = list.every(r => r.seat && Number.isInteger(r.seat.row) && Number.isInteger(r.seat.col) && r.seat.row >= 0 && r.seat.col >= 0 && r.seat.col < 4);
+const TEAM_MAX = 14, LANGS = ["en", "vi", "ja"];
+function seatPlan(list){   // one {row, col} per member (row 0 = back) and whether the middle and front rows are five wide; the roster's own seats when they fit, else an automatic layout
+  const wide = list.length > 12 || list.some(r => r.seat && r.seat.col === 4), C = wide ? 5 : 4;
+  const ok = list.every(r => r.seat && Number.isInteger(r.seat.row) && Number.isInteger(r.seat.col) && r.seat.row >= 0 && r.seat.col >= 0 && r.seat.col < (r.seat.row === 0 ? 4 : C));
   if (ok){ const rows = [...new Set(list.map(r => r.seat.row))].sort((a, b) => a - b);
-    if (rows.length <= 3 && new Set(list.map(r => r.seat.row + "," + r.seat.col)).size === list.length) return list.map(r => ({row: rows.indexOf(r.seat.row), col: r.seat.col})); }
-  const slots = [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0], [2, 1], [2, 2], [2, 3], [0, 0], [0, 1]], back = [[0, 3], [0, 2]];
-  return list.map(r => { const k = r.kind === "lead" ? 0 : r.kind === "dispatcher" ? 1 : -1; const s = k >= 0 && back.length ? back[k] || slots.shift() : slots.shift(); return {row: s[0], col: s[1]}; });
+    if (rows.length <= 3 && new Set(list.map(r => r.seat.row + "," + r.seat.col)).size === list.length){
+      const plan = list.map(r => ({row: rows.indexOf(r.seat.row), col: r.seat.col})); if (plan.every(p => p.row > 0 || p.col < 4)) return {plan, wide}; } }
+  const slots = [], back = [[0, 3], [0, 2]];      // more seats than people is fine; a roster with four rows (a team of 13 or 14) lands here
+  for (const r of [1, 2]) for (let c = 0; c < C; c++) slots.push([r, c]);
+  slots.push([0, 0], [0, 1]);
+  return {wide, plan: list.map(r => { const k = r.kind === "lead" ? 0 : r.kind === "dispatcher" ? 1 : -1; const s = k >= 0 && back.length ? back[k] || slots.shift() : slots.shift(); return {row: s[0], col: s[1]}; })};
 }
 function applyRoster(resp){
   const cast = resp && Array.isArray(resp.cast) ? resp.cast.filter(e => e && typeof e.id === "string" && e.id) : [];
@@ -431,11 +435,11 @@ function applyRoster(resp){
   const boss = cast.find(e => e.kind === "boss");
   let mem = cast.filter(e => e.kind !== "boss" && e.kind !== "lead"); const lead = cast.find(e => e.kind === "lead") || {id: "lead", kind: "lead", colour: "#ffd166", names: {en: "Lead", vi: "Lead", ja: "リーダー"}, titles: {en: "Lead", vi: "Lead", ja: "リーダー"}};
   if (mem.length > TEAM_MAX - 1){ const keep = new Set(mem.filter(e => e.kind === "dispatcher" || e.kind === "research").map(e => e.id)); let room = TEAM_MAX - 1 - keep.size; mem = mem.filter(e => keep.has(e.id) || room-- > 0); console.warn("roster: more than " + TEAM_MAX + " people, the page shows the first " + TEAM_MAX); }
-  const list = [lead].concat(mem), plan = seatPlan(list);
+  const list = [lead].concat(mem), sp = seatPlan(list), plan = sp.plan, ROWX = sp.wide ? SEATS5 : SEATS;
   ROLES = list.map(e => { const n = {}; for (const l of LANGS){ const t = ttl(e, l); n[l] = nm(e, l) + (t ? " · " + t : ""); } return {id: e.id, kind: e.kind, c: /^#[0-9a-f]{6}$/i.test(e.colour || "") ? e.colour : "#94a3b8", n, gender: e.gender || "", age: e.age, traits: e.traits, outfit: /^#[0-9a-f]{6}$/i.test(e.outfit || "") ? e.outfit : "", height: e.height, build: e.build, look: e.look || {}}; });
   for (const k in POS) delete POS[k];
   const rowsUsed = Math.max(...plan.map(p => p.row)) + 1;
-  list.forEach((e, i) => { POS[e.id] = {x: (plan[i].row === 0 ? BACKX : SEATS)[plan[i].col], z: ROWZ[plan[i].row]}; });
+  list.forEach((e, i) => { POS[e.id] = {x: (plan[i].row === 0 ? BACKX : ROWX)[plan[i].col], z: ROWZ[plan[i].row]}; });
   ZONES = []; for (let r = rowsUsed - 1; r >= 0; r--) ZONES.push(ROWMAT[r]);
   if (boss){ for (const l of LANGS) USER.n[l] = nm(boss, l); if (/^#[0-9a-f]{6}$/i.test(boss.colour || "")) USER.c = boss.colour;
     Object.assign(BOSS, {c: USER.c, gender: boss.gender || "male", age: boss.age, traits: boss.traits, outfit: /^#[0-9a-f]{6}$/i.test(boss.outfit || "") ? boss.outfit : "", height: boss.height, build: boss.build, look: boss.look || {}}); }

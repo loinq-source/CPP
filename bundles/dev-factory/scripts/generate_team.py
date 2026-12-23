@@ -334,7 +334,8 @@ def build_roster(brief: dict, job: Path) -> dict:
     pool_i = {"all": 0, "female": 0, "male": 0}
     name_i = {"female": 0, "male": 0}
     plain = 0
-    free_seats = iter([(r, c) for r in (1, 2, 3) for c in range(4)])
+    # the page has three rows: the back one (Lead, dispatcher, two more) and two rows of four, five wide for a team of more than 12 people (web/static/index.html seatPlan)
+    free_seats = iter([(r, c) for r in (1, 2) for c in range(4)] + [(1, 4), (2, 4), (0, 0), (0, 1)])
     taken = {(0, 3), (0, 2)} | {(r["seat"]["row"], r["seat"]["col"]) for r in brief["roles"] if isinstance(r.get("seat"), dict)}
     members = sorted(brief["roles"], key=lambda r: {"dispatcher": 0, "research": 1}.get(r["kind"], 2))
     for n, r in enumerate(members):
