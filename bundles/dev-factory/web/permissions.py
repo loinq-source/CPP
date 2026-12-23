@@ -123,7 +123,7 @@ def pending(b: Path, for_boss: bool = True) -> list[dict]:
         r = _read(f)
         if not r or not ID_RE.fullmatch(str(r.get("id"))):
             continue
-        if now - f.stat().st_mtime > (KEEP * 24 if r.get("kind") == "ask" else KEEP):      # a question of the Lead waits a day for the Boss
+        if now - f.stat().st_mtime > (KEEP * 24 if r.get("kind") in ("ask", "run") else KEEP):      # a question of the Lead waits a day for the Boss
             for x in (f, d / f"{r['id']}.answer"):
                 x.unlink(missing_ok=True)
             continue
@@ -161,7 +161,7 @@ def wait(b: Path, rid: str, max_seconds: float, poll: float = 0.4) -> str | None
         if r and r.get("decision") in ("allow", "deny"):
             return r["decision"]
         rr = _read(folder(b) / f"{rid}.json")
-        if not page_is_open(b) and not (rr and (rr.get("route") == "lead" or rr.get("kind") == "ask")):
+        if not page_is_open(b) and not (rr and (rr.get("route") == "lead" or rr.get("kind") in ("ask", "run"))):
             break          # asked on the page, the page is closed: the terminal dialog is the fallback (a request with the Lead does not need the page)
         time.sleep(poll)
     r = _read(f)
@@ -311,16 +311,20 @@ def escalate(b: Path, rid: str, reason: str, token: str) -> str:
     return f"escalated to the Boss as your request for {r.get('agent')}; tell the teammate to wait, carry on with other work"
 
 
-def ask(b: Path, question: str) -> str:
-    """The Lead asks the Boss to approve something (a card with Approve / No). Returns the id; the answer reaches the Lead as a chat line."""
+def ask(b: Path, question: str, command: str = "") -> str:
+    """The Lead asks the Boss to approve something (a card with Approve / No), or to run a command (a card with Run / Don't run: kind "run",
+    the exact command kept apart from the question). Returns the id; the answer reaches the Lead as a chat line."""
     q = " ".join(str(question or "").split())
     if len(q) < 8:
         return ""
     d = folder(b)
     d.mkdir(parents=True, exist_ok=True)
     rid = os.urandom(8).hex()
-    rec = {"id": rid, "t": int(time.time() * 1000), "tool": "ask", "kind": "ask", "agent": "lead", "summary": SECRET.sub("[masked]", q)[:400],
-           "status": "pending", "route": "user", "risk": []}
+    rec = {"id": rid, "t": int(time.time() * 1000), "tool": "run" if command else "ask", "kind": "run" if command else "ask", "agent": "lead",
+           "summary": SECRET.sub("[masked]", q)[:400], "status": "pending", "route": "user",
+           "risk": risk_flags("Bash", {"command": command}, os.environ.get("AGENT_TEAM_WORKSPACE", "")) if command else []}
+    if command:
+        rec["command"] = command          # shown verbatim on the card and run verbatim after the Boss's click (run_terminal.check refused the dangerous ones)
     tmp = d / f"{rid}.tmp"
     tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, d / f"{rid}.json")

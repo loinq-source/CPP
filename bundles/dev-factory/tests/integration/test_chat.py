@@ -92,7 +92,7 @@ class TestChat(unittest.TestCase):
             p.stdin.flush()
             return json.loads(p.stdout.readline())
         names = [t["name"] for t in rpc({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]]
-        self.assertEqual(names, ["wait_for_message", "say", "inflight", "permission", "ask_boss"])
+        self.assertEqual(names, ["wait_for_message", "say", "inflight", "permission", "ask_boss", "ask_run"])
         r = rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "say", "arguments": {"member": "qa-validator", "text": "mình test xong rồi"}}})
         self.assertFalse(r["result"]["isError"])
         r = rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "say", "arguments": {"member": "ghost", "text": "boo"}}})

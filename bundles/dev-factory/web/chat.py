@@ -670,6 +670,43 @@ ASK_TOOL = {"name": "ask_boss",
                 "question": {"type": "string", "description": "What you ask the Boss to approve, and why, in the team language (at most 200 characters)"}}},
             "annotations": {"readOnlyHint": False, "openWorldHint": False}}
 
+RUN_TOOL = {"name": "ask_run",
+            "description": "The Lead asks the Boss to run ONE command that the team may not or cannot run itself (a normal Claude Code session such as claude \"/run-meta-team ...\", "
+                           "the Manager, a command a hook keeps from the team). A card shows the exact command with Run / Don't run; this returns at once. Run = the command starts in a new "
+                           "terminal window in the team's folder with the Boss's rights, and the screen is recorded in results/runs/<card id>.log (read it to see the result). Don't run = "
+                           "find another way yourself. Never ask the Boss in the chat to type a command: use this. Use the page's own buttons for Restart and Update instead. Refused: sudo, "
+                           "permission bypass, deleting, secrets, piping a download into a shell, more than one line. The Lead only.",
+            "inputSchema": {"type": "object", "required": ["command", "why"], "properties": {
+                "command": {"type": "string", "description": "The exact command, one line, run from the team's folder (at most 400 characters)"},
+                "why": {"type": "string", "description": "Why it is needed and what it does, in the team language (at most 200 characters)"}}},
+            "annotations": {"readOnlyHint": False, "openWorldHint": True}}
+
+RUN_ANSWER = {"vi": ("Sếp đã bấm CHẠY: {c} (cửa sổ terminal mới). Màn hình được ghi vào {log}; đọc file đó để xem kết quả.",
+                     "Sếp KHÔNG CHẠY: {c}. Đừng chạy lệnh này; tự nghĩ phương án khác và làm tiếp, không xin lại lệnh này.",
+                     "Sếp đã bấm CHẠY nhưng không mở được terminal: {why}. Báo Sếp một dòng."),
+              "en": ("The Boss pressed RUN: {c} (a new terminal window). The screen is recorded in {log}; read it for the result.",
+                     "The Boss said DON'T RUN: {c}. Do not run it; think of another way yourself and carry on, do not ask for it again.",
+                     "The Boss pressed RUN but no terminal could be opened: {why}. Tell the Boss in one line."),
+              "ja": ("社長が実行を押しました: {c}（新しいターミナル）。画面は {log} に記録されます。結果はそのファイルを読んでください。",
+                     "社長は実行しませんでした: {c}。このコマンドは実行せず、自分で別の方法を考えて進めてください。再依頼はしないこと。",
+                     "社長が実行を押しましたがターミナルを開けませんでした: {why}。社長に一行で伝えてください。")}
+
+
+def ask_run(command: str, why: str, b: Path | None = None) -> tuple[bool, str]:
+    import run_terminal
+    b = b or box()
+    bad = run_terminal.check(command)
+    if bad:
+        return False, f"not asked: {bad}. Find another way."
+    w = " ".join(str(why or "").split())
+    if len(w) > 200 or len(w) < 8:
+        return False, "not asked: say why in one short sentence (8 to 200 characters)"
+    rid = permissions.ask(b, w, command=str(command).strip())
+    if not rid:
+        return False, "not asked"
+    return True, f"asked (card {rid}): the Boss sees Run / Don't run. The answer comes as a chat line; meanwhile carry on with other work, or wait_for_message."
+
+
 ASK_ANSWER = {"vi": ("Sếp DUYỆT: {q}", "Sếp KHÔNG duyệt: {q}. Đừng làm việc này; tự nghĩ phương án khác và làm tiếp, không hỏi lại câu này."),
               "en": ("The Boss APPROVED: {q}", "The Boss said NO: {q}. Do not do it; think of another way yourself and carry on, do not ask this again."),
               "ja": ("社長が承認: {q}", "社長は不承認: {q}。これは行わず、自分で別の方法を考えて進めてください。同じ質問はしないこと。")}
@@ -690,6 +727,16 @@ def ask_answered(rid: str, decision: str, b: Path | None = None) -> None:
     """After the Boss clicks on an ask_boss card: hand the answer to the Lead as a chat line from the Boss."""
     b = b or box()
     r = permissions.record(b, rid)
+    if r.get("kind") == "run":
+        lang = get_lang(b)
+        ran, no, fail = RUN_ANSWER.get(lang, RUN_ANSWER["en"])
+        if decision != "allow":
+            post(no.format(c=r.get("command", "")), "user", b)
+            return
+        import run_terminal
+        ok, info = run_terminal.launch(b.parent, r.get("command", ""), rid)
+        post((ran.format(c=r.get("command", ""), log=info) if ok else fail.format(why=info)), "user", b)
+        return
     if r.get("kind") != "ask":
         return
     yes, no = ASK_ANSWER.get(get_lang(b), ASK_ANSWER["en"])
@@ -737,7 +784,7 @@ def serve() -> None:
         elif method == "ping":
             send({"id": rid, "result": {}})
         elif method == "tools/list":
-            send({"id": rid, "result": {"tools": [TOOL, SAY, INFLIGHT_TOOL, PERMISSION_TOOL, ASK_TOOL]}})
+            send({"id": rid, "result": {"tools": [TOOL, SAY, INFLIGHT_TOOL, PERMISSION_TOOL, ASK_TOOL, RUN_TOOL]}})
         elif method == "tools/call" and params.get("name") == "wait_for_message":
             say = (params.get("arguments") or {}).get("message")
             threading.Thread(target=wait, daemon=True, args=(
@@ -751,6 +798,10 @@ def serve() -> None:
             send({"id": rid, "result": {"content": [{"type": "text", "text": res}], "isError": res.startswith("not decided") or res.startswith("no such") or res == "unknown action"}})
         elif method == "tools/call" and params.get("name") == "ask_boss":
             ok, res = ask_boss(str((params.get("arguments") or {}).get("question") or ""))
+            send({"id": rid, "result": {"content": [{"type": "text", "text": res}], "isError": not ok}})
+        elif method == "tools/call" and params.get("name") == "ask_run":
+            a = params.get("arguments") or {}
+            ok, res = ask_run(str(a.get("command") or ""), str(a.get("why") or ""))
             send({"id": rid, "result": {"content": [{"type": "text", "text": res}], "isError": not ok}})
         elif method == "tools/call" and params.get("name") == "say":
             a = params.get("arguments") or {}

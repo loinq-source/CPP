@@ -37,7 +37,8 @@
       "Edit(./.claude/skills/**)",
       "Write(./.claude/skills/**)",
       "mcp__chat__permission",
-      "mcp__chat__ask_boss"
+      "mcp__chat__ask_boss",
+      "mcp__chat__ask_run"
     ],
     "ask": [
       "WebSearch",
