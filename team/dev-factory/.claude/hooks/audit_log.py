@@ -2,7 +2,7 @@
 """PostToolUse (and PreToolUse: phase "start") audit hook. Writes one JSON line per tool call to $AGENT_TEAM_LOG_DIR/tool-audit.jsonl.
 Never records file contents, command arguments, or tool output; only tool name, actor, and a redacted target.
 For agent-to-agent messages (SendMessage) and dispatches (Agent/Task) it also records "peer": the recipient's NAME only (a plain identifier; never the message), so the web page can draw who works with whom.
-TeammateIdle: one "idle" line with the teammate's name (the page shows it as free).
+TeammateIdle, the Lead's Stop and a wait_for_message: one "idle" line with the teammate's name (the page shows it as free).
 Non-blocking by design (logging is not enforcement)."""
 import json
 import os
@@ -18,9 +18,12 @@ def main():
         if not d:
             return
         ev = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
-        if ev.get("hook_event_name") == "TeammateIdle":
-            # a teammate finished its turn: the page shows it as free from now until it is given work again or makes a tool call
-            who = ev.get("teammate_name") or ev.get("agent_type")
+        name = ev.get("hook_event_name")
+        standby = name == "PreToolUse" and str(ev.get("tool_name") or "").endswith("wait_for_message")
+        if name in ("TeammateIdle", "Stop") or standby:
+            # free from now until given work again or its next tool call: a teammate finished its turn (TeammateIdle), the Lead's turn
+            # ended (Stop), or anyone stands by for the Boss (wait_for_message)
+            who = (ev.get("teammate_name") or ev.get("agent_type") or "lead") if name != "Stop" else (ev.get("agent_type") or "lead")
             if isinstance(who, str) and re.fullmatch(r"[A-Za-z0-9_. -]{1,64}", who):
                 p = Path(d)
                 p.mkdir(parents=True, exist_ok=True)

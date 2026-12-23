@@ -82,7 +82,7 @@ def canon_member(name, roles=None):
         return name
     n = name.strip()
     if n in ("team-lead", "lead", "leader"):
-        return None
+        return "lead"
     for r in roles if roles is not None else _roles():
         if n == r or n.startswith(r + "-") or n.startswith(r + "_"):
             return r
@@ -101,10 +101,10 @@ def busy_members(events: list, now: float) -> dict:
         except (KeyError, ValueError, TypeError):
             continue
         if e.get("event") == "idle":
-            if e.get("agent_type"):
-                last_idle[e["agent_type"]] = max(last_idle.get(e["agent_type"], 0), t)
+            w = e.get("agent_type") or "lead"
+            last_idle[w] = max(last_idle.get(w, 0), t)
             continue
-        for who in (e.get("agent_type"), e.get("peer") if e.get("tool") in ("Agent", "Task", "SendMessage") else None):
+        for who in (e.get("agent_type") or "lead", e.get("peer") if e.get("tool") in ("Agent", "Task", "SendMessage") else None):
             if who:
                 last_work[who] = max(last_work.get(who, 0), t)
     return {w: t for w, t in last_work.items() if t > last_idle.get(w, 0) and now - t < BUSY_MAX}
