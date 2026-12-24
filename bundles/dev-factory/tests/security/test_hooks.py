@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -403,13 +404,58 @@ class TestTemplate(unittest.TestCase):
     def test_template_references_existing_scripts(self):
         t = json.loads(SETTINGS.read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in t["hooks"].values() for m in ev for h in m["hooks"]]
-        self.assertEqual(len(cmds), 16)      # the ten guards and logs, permission_bridge.py (PermissionRequest) the two token savers guard_read_size.py and guard_model.py, the audit log again on PreToolUse (a running tool call), on TeammateIdle and on Stop (idle lines)
+        self.assertEqual(len(cmds), 18)      # chat_presence.py on PostToolUse and TeammateIdle (talk in the chat), the ten guards and logs, permission_bridge.py (PermissionRequest) the two token savers guard_read_size.py and guard_model.py, the audit log again on PreToolUse (a running tool call), on TeammateIdle and on Stop (idle lines)
         for c in cmds:
             if "web/chat.py" in c:
                 self.assertTrue((HOOKS.parents[1] / "web" / "chat.py").is_file())
                 continue
             script = c.split(".claude/hooks/")[1].rstrip('"')
             self.assertTrue((HOOKS / script).is_file(), script)
+
+
+
+class TestChatPresence(unittest.TestCase):
+    """A teammate acknowledges a task in the chat and reports the result there: one reminder each per task, never a block."""
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.env = {**os.environ, "AGENT_TEAM_CHAT_DIR": self.tmp}
+        self.role = next(a["id"] for a in json.loads((HOOKS.parents[1] / "manifest.json").read_text(encoding="utf-8"))["agents"] if a["id"] != "lead")
+
+    def run_hook(self, ev):
+        r = subprocess.run([sys.executable, str(HOOKS / "chat_presence.py")], input=json.dumps(ev).encode(), capture_output=True, env=self.env, timeout=20)
+        return r.returncode, r.stdout.decode(), r.stderr.decode()
+
+    def post(self, tool):
+        return self.run_hook({"hook_event_name": "PostToolUse", "agent_type": self.role, "tool_name": tool, "tool_input": {}})
+
+    def idle(self):
+        return self.run_hook({"hook_event_name": "TeammateIdle", "teammate_name": self.role})
+
+    def test_first_work_without_a_word_gets_one_reminder(self):
+        code, out, _ = self.post("Read")
+        self.assertEqual(code, 0)
+        self.assertIn("additionalContext", out)
+        self.assertEqual(self.post("Edit")[1], "")          # once per task
+
+    def test_no_reminder_after_acknowledging(self):
+        self.post("mcp__chat__say")
+        self.assertEqual(self.post("Read")[1], "")
+
+    def test_idle_without_a_report_is_sent_back_once(self):
+        self.post("mcp__chat__say"); self.post("Edit")
+        code, _, err = self.idle()
+        self.assertEqual(code, 2)
+        self.assertIn("say", err)
+        self.assertEqual(self.idle()[0], 0)                  # the second time it lets the teammate stop
+
+    def test_idle_after_a_report_passes_and_starts_a_new_task(self):
+        self.post("mcp__chat__say"); self.post("Edit"); time.sleep(.01); self.post("mcp__chat__say")
+        self.assertEqual(self.idle()[0], 0)
+        self.assertIn("additionalContext", self.post("Read")[1])     # the next task needs a new acknowledgement
+
+    def test_the_lead_is_never_reminded(self):
+        code, out, _ = self.run_hook({"hook_event_name": "PostToolUse", "tool_name": "Read", "tool_input": {}})
+        self.assertEqual((code, out), (0, ""))
 
 
 class TestQualityGateAndEntrypoint(unittest.TestCase):
