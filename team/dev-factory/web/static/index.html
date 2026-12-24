@@ -97,7 +97,9 @@ header b{margin-right:4px}.pill{margin-right:auto}
 #rsd{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:63;padding:20px}#rsd.open{display:flex;animation:fadeIn .2s ease}
 #rsp{background:#fff;border-radius:18px;width:min(440px,100%);padding:20px 22px;box-shadow:0 24px 70px rgba(15,23,42,.35)}#rsd.open #rsp{animation:popIn .35s cubic-bezier(.2,.9,.3,1)}
 #rsp b{font-size:15px;color:var(--ink)}#rsm{margin:10px 0 16px;font-size:13px;line-height:1.5;color:var(--soft);word-break:break-word}#rsa{display:flex;gap:10px;justify-content:flex-end}#rsc{background:#f1f5f9;color:var(--ink)}#rsg.danger{background:#dc2626;color:#fff}#rsg:disabled{opacity:.5}
-#perm{display:flex;flex-direction:column;gap:8px;padding:0 12px}#perm:empty{display:none}
+#perm{display:flex;flex-direction:column;gap:8px;padding:0 12px}
+/* approval cards never push the chat away: their stack takes at most 45 % of the chat box and scrolls inside, the messages keep a strip and the input stays in view */
+#perm{flex:0 1 auto;min-height:0;max-height:45%;overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 4px}#perm>.pq{flex:0 0 auto}#log{min-height:72px}.pq .qq{max-height:7.5em;overflow-y:auto}.pq .why{overflow-wrap:anywhere}#perm:empty{display:none}
 .pq{border:1px solid #f59e0b;background:#fffbeb;border-radius:12px;padding:10px 12px;box-shadow:0 4px 14px rgba(245,158,11,.18)}.pq .qq{font-weight:600;margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .pq .who{font-size:12px;font-weight:700}.pq .tl{font-size:12px;color:var(--soft);margin-top:2px}
 .pq code{display:block;margin-top:6px;padding:6px 8px;border-radius:8px;background:#fff;border:1px solid var(--line);font:12px ui-monospace,Menlo,Consolas,monospace;color:#1e293b;white-space:pre-wrap;word-break:break-all;max-height:110px;overflow:auto}
@@ -1105,7 +1107,7 @@ async function loadPerm(){ let list = []; try { const r = await fetch("/api/perm
     const ac = el("div", "ac"), ok = el("button", "ok", run ? L.pm_run : L.pm_yes), no = el("button", "no", run ? L.pm_norun : L.pm_no); ok.type = no.type = "button";
     for (const [b, d] of [[ok, "allow"], [no, "deny"]]) b.addEventListener("click", async () => { card.remove(); let good = false; try { const r = await fetch("/api/permission", {method: "POST", headers: {"X-Token": tok, "Content-Type": "application/json"}, body: JSON.stringify({id: q.id, decision: d})}); good = r.ok; } catch (e) {} if (!good) toast(L.pm_gone, true); permSig = ""; loadPerm(); });
     ac.append(ok, no); card.append(ac); card.append(el("div", "tl nt", run ? L.pm_runnote : ask ? L.pm_qnote : L.pm_note)); box.appendChild(card); }
-  const log = $("log"); if (log && list.length) log.scrollTop = log.scrollHeight; }
+  const log = $("log"); if (log && list.length) log.scrollTop = log.scrollHeight; fitInput(); }
 setInterval(loadPerm, 1500); loadPerm();
 /* Which local voice engines are installed. Asked again every 15 s and before a line is spoken while the answer is still unknown, so one failed or early request at page load can never leave the page on the browser's voices for good. */
 async function loadEng(){ try { const r = await fetch("/api/voice", {headers: {"X-Token": tok}}); if (r.ok){ const d = await r.json(); if (d && d.engines){ ENG = d.engines; ENGOK = true; drawVoice(); } } } catch (e) {} }
@@ -1238,7 +1240,7 @@ $("f").addEventListener("submit", async ev => { ev.preventDefault(); const text 
     else if (e.key === "Escape"){ e.preventDefault(); close(); } }, true);
   x.addEventListener("blur", () => setTimeout(close, 120)); })();
 // The input grows with what the Boss types (no inner scrollbar) up to most of the chat column; only a very long text scrolls inside it.
-function fitInput(){ const x = $("x"); if (!x) return; const col = x.closest(".box") || document.body, cap = Math.max(120, Math.round((col.clientHeight || innerHeight) * .6));
+function fitInput(){ const x = $("x"); if (!x) return; const col = x.closest(".box") || document.body, pm = $("perm"), cap = Math.max(120, Math.min(Math.round((col.clientHeight || innerHeight) * .6), (col.clientHeight || innerHeight) - (pm ? pm.offsetHeight : 0) - 190));      // room left by the approval cards and a strip of messages
   x.style.height = "auto"; const cs = getComputedStyle(x), need = x.scrollHeight + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth), h = Math.min(Math.max(need, 78), cap);
   x.style.height = h + "px"; x.style.overflowY = need > cap ? "auto" : "hidden"; }
 for (const ev of ["input", "keyup", "paste", "cut", "focus"]) $("x").addEventListener(ev, () => requestAnimationFrame(fitInput));
