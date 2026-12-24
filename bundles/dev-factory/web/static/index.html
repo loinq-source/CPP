@@ -522,7 +522,12 @@ function roundSet(){ const {x, z} = RC, ring = r => { const pts = []; for (let k
   const food = [["pizza", "#f59e0b"], ["burger", "#e3a857"], ["fries", "#facc15"], ["cup", "#38bdf8"], ["salad", "#4ade80"], ["cup", "#f472b6"]];
   for (let k = 0; k < food.length; k++){ const a = RA0 + k * 6.2832 / food.length, px = x + Math.cos(a) * .36, pz = z + Math.sin(a) * .36, [kind, col] = food[k];
     cyl(px, .498, pz, .11, .012, "#ffffff", 12); if (kind === "pizza") cyl(px, .51, pz, .095, .016, col, 12); else if (kind === "burger"){ cyl(px, .51, pz, .06, .03, col, 10); cyl(px, .54, pz, .055, .015, "#7c2d12", 10); } else if (kind === "fries") box(px, .51, pz, .07, .06, .05, col); else if (kind === "salad") cyl(px, .51, pz, .08, .025, col, 10); else cyl(px, .498, pz, .04, .09, col, 8); }
-  if (AV.props) for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, c = rpt(1.25, a), bk = rpt(1.7, a); shadow(c[0], c[1], 1.3, 1.3, .1); staticProp("love" + k, [{k: "loveseat", pos: [x, 0, z], yaw: -(Math.PI + a), tint: RCOL[k]}], c[0], c[1], 1.0, 1.1, [bk[0], .5, bk[1]], 0); }
+  ROUNDCL = [];
+  if (AV.props) for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, c = rpt(1.25, a), bk = rpt(1.7, a); shadow(c[0], c[1], 1.5, 1.5, .1);
+    const props = [{k: "loveseat", pos: [x, 0, z], yaw: -(Math.PI + a), tint: RCOL[k], scale: [1, 1, LOVE_W]}];
+    // somebody sits in it: the chair goes into that person's picture, so the arm rests and the back hide the body correctly (drawn alone after the people otherwise)
+    if (Object.values(FIG).some(F => F.spot && F.spot.kind === "round" && F.spot.ch === k && F.mode === "rest")){ const co = []; for (const dx of [-1.15, 1.15]) for (const dz of [-1.15, 1.15]) for (const hy of [0, 1.1]) co.push([c[0] + dx, hy, c[1] + dz]); ROUNDCL[k] = {done: false, props, corners: co, zr: [bk[0], .5, bk[1]], zb: 0}; }
+    else staticProp("love" + k, props, c[0], c[1], 1.15, 1.1, [bk[0], .5, bk[1]], 0); }
   else for (let k = 0; k < RN; k++){ const a = RA0 + k * 6.2832 / RN, c = rpt(1.25, a); shadow(c[0], c[1], .85, .85, .1); cyl(c[0], 0, c[1], .36, .4, RCOL[k], 14); cyl(c[0], .4, c[1], .33, .05, RCOL[k], 14);
     arcWall(x, z, 1.55, 1.76, a - .3, a + .3, .4, .98, RCOL[k]); } }
 function cooler(x, z){ shadow(x, z, .7, .7, .12); if (AV.props) return staticProp("cooler", [{k: "cooler", pos: [x, 0, z]}], x, z, .4, 1.6, [x, .4, z], 0); box(x, 0, z, .5, .9, .5, "#e5e7eb"); cyl(x, .9, z, .2, .5, "#93c5fd", 10); box(x, .9, z - .26, .2, .05, .02, "#2563eb"); }
@@ -579,8 +584,10 @@ const FIG = {}, COOLER = {x: -6.45, z: 7.45}, RAD = .26;
 // The rest corner (sofa, low table, two stools): whoever has nothing to do can sit down there with a phone. x,z = where the pelvis sits, psi = facing, h = seat height, S = where they stand before sitting down
 const REST = [{kind: "sofa", x: -9.0, z: 6.0, psi: Math.PI / 2, h: .54, goal: [-8.3, 6.0], tail: []}, {kind: "sofa", x: -9.0, z: 7.0, psi: Math.PI / 2, h: .54, goal: [-8.3, 7.0], tail: []}, {kind: "stool", x: -6.5, z: 6.0, psi: -Math.PI / 2, h: .46, goal: [-5.85, 6.0], tail: []}, {kind: "stool", x: -6.5, z: 6.8, psi: -Math.PI / 2, h: .46, goal: [-5.85, 6.8], tail: []}], RESTBY = [null, null, null, null];
 // The round lounge (right side of the room): a low round table with food and three round armchairs, each one a two-seater with a curved back. Each chair is entered through the gap beside it: goal = outside the set, tail = in through the gap, then along the table to the front of the chair.
+let ROUNDCL = [];
+const LOVE_W = 1.2;      // the round armchairs are drawn 20 % wider along the arc than the model (tools/avatars/furniture.py loveseat)
 const RC = {x: 7.3, z: -1.5}, RN = 3, RA0 = .26, RCOL = ["#f4a261", "#2a9d8f", "#e76f51", "#8ab17d", "#e9c46a", "#7b8cde"], rpt = (r, b) => [RC.x + Math.cos(b) * r, RC.z + Math.sin(b) * r];
-for (let k = 0; k < RN; k++){ const a0 = RA0 + k * 6.2832 / RN, ga = a0 + Math.PI / RN; for (const d of [-.2, .2]){ const a = a0 + d, c = rpt(1.25, a); REST.push({kind: "round", food: true, x: c[0], z: c[1], psi: Math.atan2(-Math.cos(a), -Math.sin(a)), h: .45, a, goal: rpt(2.35, ga), tail: [rpt(1.3, ga), rpt(.97, ga), rpt(.97, a)]}); RESTBY.push(null); } }
+for (let k = 0; k < RN; k++){ const a0 = RA0 + k * 6.2832 / RN, ga = a0 + Math.PI / RN; for (const d of [-.24, .24]){ const a = a0 + d, c = rpt(1.25, a); REST.push({kind: "round", ch: k, food: true, x: c[0], z: c[1], psi: Math.atan2(-Math.cos(a), -Math.sin(a)), h: .45, a, goal: rpt(2.35, ga), tail: [rpt(1.3, ga), rpt(.97, ga), rpt(.97, a)]}); RESTBY.push(null); } }
 function obstacleRects(){   // everything a person must not walk through (floor footprints), in world units
   const R = [], add = (x0, x1, z0, z1) => R.push([x0, x1, z0, z1]), seats = [];
   for (const id in POS){ const p = POS[id], w = (ROLES.find(r => r.id === id) || {}).kind === "lead" ? 2.1 : 1.7; seats.push([p.x, p.z, w]); }
@@ -715,7 +722,7 @@ function avFigure(mid, X){
   x0 = Math.floor(Math.max(x0, -40)); y1 = Math.floor(Math.max(y1, -40)); x1 = Math.ceil(Math.min(x1, W + 40)); y2 = Math.ceil(Math.min(y2, H + 40));
   if (x1 - x0 < 8 || y2 - y1 < 8) return true;
   const cp = cam3(), pr = dpr * (AV.q || 1), view = {W, H, focal: Math.min(W, H * 1.35) * 1.05, dpr: pr, cam: cp, target: [cam.tx, cam.ty, cam.tz], x0, y0: y1, w: x1 - x0, h: y2 - y1, pos: [cx, y0, cz], yaw: psi, scale: k, light: LIGHTV};
-  const cl = X.cluster, inCl = !!(cl && sit > .98 && AV.props);
+  const cl = X.cluster, inCl = !!(cl && !cl.done && sit > .98 && AV.props);
   if (inCl){ cl.done = true; view.props = cl.props; for (const q of cl.corners.map(project)){ pts.push(q); } 
     const nx0 = Math.floor(Math.max(Math.min(...pts.map(p => p.x)) - 4, -40)), nx1 = Math.ceil(Math.min(Math.max(...pts.map(p => p.x)) + 4, W + 40)), ny0 = Math.floor(Math.max(Math.min(...pts.map(p => p.y)) - 4, -40)), ny1 = Math.ceil(Math.min(Math.max(...pts.map(p => p.y)) + 4, H + 40));
     Object.assign(view, {x0: nx0, y0: ny0, w: nx1 - nx0, h: ny1 - ny0}); }
@@ -785,7 +792,7 @@ function figure(r, i, seat, s, dt, o){
   const dts = Math.min(.05, Math.max(.001, dt || .016)), mid = avId(id), gd = f_ ? "female" : "male";
   if (!pv && E > .02) softShadow(G.x, G.z, .42 * sc, .34 * E); else if (pv) softShadow(0, 0, .5 * sc, .42);
   avEnsure(mid, gd);
-  if (avReady(mid, gd) && (pv || mode !== "2d")){ Avatar3D.dress(mid, lookSpec(lk)); avFigure(mid, {F, E, amp, s, dt: dts, sc, id, i, Q, G, psi, pel, ph, chew, cluster: o && o.cluster}); }
+  if (avReady(mid, gd) && (pv || mode !== "2d")){ Avatar3D.dress(mid, lookSpec(lk)); avFigure(mid, {F, E, amp, s, dt: dts, sc, id, i, Q, G, psi, pel, ph, chew, cluster: onRest ? (Q.kind === "round" ? ROUNDCL[Q.ch] : null) : o && o.cluster}); }
   else { const hp = project(headC), pp = project(pel); if (hp.z > .3 && pp.z > .3){ const k = hp.k; items.push({z: pp.z, draw(){ g.fillStyle = lk.shirt; g.beginPath(); g.ellipse(pp.x, pp.y + .1 * k, .16 * k * sc, .42 * k * sc, 0, 0, 6.2832); g.fill(); g.fillStyle = lk.skin; g.beginPath(); g.arc(hp.x, hp.y, .1 * k * sc, 0, 6.2832); g.fill(); }}); } }      // only while the model loads (or without WebGL)
   const walking = F.mode !== "sit", anchorY = (1.4 + .3 * E) * sc + .3;
   return {x: Q.x + (G.x - Q.x) * E, z: Q.z + (G.z - Q.z) * E, top: anchorY, head: headC, headTop: headC[1] + D.head, mid: [pel[0], 1.0 * sc, pel[2]], sc, walking, E};
@@ -921,6 +928,7 @@ function frame(t){
   room(s); plant(-9.3, -6.2, .9); plant(9.3, -6.2, 1); plant(5.0, 3.6, 1.1); plant(6.2, 8.3, 1); sofa(); roundSet(); cooler(-6.4, 8.3); bossRoom();
   for (const r of ROLES) if (POS[r.id]) workstation(r, ROLES.indexOf(r), POS[r.id], s, r.kind === "lead" ? {wide: 2.1, chair: "#7a4b2f"} : null);
   workstation(BOSS, 7, USER, s, {laptop: true, wide: 1.5, chair: "#475569", trips: false});
+  for (const cl of ROUNDCL) if (cl) clusterAlone(cl);
   { const st = status.user = status.user || {n: 0, work: false, last: []};
     const lm = [...chat].reverse().find(x => x.from === "lead"), um = [...chat].reverse().find(x => x.from === "user" && !x.system);
     const at = (id, q) => { const a = ANCH[id]; return a ? [a.x, a.top + .5, a.z] : [q.x, 2.7, q.z]; };
