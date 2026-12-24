@@ -176,6 +176,7 @@ function pose(id, st) {
     a.setEffectiveWeight(w);
   }
   p.mixer.update(0);
+  p.ik = st.ik || null;      // applied in render(), once the person is placed
   if (p.headBone && p.headS) p.headBone.scale.setScalar(p.headS);
   // face: blink on a random clock, mouth while talking, a soft smile
   const f = st.face || {};
@@ -199,6 +200,47 @@ function pose(id, st) {
 /* view: { W, H, focal (pixels), cam: [x,y,z] engine camera position, target: [x,y,z], x0,y0,w,h: the sprite rectangle in screen pixels,
            pos: [x,y,z] engine world position of the feet, yaw: engine yaw (radians), scale: engine metres per model metre, light: [x,y,z] }
    Everything is mirrored in x: the page's world is left-handed (x to the right when looking along +z), three.js is right-handed. */
+/* Hands on the desk: after the clips, a two-bone IK puts each wrist on a point the page gives (the keyboard, the mouse) in page coordinates
+   (x right, y up, z forward: the same frame as the props). st.ik = {w: 0..1, L: [x,y,z], R: [x,y,z]}. The upper arm turns so the elbow lands
+   where the pole says (out, down and back), then the forearm turns so the wrist lands on the point; the wrist keeps the clip's turn. */
+const _ikA = new THREE.Vector3(), _ikB = new THREE.Vector3(), _ikC = new THREE.Vector3(), _ikT = new THREE.Vector3(), _ikP = new THREE.Vector3(), _ikE = new THREE.Vector3();
+const _ikQ = new THREE.Quaternion(), _ikQ2 = new THREE.Quaternion(), _ikI = new THREE.Quaternion();
+function turnBone(bone, from, to, w) {        // rotate a bone in world space so the direction `from` becomes `to` (weight w)
+  if (from.lengthSq() < 1e-10 || to.lengthSq() < 1e-10) return;
+  _ikQ.setFromUnitVectors(from.clone().normalize(), to.clone().normalize());
+  if (w < 1) _ikQ.slerp(_ikI.identity(), 1 - w);
+  bone.getWorldQuaternion(_ikQ2);
+  _ikQ2.premultiply(_ikQ);
+  const pq = new THREE.Quaternion(); bone.parent.getWorldQuaternion(pq);
+  bone.quaternion.copy(pq.invert().multiply(_ikQ2));
+  bone.updateMatrixWorld(true);
+}
+function armIK(p, side, target, w) {
+  const S = p.root.getObjectByName('upperarm01' + side), E = p.root.getObjectByName('lowerarm01' + side), Wr = p.root.getObjectByName('wrist' + side);
+  if (!S || !E || !Wr || w <= 0) return;
+  S.getWorldPosition(_ikA); E.getWorldPosition(_ikB); Wr.getWorldPosition(_ikC);
+  const a = _ikA.distanceTo(_ikB), b = _ikB.distanceTo(_ikC);
+  _ikT.set(-target[0], target[1], target[2]);                       // page -> three (mirrored x)
+  const d = _ikT.clone().sub(_ikA), dist = clamp(d.length(), Math.abs(a - b) + 1e-3, (a + b) * .999); d.normalize();
+  // the elbow: out to its side, down and a little back (page frame, then mirrored), kept off the shoulder-target line
+  const sx = side === 'R' ? 1 : -1;
+  _ikP.set(-(sx * .55), -1, -.35).normalize();
+  const pole = _ikP.clone().sub(d.clone().multiplyScalar(_ikP.dot(d))).normalize();
+  const ca = clamp((a * a + dist * dist - b * b) / (2 * a * dist), -1, 1), sa = Math.sqrt(1 - ca * ca);
+  _ikE.copy(_ikA).add(d.clone().multiplyScalar(a * ca)).add(pole.multiplyScalar(a * sa));
+  turnBone(S, _ikB.clone().sub(_ikA), _ikE.clone().sub(_ikA), w);
+  E.getWorldPosition(_ikB); Wr.getWorldPosition(_ikC);
+  const goal = _ikA.clone().add(d.clone().multiplyScalar(dist));
+  turnBone(E, _ikC.clone().sub(_ikB), goal.clone().sub(_ikB), w);
+  Wr.getWorldPosition(_ikC);
+  (p.ikLast || (p.ikLast = {}))[side] = { miss: +_ikC.distanceTo(_ikT).toFixed(3), reach: +(a + b).toFixed(3), need: +_ikT.distanceTo(_ikA).toFixed(3), wrist: _ikC.toArray().map(v => +v.toFixed(3)), target: _ikT.toArray().map(v => +v.toFixed(3)), shoulder: _ikA.toArray().map(v => +v.toFixed(3)) };
+}
+function applyIK(p) {
+  const k = p.ik; if (!k || !(k.w > .001)) return;
+  if (k.L) armIK(p, 'L', k.L, k.w);
+  if (k.R) armIK(p, 'R', k.R, k.w);
+}
+
 function render(id, view) {
   const p = id ? people[id] : { root: standIn, ready: true, lift: 0 };      // id null: furniture only
   if (!p || !p.ready || !renderer) return null;
@@ -229,7 +271,7 @@ function render(id, view) {
   p.root.rotation.set(0, -view.yaw, 0);
   p.root.scale.setScalar(view.scale);
   p.root.updateMatrixWorld(true);
-  if (id) updateProps(p); p.root.updateMatrixWorld(true);
+  if (id) { applyIK(p); updateProps(p); } p.root.updateMatrixWorld(true);
   const L = view.light || [-.4, .85, .45];
   sun.position.set(-L[0] * 6 + p.root.position.x, L[1] * 6 + p.root.position.y, L[2] * 6 + p.root.position.z);
   sun.target.position.copy(p.root.position); sun.target.updateMatrixWorld();
@@ -295,7 +337,7 @@ function placeProps(list) {
   });
 }
 
-function info(id) { const p = people[id]; return p && p.ready ? { height: p.height, foot: p.foot, clips: Object.keys(p.actions), dur: p.dur } : null; }
+function info(id) { const p = people[id]; return p && p.ready ? { height: p.height, foot: p.foot, clips: Object.keys(p.actions), dur: p.dur, ik: p.ikLast || null } : null; }
 function has(id) { return !!(people[id] && people[id].ready); }
 function failed(id) { return !!(people[id] && people[id].failed); }
 
