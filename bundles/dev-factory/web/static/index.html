@@ -1096,7 +1096,7 @@ $("pls").addEventListener("click", async () => { $("pls").disabled = true; let o
 /* Permission requests of the team's Claude Code sessions: shown here too, answered with a click (hook permission_bridge.py -> web/permissions.py). */
 let permSig = "";
 async function loadPerm(){ let list = []; try { const r = await fetch("/api/permissions", {headers: {"X-Token": tok}}); if (r.ok){ const j = await r.json(); list = j.requests || []; if (j.policy) plCur = j.policy; } } catch (e) { return; }
-  const sig = list.map(q => q.id + q.route + (q.escalated || "")).join(); if (sig === permSig) return; permSig = sig; const box = $("perm"); box.textContent = "";
+  const sig = lang + "|" + ROLES.map(r => r.id + (r.n[lang] || r.n.en)).join() + "|" + list.map(q => q.id + q.route + (q.escalated || "")).join();      /* the language and the names are part of it: the cards drawn at load (English, before the team language is known) are drawn again in the team language */ if (sig === permSig) return; permSig = sig; const box = $("perm"); box.textContent = "";
   const base = document.title.replace(/^\(\d+\) /, ""); document.title = list.length ? "(" + list.length + ") " + base : base;
   for (const q of list){ const run = q.kind === "run", ask = q.kind === "ask" || run, forT = q.agent && q.agent !== "lead" ? ROLES.find(r => r.id === q.agent) : null, ld = ROLES.find(r => r.kind === "lead" || r.id === "lead"), card = el("div", "pq");
     const who = el("div", "who", ld ? (ld.n[lang] || ld.n.en) : "Lead"); if (ld) who.style.color = ld.c;      // the Boss approves only the Lead: every card is the Lead's request
