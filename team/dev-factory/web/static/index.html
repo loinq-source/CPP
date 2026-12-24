@@ -824,7 +824,7 @@ function workstation(r, i, p, s, o){
   if (!CL) { // chair (seen from behind), then the person on it
   cyl(px, .02, pz, .3, .04, "#2f3542", 10); cyl(px, .05, pz, .04, .38, "#3b4252", 6); box(px, .42, pz, .56, .09, .52, chair); box(px, .5, pz - .26, .54, .5, .08, chair); }
   const A = figure(r, i, p, s, DT, {trips: o.trips !== false && r.id !== "user", cluster: CL}); ANCH[r.id] = A; if (CL) clusterAlone(CL);
-  const hv = hoverId === r.id; label(hv ? (r.n[lang] || r.n.en) : firstName(r), A.x, A.top, A.z, r.c, r.id === "lead", work, hv ? modelOf(r.id) : "", hv, r.id !== "user");
+  const hv = hoverId === r.id; label(hv ? (r.n[lang] || r.n.en) : firstName(r), A.head[0], A.headTop + (work ? .2 : .07), A.head[2], r.c, r.id === "lead", work, hv ? modelOf(r.id) : "", hv, r.id !== "user");
   if (work) { const q = project([A.head[0], A.headTop + .08, A.head[2]]); items.push({z: -102, draw(){ g.fillStyle = "#10b981"; for (let k = 0; k < 3; k++){ g.globalAlpha = .3 + .7 * (((s * 3) | 0) % 3 === k); g.beginPath(); g.arc(q.x - 9 + k * 9, q.y - 10, 3, 0, 6.2832); g.fill(); } g.globalAlpha = 1; }}); }
   st.pick = project(A.mid); st.pickR = .62 * st.pick.k * A.sc;
 }
