@@ -57,6 +57,24 @@ def _applescript_quote(s: str) -> str:
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def applescript(app: str, line: str) -> str:
+    """The AppleScript that runs the line in exactly ONE window. A terminal that is not running opens its own first window when it starts
+    (activate); asking it then for a new window gave the Boss two windows on every Run. So: if the terminal was running, a new window; if it
+    had to start, the line goes into the window it opened (a new one only if it opened none)."""
+    q = _applescript_quote(line)
+    wait = "repeat 20 times\nif (count of windows) > 0 then exit repeat\ndelay 0.1\nend repeat"
+    if app == "iTerm":
+        cmd = _applescript_quote("bash -lc " + shlex.quote(line))
+        return (f'set wasRunning to application "iTerm" is running\ntell application "iTerm"\nactivate\n'
+                f'if wasRunning then\ncreate window with default profile command {cmd}\nelse\n{wait}\n'
+                f'if (count of windows) > 0 then\ntell current session of current window to write text {q}\n'
+                f'else\ncreate window with default profile command {cmd}\nend if\nend if\nend tell')
+    return (f'set wasRunning to application "Terminal" is running\ntell application "Terminal"\n'
+            f'if wasRunning then\ndo script {q}\nelse\nactivate\n{wait}\n'
+            f'if (count of windows) > 0 then\ndo script {q} in window 1\nelse\ndo script {q}\nend if\nend if\n'
+            f'activate\nend tell')
+
+
 def launch(workspace: Path, command: str, rid: str) -> tuple[bool, str]:
     """Open a new terminal window running the command. Returns (ok, log path relative to the workspace, or the reason it failed)."""
     why = check(command)
@@ -70,11 +88,7 @@ def launch(workspace: Path, command: str, rid: str) -> tuple[bool, str]:
     try:
         if sys.platform == "darwin" and shutil.which("osascript"):
             app = "iTerm" if os.environ.get("AGENT_TEAM_TERMINAL", "").lower() == "iterm" else "Terminal"
-            if app == "iTerm":
-                script = (f'tell application "iTerm" to create window with default profile command '
-                          f'{_applescript_quote("bash -lc " + shlex.quote(line))}')
-            else:
-                script = f'tell application "Terminal"\nactivate\ndo script {_applescript_quote(line)}\nend tell'
+            script = applescript(app, line)
             r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=20)
             return (r.returncode == 0, rel if r.returncode == 0 else (r.stderr.strip()[:160] or "osascript failed"))
         if os.name == "nt":

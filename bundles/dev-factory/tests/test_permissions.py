@@ -257,3 +257,38 @@ class Delegation(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RunOneWindow(unittest.TestCase):
+    """A Run card opens ONE terminal window: the Boss got two (the window a starting or windowless Terminal opens on activate, plus do script's)."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "web"))
+        import run_terminal
+        self.rt = run_terminal
+
+    def test_terminal_running_gets_one_new_window_and_activate_comes_after(self):
+        s = self.rt.applescript("Terminal", "echo hi")
+        run_branch = s.split("if wasRunning then", 1)[1].split("else", 1)[0]
+        self.assertEqual(run_branch.count("do script"), 1)
+        self.assertNotIn("activate", run_branch)          # activate on a Terminal with no window opens an empty one
+        self.assertLess(s.index("do script"), s.rindex("activate"))
+
+    def test_terminal_starting_runs_in_the_window_it_opened(self):
+        s = self.rt.applescript("Terminal", "echo hi")
+        self.assertIn('application "Terminal" is running', s.split("tell application", 1)[0])      # asked before the tell starts it
+        self.assertIn("in window 1", s)
+
+    def test_iterm_starting_writes_into_its_first_window(self):
+        s = self.rt.applescript("iTerm", "echo hi")
+        self.assertIn("write text", s)
+        self.assertEqual(s.split("if wasRunning then", 1)[1].split("else", 1)[0].count("create window"), 1)
+
+    @unittest.skipUnless(sys.platform == "darwin", "osacompile is macOS only")
+    def test_both_scripts_compile(self):
+        for app in ("Terminal", "iTerm"):
+            with tempfile.TemporaryDirectory() as d:
+                src = Path(d) / "t.applescript"
+                src.write_text(self.rt.applescript(app, "echo 'a \"b\"'"))
+                r = subprocess.run(["osacompile", "-o", str(Path(d) / "t.scpt"), str(src)], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
