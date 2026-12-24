@@ -441,7 +441,7 @@ def set_lang(lang: str, b: Path | None = None) -> bool:
 def reset(b: Path | None = None) -> None:
     b = b or box()
     with locked(b):
-        for n in ("chat.jsonl", "read.txt", "inflight.json"):
+        for n in ("chat.jsonl", "read.txt", "inflight.json", REPLY_DUE):
             (b / n).unlink(missing_ok=True)
         shutil.rmtree(b / "files", ignore_errors=True)
 
@@ -535,6 +535,59 @@ def permission_note(b: Path | None = None, only_new: bool = True) -> str | None:
             "and a reason of at least 6 words saying what you checked. A risky one you deny (naming a safer way) or escalate to the Boss. Never approve to save time.")
 
 
+REPLY_DUE = "reply-due.json"      # the Boss wrote and the Lead has not answered in the chat yet
+REPLY_GATE_MAX = 2                # refuse the Lead's other tool calls at most this many times per message, then let it through (never a deadlock)
+REPLY_GATE_TTL = 900              # and never for longer than 15 minutes
+REPLY_OK_TOOLS = ("say", "inflight", "permission", "ask_boss", "ask_run", "wait_for_message")
+
+
+def reply_due(b: Path | None = None) -> None:
+    """New Boss lines were handed to the Lead: it owes an answer in the chat before it goes on working."""
+    b = b or box()
+    f = b / REPLY_DUE
+    try:
+        if not f.is_file():
+            f.write_text(json.dumps({"since": time.time(), "refused": 0}), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def reply_done(b: Path | None = None) -> None:
+    try:
+        ((b or box()) / REPLY_DUE).unlink()
+    except OSError:
+        pass
+
+
+def gate() -> None:
+    """PreToolUse for the Lead: the Boss comes first. While a Boss message is unanswered, any tool other than the chat tools is refused with a
+    reminder to answer in the chat first (`say`), at most REPLY_GATE_MAX times and for REPLY_GATE_TTL seconds. Teammates are never gated."""
+    try:
+        event = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
+    except ValueError:
+        return
+    if event.get("agent_id") or event.get("hook_event_name") != "PreToolUse":
+        return
+    tool = str(event.get("tool_name") or "")
+    if tool.startswith("mcp__chat__") and tool.rsplit("__", 1)[-1] in REPLY_OK_TOOLS:
+        return
+    f = box() / REPLY_DUE
+    try:
+        st = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if time.time() - float(st.get("since", 0)) > REPLY_GATE_TTL or int(st.get("refused", 0)) >= REPLY_GATE_MAX:
+        return
+    st["refused"] = int(st.get("refused", 0)) + 1
+    try:
+        f.write_text(json.dumps(st), encoding="utf-8")
+    except OSError:
+        return
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": (
+        "The Boss's message comes first: answer it in the chat now with `say` (member = lead), one or two short lines in the team language "
+        "(you got it, the answer or what you will do, urgent or not; record unfinished work with `inflight` first if there is any). Then make this call again.")}}))
+
+
 def hook() -> None:
     try:
         event = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
@@ -551,7 +604,8 @@ def hook() -> None:
         except OSError:
             pass
     if event["hook_event_name"] == "Stop" and isinstance(event.get("last_assistant_message"), str):
-        post(event["last_assistant_message"], "lead")
+        if post(event["last_assistant_message"], "lead"):
+            reply_done()
     texts = take()
     pn = permission_note()
     if not texts:
@@ -562,7 +616,9 @@ def hook() -> None:
         elif pn:
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": pn}}))
         return
-    note = "The user wrote in the team chat (web page). Please respond:\n" + "\n".join(texts) + ADDRESSED
+    reply_due()
+    note = ("The user wrote in the team chat (web page). Answer the Boss FIRST, before anything else: one short line in the chat with `say` (member = lead) "
+            "that you got it and what you will do (or the answer). Then carry on.\n" + "\n".join(texts) + ADDRESSED)
     if event["hook_event_name"] == "PostToolUse":      # work was under way: the interruption rules of the run-team skill apply
         note += ("\n\n(You were in the middle of a task. Follow section 3b of the run-team skill. Do NOT drop the earlier work: first record it with the `inflight` tool "
                  "(action=add, title, the next step), then take this order and say in one line whether it is urgent. Normal: the team carries on with the earlier task and this one follows "
@@ -752,8 +808,8 @@ def serve() -> None:
             sys.stdout.buffer.flush()
 
     def wait(rid, token, say):
-        if say:
-            post(say, "lead")
+        if say and post(say, "lead"):
+            reply_done()
         beat = time.time()
         rem = permission_note() or inflight_reminder()
         if rem and not take_peek():
@@ -764,7 +820,9 @@ def serve() -> None:
                 return send({"id": rid, "result": {"content": [{"type": "text", "text": pn}]}})
             texts = take()
             if texts:
-                body = "The user wrote in the team chat:\n" + "\n".join(texts) + ADDRESSED
+                reply_due()
+                body = ("The user wrote in the team chat. Answer the Boss first with `say` (member = lead), one short line, then do the work:\n"
+                        + "\n".join(texts) + ADDRESSED)
                 return send({"id": rid, "result": {"content": [{"type": "text", "text": body}]}})
             if token is not None and time.time() - beat > 20:
                 beat = time.time()
@@ -812,6 +870,8 @@ def serve() -> None:
                 send({"id": rid, "result": {"content": [{"type": "text", "text": long_msg}], "isError": True}})
                 continue
             ok = fl is not None and isinstance(mem, str) and (post(txt, "lead", files=fl, to=a.get("to")) if mem == "lead" else post(txt, "member", member=mem, files=fl, to=a.get("to")))
+            if ok and mem == "lead":
+                reply_done()          # the Boss has an answer: the Lead may go on working
             send({"id": rid, "result": {"content": [{"type": "text", "text": ("posted" + (f". @{a['to']} has not answered yet: the Lead passes your line on and they reply in the chat." if isinstance(a.get("to"), str) and a["to"] in roster() and a["to"] != mem else "")) if ok else "not posted: unknown member, empty message, or a file refused (only files inside results/, up to 8 MB each, max 5)"}], "isError": not ok}})
         elif method == "notifications/cancelled":
             cancelled.add(params.get("requestId"))
@@ -820,4 +880,4 @@ def serve() -> None:
 
 
 if __name__ == "__main__":
-    {"mcp": serve, "hook": hook, "reset": reset, "cast": write_language}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()
+    {"mcp": serve, "hook": hook, "gate": gate, "reset": reset, "cast": write_language}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()

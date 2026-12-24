@@ -365,3 +365,56 @@ class TestInflightLedger(unittest.TestCase):
             self.assertIn("Do NOT drop the earlier work", ctx)
         finally:
             os.environ.pop("AGENT_TEAM_CHAT_DIR", None)
+
+
+class TestBossFirst(unittest.TestCase):
+    """The Lead answers the Boss in the chat before it goes on working (chat.py gate, PreToolUse)."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = Path(tempfile.mkdtemp(prefix="bossfirst-"))
+        self.env = {**os.environ, "AGENT_TEAM_CHAT_DIR": str(self.tmp)}
+        self.py = Path(chat.__file__)
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def call(self, mode, ev):
+        r = subprocess.run([sys.executable, str(self.py), mode], input=json.dumps(ev).encode(), capture_output=True, env=self.env, timeout=30)
+        return r.stdout.decode()
+
+    def gate(self, tool, agent_id=None):
+        ev = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {}}
+        if agent_id:
+            ev["agent_id"] = agent_id
+        return self.call("gate", ev)
+
+    def deliver(self):
+        chat.post("Sửa giúp anh lỗi đăng nhập", "user", self.tmp)
+        out = self.call("hook", {"hook_event_name": "PostToolUse", "session_id": "abcdef12-3456", "tool_name": "Bash", "tool_input": {}})
+        self.assertIn("Answer the Boss FIRST", out)
+
+    def test_nothing_is_refused_without_a_new_message(self):
+        self.assertEqual(self.gate("Bash"), "")
+
+    def test_other_work_waits_for_the_answer_and_chat_tools_never_wait(self):
+        self.deliver()
+        self.assertIn('"deny"', self.gate("Bash"))
+        self.assertEqual(self.gate("mcp__chat__say"), "")
+        self.assertEqual(self.gate("mcp__chat__inflight"), "")
+        self.assertEqual(self.gate("Read", agent_id="a1"), "")          # teammates are never gated
+
+    def test_refused_at_most_twice_then_let_through(self):
+        self.deliver()
+        self.assertIn('"deny"', self.gate("Bash"))
+        self.assertIn('"deny"', self.gate("Edit"))
+        self.assertEqual(self.gate("Bash"), "")
+
+    def test_an_answer_lifts_the_gate(self):
+        self.deliver()
+        chat.reply_done(self.tmp)                                        # what the say tool (member = lead) does after posting
+        self.assertEqual(self.gate("Bash"), "")
+        self.deliver()
+        self.call("hook", {"hook_event_name": "Stop", "session_id": "abcdef12-3456", "last_assistant_message": "Dạ em nhận, em sửa ngay ạ"})
+        self.assertEqual(self.gate("Bash"), "")

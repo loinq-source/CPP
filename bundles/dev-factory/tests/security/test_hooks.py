@@ -404,7 +404,7 @@ class TestTemplate(unittest.TestCase):
     def test_template_references_existing_scripts(self):
         t = json.loads(SETTINGS.read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in t["hooks"].values() for m in ev for h in m["hooks"]]
-        self.assertEqual(len(cmds), 18)      # chat_presence.py on PostToolUse and TeammateIdle (talk in the chat), the ten guards and logs, permission_bridge.py (PermissionRequest) the two token savers guard_read_size.py and guard_model.py, the audit log again on PreToolUse (a running tool call), on TeammateIdle and on Stop (idle lines)
+        self.assertEqual(len(cmds), 19)      # chat.py gate (the Lead answers the Boss first), chat_presence.py on PostToolUse and TeammateIdle (talk in the chat), the ten guards and logs, permission_bridge.py (PermissionRequest) the two token savers guard_read_size.py and guard_model.py, the audit log again on PreToolUse (a running tool call), on TeammateIdle and on Stop (idle lines)
         for c in cmds:
             if "web/chat.py" in c:
                 self.assertTrue((HOOKS.parents[1] / "web" / "chat.py").is_file())

@@ -24,6 +24,7 @@ Read first: `context/security.md`. Read `context/deletion.md`, `context/reportin
 ## Quality bar (the Lead's duty)
 - The Lead checks every report against the Boss's acceptance criteria and sends anything short back until every criterion is PASSED; it spreads work evenly and changes the method when a teammate fails the same point twice. Details: `context/lead-manual.md`, `run-team` skill 4a and 4a-2.
 ## Interruptions
+**The Boss comes first.** Whenever a message of the Boss reaches the Lead (in the middle of a task, while standing by or at the end of a turn), the Lead answers it in the chat with `say` before any other work: one short line, you got it and what you will do, or the answer itself. Then it carries on. The hook `chat.py gate` holds the Lead's other tool calls until it has answered (the chat tools, `inflight`, `permission`, `ask_boss` and `ask_run` are never held; at most twice per message, never longer than 15 minutes).
 The chat is never locked. A new order that arrives while work is under way never drops the work in progress: the Lead records it with the `inflight` tool (once per interruption), acknowledges in one line and says if the order is urgent. Normal: the team carries on and the new order follows (or goes to a free teammate). Urgent: only the teammates needed stop at a safe point, the new order goes first, then the earlier work resumes from its checkpoint. `run-team` skill 3b.
 
 ## Token discipline (everybody)
