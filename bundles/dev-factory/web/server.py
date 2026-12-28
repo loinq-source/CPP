@@ -128,7 +128,7 @@ def _is_claude(cmd: str) -> bool:
 def restart_lead(chat_dir: Path) -> tuple[int, dict]:
     """Ask run-team.sh to start the Lead's Claude Code session again. Only a process that is (1) a direct child of the shell whose pid
     run-team.sh wrote to shell.pid, (2) that shell really being run-team.sh, and (3) named claude, is stopped (SIGTERM, SIGKILL after 8 s).
-    The flag file `restart` tells run-team.sh to launch a fresh session instead of ending."""
+    The flag file `restart` tells run-team.sh to open the same session again (lead-session.txt) instead of ending."""
     if os.name == "nt" or not shutil.which("pgrep") or not shutil.which("ps"):
         return 501, {"error": "not supported on this system"}
     try:

@@ -283,7 +283,7 @@ export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"   # Git Bash on Windows would 
 mkdir -p "$AGENT_TEAM_LOG_DIR"
 
 # Team chat + live page on localhost (loopback only, per-run token). The lead waits for what you type there.
-if [ "$RESUME" = "1" ]; then :; else "$PY" web/chat.py reset; fi      # a fresh start empties the chat; a resumed one keeps it (and the list of unfinished tasks)
+if [ "$RESUME" = "1" ]; then :; else "$PY" web/chat.py reset; rm -f .chat/lead-session.txt; fi      # a fresh start empties the chat; a resumed one keeps it (and the list of unfinished tasks)
 printf '%s' "$$" > .chat/shell.pid      # the page's restart button finds the Claude session through this shell
 rm -f .chat/restart
 # The MCP config of the Lead's session: the chat server plus every MCP server the Lead approved and the user connected (role-scoped by guard_mcp.py).
@@ -317,6 +317,7 @@ case "${AGENT_TEAM_PERMISSION_MODE:-auto}" in
 esac
 # The terminal opens Claude Code and it starts the lead by itself: the first prompt is the /run-team skill.
 [ "${#args[@]}" -gt 0 ] || args=("/run-team")
+RESUME_PROMPT="The team page was opened again and this session was resumed. Do not start over. In one line tell the Boss in the chat that you are back, call the inflight tool (action=list) and carry on with every unfinished task from its next step, then stand by for the Boss with wait_for_message. Read any message the Boss wrote while you were away."
 # A resumed Lead sits idle at the terminal prompt: it takes the page's messages only when it does something (a tool call or the end of a turn), so a message typed on the page
 # would wait for ever. Give it a first prompt that makes it report, resume the unfinished tasks and stand by on the page (mcp__chat__wait_for_message).
 if [ "$RESUME" = "1" ]; then
@@ -329,12 +330,20 @@ if [ "$RESUME" = "1" ]; then
     _prev="$_a"
   done
   if [ "$_id" = "1" ] || printf '%s ' "${args[@]}" | grep -qE -- '(--continue|-c)( |$)'; then
-    args+=("The team page was opened again and this session was resumed. Do not start over. In one line tell the Boss in the chat that you are back, call the inflight tool (action=list) and carry on with every unfinished task from its next step, then stand by for the Boss with wait_for_message. Read any message the Boss wrote while you were away.")
+    args+=("$RESUME_PROMPT")
   fi
 fi
+# The Lead session this run is in (.chat/lead-session.txt, written by web/chat.py hook); nothing when there is none yet.
+lead_session() {
+  local sid
+  sid="$(tr -d '[:space:]' < .chat/lead-session.txt 2>/dev/null || true)"
+  if [[ "$sid" =~ ^[A-Za-z0-9][A-Za-z0-9-]{7,63}$ ]]; then printf '%s' "$sid"; fi
+}
 rc=0
+RESTARTED=0
 while :; do
   write_mcp_config
+  began=$SECONDS
   cp .chat/mcp.json .chat/mcp.loaded.json 2>/dev/null || true      # what this start of Claude Code loads: the page shows a server as ready only when it is in here
   claude --permission-mode "$PERM_MODE" --settings .claude/team.settings.json \
     --strict-mcp-config --mcp-config .chat/mcp.json \
@@ -345,10 +354,20 @@ while :; do
     kill "$WEB_PID" 2>/dev/null || true
     exec "$PY" web/self_update.py run --here "$HERE"
   fi
-  # The page's "Restart team" button leaves a flag and stops this Claude session: start a fresh one (same page, same chat).
-  [ -f .chat/restart ] || break
+  # The page's "Restart team" button leaves a flag and stops this Claude session: open the same session again, with its history and without any question.
+  if [ ! -f .chat/restart ]; then
+    # That session could not be opened again (Claude Code failed at once): start a fresh one instead of closing the team.
+    if [ "$RESTARTED" = "1" ] && [ "$rc" -eq 1 ] && [ $((SECONDS - began)) -lt 15 ]; then
+      say "The earlier session could not be opened again: starting a new one." "Không mở lại được phiên cũ: đang mở phiên mới." "前のセッションを再開できないため、新しいセッションを始めます。"
+      rm -f .chat/lead-session.txt
+      RESTARTED=0; rc=0; args=("/run-team"); continue
+    fi
+    break
+  fi
   rm -f .chat/restart
   rc=0
+  sid="$(lead_session)"
+  if [ -n "$sid" ]; then args=(--resume "$sid" "$RESUME_PROMPT"); RESTARTED=1; fi
   say "Restarting the team..." "Đang khởi động lại team..." "チームを再起動しています..."
 done
 exit "$rc"
