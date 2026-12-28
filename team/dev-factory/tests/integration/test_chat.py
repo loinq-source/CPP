@@ -367,6 +367,68 @@ class TestInflightLedger(unittest.TestCase):
             os.environ.pop("AGENT_TEAM_CHAT_DIR", None)
 
 
+class TestWatch(unittest.TestCase):
+    """An idle Lead (turn ended, no wait_for_message) is woken when the Boss writes on the page (chat.py watch, Stop + asyncRewake)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.b = Path(self.tmp.name)
+        self.env = {**os.environ, "AGENT_TEAM_CHAT_DIR": str(self.b)}
+        self.procs = []
+
+    def tearDown(self):
+        for p in self.procs:
+            if p.poll() is None:
+                p.kill()
+            p.communicate()
+        self.tmp.cleanup()
+
+    def start(self, **ev):
+        old = (self.b / chat.WATCH).read_text() if (self.b / chat.WATCH).is_file() else ""
+        p = subprocess.Popen([sys.executable, chat.__file__, "watch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=self.env)
+        self.procs.append(p)
+        p.stdin.write(json.dumps({"hook_event_name": "Stop", **ev}).encode())
+        p.stdin.close()
+        p.stdin = None
+        end = time.time() + 10
+        while not ev and time.time() < end and ((self.b / chat.WATCH).read_text() if (self.b / chat.WATCH).is_file() else "") in ("", old):
+            time.sleep(0.05)
+        return p
+
+    def test_a_message_to_an_idle_lead_wakes_it_and_stays_unread(self):
+        p = self.start()
+        time.sleep(1)
+        self.assertIsNone(p.poll())                     # nothing written: it only waits
+        chat.post("mở lại web 003 xem", "user", self.b)
+        self.assertEqual(p.wait(10), 2)
+        self.assertIn("wait_for_message", p.stderr.read().decode())
+        self.assertEqual(len(chat.take(self.b)), 1)     # still there for the Lead to take
+
+    def test_a_message_taken_by_somebody_else_wakes_nobody(self):
+        p = self.start()
+        chat.post("x", "user", self.b)
+        chat.take(self.b)
+        time.sleep(chat.WATCH_GRACE + 1.5)
+        self.assertIsNone(p.poll())
+
+    def test_only_the_newest_watcher_stays_and_work_sends_it_home(self):
+        first = self.start()
+        second = self.start()
+        self.assertEqual(first.wait(10), 0)
+        self.assertIsNone(second.poll())
+        subprocess.run([sys.executable, chat.__file__, "gate"], input=json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash"}).encode(), env=self.env, timeout=20)
+        self.assertEqual(second.wait(10), 0)
+
+    def test_teammates_have_no_watcher(self):
+        chat.post("x", "user", self.b)
+        self.assertEqual(self.start(agent_id="a1").wait(10), 0)
+
+    def test_the_hook_is_wired_in_the_background(self):
+        st = json.loads((ROOT / ".claude" / "team.settings.json").read_text(encoding="utf-8"))
+        h = [h for m in st["hooks"]["Stop"] for h in m["hooks"] if h["command"].endswith("watch")]
+        self.assertEqual([x.get("asyncRewake") for x in h], [True])      # without it a Stop would hang for as long as the Boss is silent
+
+
 class TestBossFirst(unittest.TestCase):
     """The Lead answers the Boss in the chat before it goes on working (chat.py gate, PreToolUse)."""
 

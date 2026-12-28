@@ -300,6 +300,12 @@
           {
             "type": "command",
             "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/web/chat.py\" hook"
+          },
+          {
+            "type": "command",
+            "command": "\"${AGENT_TEAM_PYTHON:-python3}\" \"$CLAUDE_PROJECT_DIR/web/chat.py\" watch",
+            "asyncRewake": true,
+            "timeout": 604800
           }
         ]
       }

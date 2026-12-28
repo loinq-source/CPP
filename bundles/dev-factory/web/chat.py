@@ -4,6 +4,7 @@
   chat.py mcp     MCP server with one tool, wait_for_message: the lead stands by until the user writes
   chat.py hook    Claude Code hook (Stop / PostToolUse): hands over messages written while the lead works,
                   and shows the lead's last reply on the page
+  chat.py watch   Claude Code background hook (Stop, asyncRewake): wakes the idle lead when the user writes on the page
   chat.py reset   empty the chat before a new run
   chat.py lang    print the team language (vi, en or ja); the web page switches it with set_lang()
 
@@ -441,7 +442,7 @@ def set_lang(lang: str, b: Path | None = None) -> bool:
 def reset(b: Path | None = None) -> None:
     b = b or box()
     with locked(b):
-        for n in ("chat.jsonl", "read.txt", "inflight.json", REPLY_DUE):
+        for n in ("chat.jsonl", "read.txt", "inflight.json", REPLY_DUE, WATCH):
             (b / n).unlink(missing_ok=True)
         shutil.rmtree(b / "files", ignore_errors=True)
 
@@ -559,6 +560,54 @@ def reply_done(b: Path | None = None) -> None:
         pass
 
 
+WATCH = "watch.id"                # the one watcher on duty; another id, or no file, sends a watcher home
+WATCH_GRACE = 1.5                 # seconds a message may stay unread before the watcher calls: the Stop hook or a wait_for_message usually takes it at once
+
+
+def unwatch(b: Path | None = None) -> None:
+    """The Lead is working again: its own hooks deliver the messages, so the watcher goes home."""
+    with contextlib.suppress(OSError):
+        ((b or box()) / WATCH).unlink()
+
+
+def watch() -> int:
+    """Stop, in the background (asyncRewake): a Lead that ended its turn without wait_for_message sits idle, no hook runs, and a message typed on
+    the page would wait until somebody typed in the terminal. This process waits beside it at no token cost and, when a message (or a teammate's
+    permission question) stays unread, ends with code 2, which wakes the Lead. It only looks: nothing is marked as read here, so nothing is lost
+    when the session it belongs to is gone. Returns the exit code."""
+    try:
+        event = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
+    except ValueError:
+        return 0
+    if event.get("agent_id") or event.get("hook_event_name") != "Stop":
+        return 0
+    b, me, parent = box(), secrets.token_hex(8), os.getppid()
+    try:
+        b.mkdir(parents=True, exist_ok=True)
+        (b / WATCH).write_text(me, encoding="utf-8")
+    except OSError:
+        return 0
+    since = None
+    while os.getppid() == parent:          # Claude Code ended: nobody is left to wake
+        try:
+            if (b / WATCH).read_text(encoding="utf-8") != me:
+                return 0
+            waiting = take_peek(b) or bool(permissions.lead_waiting(b, unnotified_only=True))
+        except (OSError, ValueError):
+            return 0
+        if not waiting:
+            since = None
+        elif since is None:
+            since = time.monotonic()
+        elif time.monotonic() - since >= WATCH_GRACE:
+            unwatch(b)
+            sys.stderr.write("Something new is waiting for you on the team page (a message of the Boss, or a teammate's permission question). Call wait_for_message now, "
+                             "without `message`: it returns it at once. If you already received it, ignore this line.")
+            return 2
+        time.sleep(0.5)
+    return 0
+
+
 def gate() -> None:
     """PreToolUse for the Lead: the Boss comes first. While a Boss message is unanswered, any tool other than the chat tools is refused with a
     reminder to answer in the chat first (`say`), at most REPLY_GATE_MAX times and for REPLY_GATE_TTL seconds. Teammates are never gated."""
@@ -568,6 +617,7 @@ def gate() -> None:
         return
     if event.get("agent_id") or event.get("hook_event_name") != "PreToolUse":
         return
+    unwatch()
     tool = str(event.get("tool_name") or "")
     if tool.startswith("mcp__chat__") and tool.rsplit("__", 1)[-1] in REPLY_OK_TOOLS:
         return
@@ -880,4 +930,4 @@ def serve() -> None:
 
 
 if __name__ == "__main__":
-    {"mcp": serve, "hook": hook, "gate": gate, "reset": reset, "cast": write_language}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()
+    {"mcp": serve, "hook": hook, "gate": gate, "watch": lambda: sys.exit(watch()), "reset": reset, "cast": write_language}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()
