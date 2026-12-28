@@ -16,7 +16,9 @@ fields; stored in <chat dir>/agents.json, see agents_edit.py), and
 POST /api/restart restarts the Lead's Claude Code session (only the `claude` child of the run-team.sh shell that started this page; run-team.sh then
 starts a fresh one; nothing else is signalled), and
 POST /api/mcp {"action": "connect"|"toggle"|"disconnect", "server"} connects, switches or removes one MCP server of the vetted catalog
-(only for the roles it fits; no value or credential is ever read or written). Nothing else is writable.
+(only for the roles it fits; no value or credential is ever read or written), and
+POST /api/team-export {"data": true|false} writes this team as a zip into the folder the user picks in the computer's own window (team_export.py; the page never
+names a path). Nothing else is writable.
 Reads only $AGENT_TEAM_LOG_DIR/tool-audit.jsonl (already redacted: no content, no arguments) and the chat log.
 Shows REAL events only; with no events it shows none. It never executes anything and has no file or command endpoint."""
 from __future__ import annotations
@@ -44,6 +46,7 @@ import skills_edit  # noqa: E402
 import agents_edit  # noqa: E402
 import tts  # noqa: E402
 import task_export  # noqa: E402
+import team_export  # noqa: E402
 import permissions  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -545,7 +548,7 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
             route = urlparse(self.path).path
             cap = MAX_CHAT_BODY if route == "/api/chat" else MAX_SKILL_BODY if route == "/api/skill" else MAX_BODY
             raw = self.rfile.read(min(n, cap + 1)) if n else b""
-            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart", "/api/permission", "/api/permission-policy", "/api/update-now", "/api/skill", "/api/agent", "/api/translate", "/api/speak"):
+            if route not in ("/api/chat", "/api/config", "/api/lang", "/api/mcp", "/api/restart", "/api/permission", "/api/permission-policy", "/api/update-now", "/api/skill", "/api/agent", "/api/translate", "/api/speak", "/api/team-export"):
                 return self._deny(405, "read-only")
             if not self._authorized(need_origin=True):
                 return self._deny()
@@ -569,6 +572,14 @@ def make_handler(token: str, log_dir: Path, port_ref: list, chat_dir: Path | Non
                     return self._json(roster_state(chat_dir))
                 except (ValueError, TypeError, AttributeError, OSError, agents_edit.AgentError) as e:
                     return self._deny(400, str(e)[:160])
+            if route == "/api/team-export":
+                try:
+                    cd = chat_dir or chat.box()
+                    return self._json(team_export.export(config.ROOT, cd, json.loads(raw).get("data") is True, chat.get_lang(cd)))
+                except (ValueError, TypeError, AttributeError):
+                    return self._deny(400, "bad request")
+                except team_export.ExportError as e:
+                    return self._deny(409, str(e)[:200])
             if route == "/api/restart":
                 code, body = restart_lead(chat_dir or chat.box())
                 return self._json(body) if code == 200 else self._deny(code, body["error"])

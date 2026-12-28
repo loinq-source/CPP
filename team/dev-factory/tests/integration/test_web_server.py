@@ -57,6 +57,17 @@ class TestWeb(unittest.TestCase):
             json.loads(body)
         self.assertIn("engines", json.loads(self.req("GET", "/api/voice", h)[1]))
 
+    def test_team_export_needs_the_page_and_exports_data_only_when_ticked(self):
+        h = {"X-Token": self.tok, "Content-Type": "application/json"}
+        with mock.patch.object(server.team_export, "export", return_value={"cancelled": True}) as ex:
+            self.assertEqual(self.req("POST", "/api/team-export", h, "{}")[0], 403)          # needs the page's own origin
+            h["Origin"] = f"http://127.0.0.1:{self.port}"
+            for body, data in (("{}", False), ('{"data": "yes"}', False), ('{"data": true}', True)):
+                self.assertEqual(self.req("POST", "/api/team-export", h, body)[0], 200)
+                self.assertIs(ex.call_args.args[2], data)
+            ex.side_effect = server.team_export.ExportError("an export is already open")
+            self.assertEqual(self.req("POST", "/api/team-export", h, "{}")[0], 409)
+
     def test_permission_requests_are_answered_through_the_page(self):
         import permissions
         h = {"X-Token": self.tok, "Content-Type": "application/json"}

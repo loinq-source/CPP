@@ -114,3 +114,13 @@ Các giọng đọc cục bộ (tiếng Việt, tiếng Nhật) là tùy chọn 
 - Đội ngũ 10 teammate: [team/dev-factory/manifest.json](../team/dev-factory/manifest.json); quy trình tạo team: [team/dev-factory/docs/WORKFLOW.md](../team/dev-factory/docs/WORKFLOW.md)
 - Bộ nhớ của team: [docs/ARCHITECTURE.md](ARCHITECTURE.md) (mục "Team memory")
 - Hộp thoại quyền của Claude Code: https://code.claude.com/docs/en/overview
+
+## Xuất team cho người khác
+
+Trên trang của team, mở menu ☰ và bấm **Xuất team (zip)**. Hộp thoại có ô **Xuất cả data của team** (mặc định không tick), sau đó máy hỏi nơi lưu file.
+
+- Không tick: chỉ có team (agent, skill, hook, trang web, giọng nói, tên và ngoại hình đã đổi).
+- Có tick: thêm chat, `results/` và `project/`. Thư mục dự án nằm ngoài team không được xuất.
+- Không bao giờ xuất: file trông giống bí mật (`.env`, key, credentials), id phiên, quyết định cấp quyền, kết nối MCP, `node_modules`, `.git`.
+
+Người nhận giải nén zip rồi chạy `bash setup.sh` (macOS có thể bấm đúp `setup.command`). Team được cài vào `~/DevFactory/<id>`, không ghi đè team đã có, và tự mở. Máy cần Claude Code đã đăng nhập và Python 3.10 trở lên; không cần cài Manager.

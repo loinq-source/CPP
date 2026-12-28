@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import permissions  # noqa: E402
 
 MAX_TEXT = 4000
+KEEP_NEXT = "keep.next"
 MAX_FILES = 5                      # per message
 MAX_FILE = 8 * 1024 * 1024         # bytes per file
 IMG_EXT = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}   # shown inline; never svg/html
@@ -441,6 +442,9 @@ def set_lang(lang: str, b: Path | None = None) -> bool:
 
 def reset(b: Path | None = None) -> None:
     b = b or box()
+    if (b / KEEP_NEXT).is_file():          # the first start of a team installed with its data (team_export.py): keep the chat, once
+        (b / KEEP_NEXT).unlink()
+        return
     with locked(b):
         for n in ("chat.jsonl", "read.txt", "inflight.json", REPLY_DUE, WATCH):
             (b / n).unlink(missing_ok=True)
