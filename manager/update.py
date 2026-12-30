@@ -21,7 +21,7 @@ def _ver(v: str) -> tuple:
 
 
 def _refresh_same_version(bundle_root, lock_path, home, info, cur, confirm, allow_unsigned, checks, locale, allow_network, environ) -> dict:
-    """The package has the SAME version number but different content (the version is kept at 1.0.0 on purpose): replace the team
+    """The package has the SAME version number but different content (a build made without raising the number): replace the team
     files by uninstall (keeps data/, backups/, generated Teams, user-modified files) + install with the data reused."""
     from .install import install_factory
     from .uninstall import uninstall_factory

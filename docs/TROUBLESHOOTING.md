@@ -73,7 +73,7 @@ Team sinh ra tự hỏi một câu xác nhận trong terminal của nó (Enter =
 Đó là file bạn đã sửa tay sau khi cài. Bộ cài cố ý không ghi đè hay xóa chúng. Muốn dùng bản gốc, xóa file đó rồi chạy `[4] Sửa chữa`.
 
 ### Cập nhật báo "đã mới nhất" nhưng bạn đã `git pull`
-Gói cài không đổi nội dung so với bản đã cài (số phiên bản vẫn là `1.0.0` có chủ đích). Kiểm tra `git log` xem `git pull` có lấy commit mới không.
+Gói cài không đổi nội dung so với bản đã cài (cùng số phiên bản và cùng nội dung). Kiểm tra `git log` xem `git pull` có lấy commit mới không.
 
 ## Nguồn
 

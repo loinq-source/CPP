@@ -24,7 +24,7 @@ Cập nhật không hỏi thêm. Bên trong, bộ cài:
 - từ chối khi đang có một phiên team chạy, và từ chối **hạ cấp** về số phiên bản thấp hơn;
 - trước khi cập nhật, bộ cài tự làm mới Manager theo bản trong thư mục này, để Manager cũ không chạy logic cũ.
 
-**Về số phiên bản:** team giữ nguyên số `1.0.0` có chủ đích. Một gói cùng số phiên bản nhưng khác nội dung vẫn được áp dụng. Gói giống hệt thì bộ cài báo "đã mới nhất". File bạn tự sửa được giữ lại và liệt kê.
+**Về số phiên bản:** số được tăng mỗi khi phát hành bản mới (từ `1.1.0`), để thông báo cập nhật cho thấy bản đang cài và bản mới. Một gói cùng số phiên bản nhưng khác nội dung vẫn được áp dụng. Gói giống hệt thì bộ cài báo "đã mới nhất". File bạn tự sửa được giữ lại và liệt kê.
 
 Cập nhật xong, **đóng cửa sổ team đang chạy và mở lại** để dùng bản mới. Trang web chỉ cần tải lại (Cmd+R).
 
@@ -67,4 +67,4 @@ Không có `git pull` bên trong thư mục cài và không có cập nhật t�
 - Luồng menu cập nhật và sửa chữa, việc làm mới Manager: [setup/update_menu.py](../setup/update_menu.py), [setup/main.py](../setup/main.py)
 - Quy tắc cập nhật (không hạ cấp, bản mới dựng cạnh bản cũ, giữ `data/`): [manager/update.py](../manager/update.py), [manager/repair.py](../manager/repair.py), [manager/rollback.py](../manager/rollback.py)
 - Lệnh và tham số: [manager/cli.py](../manager/cli.py)
-- Quyết định giữ nguyên số phiên bản: [team/dev-factory/CHANGELOG.md](../team/dev-factory/CHANGELOG.md), [docs/ARCHITECTURE.md](ARCHITECTURE.md) (mục "Version stays 1.0.0")
+- Quy ước về số phiên bản: [team/dev-factory/CHANGELOG.md](../team/dev-factory/CHANGELOG.md), [docs/ARCHITECTURE.md](ARCHITECTURE.md) (mục "Version number")

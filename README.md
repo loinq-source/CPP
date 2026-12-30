@@ -8,7 +8,7 @@ Bộ cài **DEV Team – Team Builder** (`dev-factory`) cho [Claude Code](https:
 
 | | |
 |---|---|
-| Phiên bản team | **1.0.0**, kênh `dev` (số phiên bản được giữ nguyên có chủ đích; bản cài tự thay file khi nội dung đổi) |
+| Phiên bản team | **1.1.0**, kênh `dev` (số phiên bản tăng mỗi khi phát hành bản mới) |
 | Hệ điều hành | **macOS** (mục tiêu chính). Windows 10/11 cài và quản lý được qua `install.ps1`, xem [docs/INSTALLATION.md](docs/INSTALLATION.md) |
 | Claude Code đã thử | 2.1.345 (kiểm chứng đầy đủ); team đã chạy trên 2.1.355 |
 | Lịch sử thay đổi | [team/dev-factory/CHANGELOG.md](team/dev-factory/CHANGELOG.md) |
@@ -101,7 +101,7 @@ cd CPP && git pull                       # lấy bản mới của bộ cài
 - `[3] → [2]` cập nhật **bộ cài đặt (Manager)**.
 - Hỏng hoặc thiếu file: `[4] Sửa chữa / Tiếp tục DEV Team`. Quay lại bản trước: `agent-team rollback dev-factory`.
 - Trang web có **chuông thông báo**: chấm đỏ khi có bản team mới hoặc bộ cài có thay đổi mới trên kho mã. Chuông chỉ báo, không tự cập nhật.
-- Sau khi cập nhật, đóng cửa sổ team đang chạy và mở lại (RunTeam). Phiên bản team giữ `1.0.0` có chủ đích; bộ cài tự thay file khi nội dung đổi.
+- Sau khi cập nhật, đóng cửa sổ team đang chạy và mở lại (RunTeam). Số phiên bản tăng mỗi khi phát hành bản mới; gói cùng số nhưng khác nội dung vẫn được áp dụng.
 - Lệnh trực tiếp: `M=~/.claude/agent-team/manager/bin/agent-team; $M update dev-factory --bundle bundles/dev-factory --lock bundle.lock.json --allow-unsigned` (tương tự `repair`; `$M status dev-factory` xem phiên bản). Gói trong repo chưa được ký nên phải có `--allow-unsigned`; Manager vẫn kiểm digest từng file. Menu `[3]` tự thêm cờ này.
 - Team phải đang tắt thì mới cập nhật được; nếu không, Manager báo "Team đang chạy ở một cửa sổ khác".
 
